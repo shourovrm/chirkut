@@ -1,0 +1,54 @@
+package app.chirkut.settings
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The defaults are the ones in docs/settings.md. */
+class AppSettingsTest {
+    @Test
+    fun nothingStoredGivesTheDocumentedDefaults() {
+        val settings = AppSettings.fromStored(emptyMap())
+
+        assertEquals(DisappearAfter.Off, settings.disappearAfter)
+        assertTrue(settings.readMarks)
+        assertFalse(settings.sendWithEnter)
+        assertTrue(settings.linkPreviews)
+        assertTrue(settings.askBeforeOpeningLinks)
+        assertEquals(DownloadWhen.OnWifi, settings.downloadPhotos)
+        assertEquals(LowData.OnMobileData, settings.lowData)
+        assertFalse(settings.hideInternetAddress)
+        assertEquals(NotificationContent.NameOnly, settings.notificationContent)
+        assertFalse(settings.appLock)
+        assertFalse(settings.blockScreenshots)
+        assertEquals(AppLanguage.English, settings.language)
+        assertEquals(ThemeChoice.SameAsPhone, settings.theme)
+        assertEquals(TextSize.Default, settings.textSize)
+    }
+
+    @Test
+    fun aChangedSettingSurvivesStorage() {
+        val changed = AppSettings.fromStored(emptyMap()).copy(
+            disappearAfter = DisappearAfter.SevenDays,
+            readMarks = false,
+            language = AppLanguage.Bangla,
+            textSize = TextSize.Largest
+        )
+
+        assertEquals(changed, AppSettings.fromStored(changed.toStored()))
+    }
+
+    @Test
+    fun onlyStoredNamesChangeAndTheRestKeepTheirDefaults() {
+        val settings = AppSettings.fromStored(mapOf("theme" to "Dark"))
+
+        assertEquals(ThemeChoice.Dark, settings.theme)
+        assertEquals(TextSize.Default, settings.textSize)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun aStoredValueThatIsNotAChoiceFailsLoudly() {
+        AppSettings.fromStored(mapOf("theme" to "Purple"))
+    }
+}

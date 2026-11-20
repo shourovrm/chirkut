@@ -47,6 +47,37 @@ internal val AvatarColors = listOf(
     Color(AVATAR_PURPLE)
 )
 
+private const val CALL_WATERMARK_LIGHT = 0xFFEFE9DC
+private const val CALL_GROUND_DARK = 0xFF0B4F4C
+private const val CALL_WATERMARK_DARK = 0xFF12615D
+private const val CALL_SOFT_DARK = 0xFFBFE0DD
+private const val END_CALL_RED = 0xFFC62828
+
+/** The call screens have their own ground, with the logo's petals as a watermark. */
+data class CallColors(
+    val ground: Color,
+    val watermark: Color,
+    val content: Color,
+    val contentVariant: Color
+)
+
+internal val LightCallColors = CallColors(
+    ground = Color(CREAM),
+    watermark = Color(CALL_WATERMARK_LIGHT),
+    content = Color(INK),
+    contentVariant = Color(INK_SOFT)
+)
+
+internal val DarkCallColors = CallColors(
+    ground = Color(CALL_GROUND_DARK),
+    watermark = Color(CALL_WATERMARK_DARK),
+    content = Color(WHITE),
+    contentVariant = Color(CALL_SOFT_DARK)
+)
+
+/** End and Decline, in both themes, with a white icon. */
+val EndCallColor = Color(END_CALL_RED)
+
 // The secondary roles repeat the primary ones so that no Material default colour shows.
 
 internal val LightColors = lightColorScheme(

@@ -8,9 +8,15 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 private const val DATABASE_FILE = "chirkut.db"
 
-@Database(entities = [OwnProfile::class], version = 1, exportSchema = false)
+@Database(
+    entities = [OwnProfile::class, StoredSetting::class],
+    version = 1,
+    exportSchema = false
+)
 abstract class ChirkutDatabase : RoomDatabase() {
     abstract fun ownProfile(): OwnProfileDao
+
+    abstract fun settings(): StoredSettingDao
 }
 
 /** Opens the database, which SQLCipher keeps encrypted on disk as a whole. */

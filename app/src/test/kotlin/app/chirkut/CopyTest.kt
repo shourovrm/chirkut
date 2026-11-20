@@ -17,8 +17,11 @@ class CopyTest {
 
     @Test
     fun stringsUseTheProductVocabulary() {
-        val stringFiles = File("src/main/res").walk().filter { it.name == "strings.xml" }.toList()
-        assertTrue("no strings.xml found under src/main/res", stringFiles.isNotEmpty())
+        // Each area of the app keeps its text in its own file: strings.xml, strings_calls.xml, ...
+        val stringFiles = File("src/main/res").walk()
+            .filter { it.name.startsWith("strings") && it.extension == "xml" }
+            .toList()
+        assertTrue("no strings file found under src/main/res", stringFiles.isNotEmpty())
 
         val found = mutableListOf<String>()
         for (file in stringFiles) {
