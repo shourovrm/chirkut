@@ -9,9 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.chirkut.R
 
-/** The link field starts with [initialLink], filled when a code was scanned. */
-class JoinLinkForm(val initialLink: String = "", val state: FormState = FormState())
-
 /** One field for the invite link. */
 @Composable
 fun JoinLinkScreen(onBack: () -> Unit, onJoin: (String) -> Unit, form: JoinLinkForm) {

@@ -1,9 +1,15 @@
 package app.chirkut.ui
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import app.chirkut.ChirkutApplication
 import app.chirkut.call.CallCenter
+import app.chirkut.community.fromBase64Url
+import app.chirkut.messaging.ChatService
+import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.startPerson
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.announcementsScreens
 import app.chirkut.ui.call.TEST_CALL_ROUTE
@@ -26,6 +32,8 @@ import app.chirkut.ui.start.START_GUIDE
 import app.chirkut.ui.start.callRoute
 import app.chirkut.ui.start.startAndCallScreens
 import app.chirkut.ui.start.videoCallRoute
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 // Until a person can really join, the sample community stands in and its first
 // member's security code is the one Settings shows.
@@ -63,8 +71,25 @@ private fun memberLinks(navController: NavHostController) = MemberLinks(
 )
 
 private fun NavHostController.message(memberId: Int) {
+    val chats = ChatServices.current
+    if (chats == null) {
+        messageSampleMember(memberId)
+    } else {
+        MainScope().launch { navigate(conversationRoute(chats.chatWithMember(context, memberId))) }
+    }
+}
+
+// In a real community a member's id is their place in the stored member list.
+private suspend fun ChatService.chatWithMember(context: Context, memberId: Int): String {
+    val stored = (context.applicationContext as ChirkutApplication).database.communityMembers()
+    val key = stored.all()[memberId].memberKey.fromBase64Url()
+    val contact = checkNotNull(members.contact(key)) { "this member cannot be written to yet" }
+    return startPerson(contact)
+}
+
+private fun NavHostController.messageSampleMember(memberId: Int) {
     val name = SampleData.members[memberId].name
-    // The sample data holds a chat for only some members; starting a new chat comes later.
+    // The sample data holds a chat for only some members.
     if (SampleData.chats.none { it.name == name }) return
     navigate(conversationRoute(name))
 }

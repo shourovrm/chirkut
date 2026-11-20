@@ -14,6 +14,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.chirkut.ChirkutApplication
 import app.chirkut.R
+import app.chirkut.community.Standing
 import app.chirkut.sample.CallRecord
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
@@ -53,7 +55,9 @@ import app.chirkut.ui.start.EmptyHomeActions
 import app.chirkut.ui.start.HOW_IT_WORKS
 import app.chirkut.ui.start.JOIN_GUIDE
 import app.chirkut.ui.start.START_GUIDE
+import app.chirkut.ui.start.WaitingHome
 import app.chirkut.ui.start.callRoute
+import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.start.videoCallRoute
 import kotlinx.coroutines.launch
 
@@ -169,17 +173,29 @@ private fun NavHostController.call(record: CallRecord) {
 /** What a person sees after Skip: the home screen with the two ways to get a community. */
 @Composable
 private fun NoCommunityScreen(navController: NavHostController) {
+    val community by rememberCommunity()
+    val standing = community?.standingOf()
+    // Once an admin has let the person in, the home screen gives way to the chats.
+    LaunchedEffect(standing) {
+        if (standing != null && standing != Standing.Waiting) {
+            navController.navigate(Tab.Chats.route) { popUpTo(NO_COMMUNITY) { inclusive = true } }
+        }
+    }
     Scaffold { padding ->
-        EmptyHome(
-            EmptyHomeActions(
-                onJoin = { navController.navigate(JOIN_GUIDE) },
-                onStart = { navController.navigate(START_GUIDE) },
-                onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
-            ),
-            Modifier.padding(padding)
-        )
+        val waitingFor = community?.takeIf { standing == Standing.Waiting }
+        if (waitingFor != null) {
+            WaitingHome(waitingFor.name, Modifier.padding(padding))
+        } else {
+            EmptyHome(emptyHomeActions(navController), Modifier.padding(padding))
+        }
     }
 }
+
+private fun emptyHomeActions(navController: NavHostController) = EmptyHomeActions(
+    onJoin = { navController.navigate(JOIN_GUIDE) },
+    onStart = { navController.navigate(START_GUIDE) },
+    onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
+)
 
 @Composable
 private fun TabScreen(tab: Tab, navController: NavHostController) {

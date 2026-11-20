@@ -29,12 +29,6 @@ import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.conversation.InputField
 import app.chirkut.ui.theme.Spacing
 
-class NewChatActions(
-    val onBack: () -> Unit,
-    val onOpen: (Person) -> Unit,
-    val onNewGroup: () -> Unit
-)
-
 /** Lists the community's members to start a chat with. New group comes first. */
 @Composable
 fun NewChatScreen(people: List<Person>, actions: NewChatActions) {

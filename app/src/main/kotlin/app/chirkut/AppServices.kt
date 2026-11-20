@@ -61,6 +61,6 @@ internal class AppCallServices(private val app: ChirkutApplication) : CallServic
 /** Whether a received item is a step of a call, which goes to the call center. */
 internal fun ChatItem.isCallStep(): Boolean = try {
     JSONObject(content.decodeToString()).optString("kind") == "call"
-} catch (notJson: JSONException) {
+} catch (expectedForOtherContent: JSONException) {
     false
 }

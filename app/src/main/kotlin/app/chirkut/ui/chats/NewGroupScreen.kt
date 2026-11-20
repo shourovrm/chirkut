@@ -26,8 +26,6 @@ import app.chirkut.R
 import app.chirkut.ui.conversation.InputField
 import app.chirkut.ui.theme.Spacing
 
-class NewGroupActions(val onBack: () -> Unit, val onCreate: (String, List<Person>) -> Unit)
-
 /** Tick the members, name the group and create it. */
 @Composable
 fun NewGroupScreen(people: List<Person>, actions: NewGroupActions) {

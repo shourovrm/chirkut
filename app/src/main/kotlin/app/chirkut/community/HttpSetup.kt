@@ -2,9 +2,6 @@ package app.chirkut.community
 
 import app.chirkut.encryption.Identity
 
-/** What the one-time setup of a server needs besides the new admin's key. */
-class SetupRequest(val code: String, val name: String, val profile: ByteArray)
-
 /**
  * Creates a community with [identity] as its first admin and returns the community id.
  * The setup code works once.

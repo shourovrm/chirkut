@@ -14,9 +14,6 @@ import app.chirkut.ui.conversation.colorIndexOf
 import app.chirkut.ui.conversation.plainText
 import org.json.JSONException
 
-/** A chat row of the list: openId is what the conversation route is given. */
-class ChatListItem(val openId: String, val summary: ChatSummary)
-
 /** The row of a real chat as the list draws it. */
 fun ChatListRow.toSummary(context: Context): ChatSummary {
     val content = lastContent()
