@@ -4,6 +4,8 @@ import android.app.Application
 import app.chirkut.call.CallCenter
 import app.chirkut.community.CommunityService
 import app.chirkut.community.Session
+import app.chirkut.community.fetchPushAddress
+import app.chirkut.community.publishPushAddress
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.ChatServices
@@ -30,6 +32,7 @@ class ChirkutApplication : Application() {
         set(value) {
             field = value
             ChatServices.current = value?.let { chatServiceFor(it) }
+            value?.let { publishOwnPushAddress(it) }
         }
 
     val community: CommunityService by lazy {
@@ -41,6 +44,11 @@ class ChirkutApplication : Application() {
     // Test reports are sent from here once the relay that collects them is deployed.
     val callCenter: CallCenter by lazy {
         CallCenter(this, AppCallServices(this), database.callHistory()) { }
+    }
+
+    // Runs at each session start; the server keeps the latest address.
+    private fun publishOwnPushAddress(session: Session) = fetchPushAddress { address ->
+        background.launch { publishPushAddress(session, address) }
     }
 
     private fun chatServiceFor(session: Session) = ChatService(
