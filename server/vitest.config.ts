@@ -14,6 +14,7 @@ export default defineConfig({
           RELAY_URL: "https://relay.test",
           TURN_KEY_ID: "turn-key-id",
           TURN_KEY_API_TOKEN: "turn-token",
+          OWNER_CODE: "owner-code-for-tests",
         },
       },
     }),

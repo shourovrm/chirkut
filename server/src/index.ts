@@ -2,6 +2,7 @@ import { HttpError, errorResponse, json, readBody } from "./lib/http";
 import { JSON_BODY_MAX_BYTES, NAME_MAX_CHARS, PROFILE_MAX_CHARS } from "./lib/limits";
 import { base64urlField, keyField, parseObject, textField } from "./lib/validate";
 import { randomToken } from "./lib/bytes";
+import { handleOwner } from "./owner/owner";
 import { setupPage } from "./setup/page";
 
 export { Community } from "./community/community";
@@ -26,20 +27,26 @@ async function createCommunity(request: Request, env: Env): Promise<Response> {
   }
   const community = randomToken(16);
   await env.COMMUNITY.getByName(community).create({ name, adminKey, adminProfile });
+  await env.SETUP.getByName("setup").register(community, name);
   return json({ community }, 201);
 }
 
+const PAGES: Record<string, (request: Request, env: Env) => Promise<Response>> = {
+  "GET /": showSetupPage,
+  "POST /setup": createCommunity,
+};
+
 async function route(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url);
-  if (pathname === "/" && request.method === "GET") {
-    return showSetupPage(request, env);
+  const page = PAGES[`${request.method} ${pathname}`];
+  if (page) {
+    return page(request, env);
   }
-  if (pathname === "/setup" && request.method === "POST") {
-    return createCommunity(request, env);
+  if (pathname === "/owner" || pathname.startsWith("/owner/")) {
+    return handleOwner(request, env);
   }
-  const community = COMMUNITY_PATH.test(pathname) ? pathname.split("/")[2] : null;
-  if (community) {
-    return env.COMMUNITY.getByName(community).fetch(request);
+  if (COMMUNITY_PATH.test(pathname)) {
+    return env.COMMUNITY.getByName(pathname.split("/")[2]).fetch(request);
   }
   if (pathname === "/" || pathname === "/setup") {
     throw new HttpError(405, "method not allowed here");

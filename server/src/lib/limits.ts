@@ -22,3 +22,9 @@ export const PUSH_ADDRESS_MAX_CHARS = 1024;
 export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const TURN_TTL_SECONDS = 4 * 60 * 60;
+
+export const OWNER_SESSION_MS = 60 * 60 * 1000;
+export const OWNER_SIGN_IN_FAILURES = 5;
+export const OWNER_SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
+// A setup link made by the owner stops working after a day if nobody used it.
+export const OWNER_SETUP_CODE_MS = 24 * 60 * 60 * 1000;

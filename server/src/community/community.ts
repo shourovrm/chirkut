@@ -3,6 +3,7 @@ import { HttpError, errorResponse, readBody } from "../lib/http";
 import { requireAdmin, signedMember } from "./auth";
 import type { Call } from "./call";
 import { runCleanup } from "./cleanup";
+import { type CommunitySummary, issueRecovery, summarize, wipe } from "./owner";
 import { findRoute } from "./routes";
 import { createTables } from "./schema";
 
@@ -32,6 +33,19 @@ export class Community extends DurableObject<Env> {
       sql.exec("INSERT INTO meta (name, value) VALUES ('name', ?)", input.name);
       sql.exec("INSERT INTO members (public_key, role, profile) VALUES (?, 'admin', ?)", input.adminKey, input.adminProfile);
     });
+  }
+
+  // The owner's page asks for these through the Worker; no phone can reach them.
+  summary(): CommunitySummary {
+    return summarize(this.ctx.storage.sql);
+  }
+
+  recoveryCode(): Promise<string> {
+    return issueRecovery(this.ctx.storage.sql);
+  }
+
+  reset(): Promise<void> {
+    return wipe(this.ctx);
   }
 
   async fetch(request: Request): Promise<Response> {
