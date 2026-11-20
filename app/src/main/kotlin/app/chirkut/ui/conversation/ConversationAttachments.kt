@@ -8,6 +8,7 @@ import app.chirkut.R
 import app.chirkut.media.RecordedVoice
 import app.chirkut.media.StoredAttachment
 import app.chirkut.media.copyIntoApp
+import app.chirkut.media.preparePhoto
 import app.chirkut.media.prepareVideo
 import app.chirkut.media.saveCopy
 import java.io.File
@@ -21,7 +22,14 @@ private const val TAG = "Attachments"
 
 /** Puts a picked photo in the composer, where the person adds a caption and sends it. */
 suspend fun ConversationState.addPhoto(context: Context, uri: Uri) {
-    draftPhoto = copyOrNotify(context, uri) ?: return
+    val copied = copyOrNotify(context, uri) ?: return
+    draftPhoto = try {
+        withContext(Dispatchers.IO) { preparePhoto(context, copied.file) }
+    } catch (e: IOException) {
+        Log.w(TAG, "cannot prepare $uri", e)
+        notice = R.string.media_add_failed
+        return
+    }
 }
 
 /** Copies a picked file into the app and sends it. */

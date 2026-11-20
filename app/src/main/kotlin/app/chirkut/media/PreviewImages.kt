@@ -33,7 +33,7 @@ private fun sampleSize(width: Int, maxWidth: Int): Int {
     return size
 }
 
-private fun upright(bitmap: Bitmap, file: File): Bitmap {
+internal fun upright(bitmap: Bitmap, file: File): Bitmap {
     val degrees = rotationOf(file)
     if (degrees == 0f) return bitmap
     val turn = Matrix().apply { postRotate(degrees) }
