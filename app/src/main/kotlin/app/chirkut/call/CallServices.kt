@@ -14,6 +14,9 @@ interface CallServices {
     /** The id of the one-to-one chat with this member; the chat is started when none exists. */
     suspend fun chatWith(memberKey: ByteArray): String
 
+    /** Whether a one-to-one chat with this member exists already. */
+    suspend fun hasChatWith(memberKey: ByteArray): Boolean
+
     suspend fun nameOf(memberKey: ByteArray): String
 
     /** The members a call can be made to, without the person themselves. */

@@ -22,8 +22,8 @@ class CallRinger(private val context: Context) {
     private val vibrator = context.getSystemService(Vibrator::class.java)
     private var player: MediaPlayer? = null
 
-    fun start(settings: AppSettings, now: LocalTime) {
-        if (ringMode(settings, now) == RingMode.Silent) return
+    fun start(settings: AppSettings, now: LocalTime, callerKnown: Boolean) {
+        if (ringMode(settings, now, callerKnown) == RingMode.Silent) return
         playTone(settings.ringtone)
         if (settings.vibrate) {
             val pattern = longArrayOf(0L, BUZZ_MILLIS, PAUSE_MILLIS)

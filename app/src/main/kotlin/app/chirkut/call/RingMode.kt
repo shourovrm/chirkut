@@ -1,19 +1,22 @@
 package app.chirkut.call
 
 import app.chirkut.settings.AppSettings
+import app.chirkut.settings.UnknownCallers
 import java.time.LocalTime
 
 enum class RingMode { Full, Silent }
 
 /**
  * Whether an incoming call makes a sound. It stays silent when Calls notifications are off,
- * and during quiet hours when the person chose not to let calls ring then.
+ * during quiet hours when the person chose not to let calls ring then, and for a caller the
+ * person has not chatted with when they chose silence for those.
  */
-fun ringMode(settings: AppSettings, now: LocalTime): RingMode {
+fun ringMode(settings: AppSettings, now: LocalTime, callerKnown: Boolean): RingMode {
     val quiet = settings.quietHours &&
         !settings.ringInQuietHours &&
         isWithin(now, settings.quietFrom, settings.quietUntil)
-    return if (quiet || !settings.notifyCalls) RingMode.Silent else RingMode.Full
+    val stranger = !callerKnown && settings.unknownCallers == UnknownCallers.Silent
+    return if (quiet || stranger || !settings.notifyCalls) RingMode.Silent else RingMode.Full
 }
 
 // Quiet hours may run past midnight, such as 23:00 to 07:00.

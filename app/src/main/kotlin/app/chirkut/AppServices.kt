@@ -11,6 +11,7 @@ import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.CommunityMembers
 import app.chirkut.messaging.Contact
 import app.chirkut.messaging.startPerson
+import app.chirkut.messaging.toHex
 import app.chirkut.settings.AppSettings
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.storage.CommunityContacts
@@ -46,6 +47,9 @@ internal class AppCallServices(private val app: ChirkutApplication) : CallServic
         val contact = checkNotNull(chats.members.contact(memberKey)) { "not a known member" }
         return chats.startPerson(contact)
     }
+
+    override suspend fun hasChatWith(memberKey: ByteArray): Boolean =
+        ChatServices.current?.storage?.members?.personChatWith(memberKey.toHex()) != null
 
     override suspend fun nameOf(memberKey: ByteArray): String =
         ChatServices.current?.members?.contact(memberKey)?.name

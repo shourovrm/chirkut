@@ -145,6 +145,7 @@ class CallCenter(
 
     private suspend fun ring(senderKey: ByteArray, raw: ByteArray, step: CallContent) {
         val session = checkNotNull(services.session()) { "no community session" }
+        val callerKnown = services.hasChatWith(senderKey)
         val party = CallPerson(senderKey, services.nameOf(senderKey))
         val link = CallLink(step.callId, senderKey, services.chatWith(senderKey))
         val video = (step.signal as SignalMessage.Offer).sdp.contains("m=video")
@@ -155,7 +156,7 @@ class CallCenter(
         active.value = CurrentCall.Ringing(party, video)
         CallService.onHangUpRequested = ::decline
         notification.show(party, video)
-        ringer.start(services.settings(), LocalTime.now())
+        ringer.start(services.settings(), LocalTime.now(), callerKnown)
         scope.launch {
             delay(RING_MILLIS)
             deciding.withLock { endRinging(incoming) }
