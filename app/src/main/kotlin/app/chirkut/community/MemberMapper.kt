@@ -33,3 +33,12 @@ class MemberMapper(private val secret: ByteArray, private val previous: Map<Stri
         MemberProfile(memberKey.take(SHORT_KEY_CHARS), "", null)
     }
 }
+
+/** Everyone the server listed, those waiting included, in the form the mapper reads. */
+internal fun MemberList.sealed(): List<SealedMember> {
+    val listed = members.map { SealedMember(it.key, it.profile, it.role.standing()) }
+    val waiting = waiting.map { SealedMember(it.key, it.profile, Standing.Waiting) }
+    return listed + waiting
+}
+
+private fun Role.standing() = if (this == Role.Admin) Standing.Admin else Standing.Member

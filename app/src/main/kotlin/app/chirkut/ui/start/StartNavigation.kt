@@ -1,6 +1,7 @@
 package app.chirkut.ui.start
 
 import android.net.Uri
+import android.util.Log
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -18,6 +19,7 @@ const val START_GUIDE = "start_guide"
 const val NAME_COMMUNITY = "name_community"
 const val HOW_IT_WORKS = "how_it_works"
 
+private const val LOG_TAG = "StartNavigation"
 private const val LINK = "link"
 private const val SERVER = "server"
 private const val CODE = "code"
@@ -94,6 +96,7 @@ private fun NavHostController.openScanned(scanned: String) {
     val route = try {
         nameCommunityRoute(SetupLink.parse(scanned))
     } catch (notSetup: IllegalArgumentException) {
+        Log.w(LOG_TAG, "The scanned code is not a setup link, so it is read as an invite", notSetup)
         joinLinkRoute(scanned)
     }
     navigate(route) { popUpTo(JOIN_SCAN) { inclusive = true } }

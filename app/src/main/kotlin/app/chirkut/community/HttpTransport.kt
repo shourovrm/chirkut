@@ -1,5 +1,6 @@
 package app.chirkut.community
 
+import android.util.Log
 import app.chirkut.encryption.Identity
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -9,6 +10,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
 
+private const val LOG_TAG = "HttpTransport"
 private const val NOT_REACHED = 0
 private const val FIRST_REFUSAL = 400
 private const val TIMEOUT_MILLIS = 20_000
@@ -79,6 +81,7 @@ class HttpTransport(private val origin: String, private val identity: Identity) 
         return try {
             JSONObject(text).getString("error")
         } catch (notAnError: JSONException) {
+            Log.w(LOG_TAG, "The refusal body is not {\"error\": ...}", notAnError)
             text.ifBlank { "no reason given" }
         }
     }

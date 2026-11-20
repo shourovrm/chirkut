@@ -26,8 +26,8 @@ class InviteLink(
             val match = requireNotNull(invitePattern.matchEntire(text.trim())) {
                 "Not an invite link"
             }
-            val (server, community, code, secret) = match.destructured
-            return InviteLink(HTTPS + server, community, code, secret.fromBase64Url())
+            val parts = match.groupValues
+            return InviteLink(HTTPS + parts[1], parts[2], parts[3], parts[4].fromBase64Url())
         }
     }
 }

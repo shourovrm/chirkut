@@ -19,7 +19,7 @@ class CommunityMembers(private val context: CommunityContext) {
         val record = current()
         val previous = context.members.all().associateBy { it.memberKey }
         val mapper = MemberMapper(record.keys.secret, previous)
-        val fresh = sealedMembers(list).map { mapper.map(it) }
+        val fresh = list.sealed().map { mapper.map(it) }
         context.members.saveAll(fresh)
         context.members.deleteOthers(fresh.map { it.memberKey })
         followOwnRole(record, fresh)
@@ -71,14 +71,6 @@ class CommunityMembers(private val context: CommunityContext) {
         }
     }
 
-    private fun sealedMembers(list: MemberList): List<SealedMember> {
-        val members = list.members.map { SealedMember(it.key, it.profile, it.role.standing()) }
-        val waiting = list.waiting.map { SealedMember(it.key, it.profile, Standing.Waiting) }
-        return members + waiting
-    }
-
     private fun current(): CommunityRecord =
         checkNotNull(context.state.value) { "this phone is in no community" }
-
-    private fun Role.standing() = if (this == Role.Admin) Standing.Admin else Standing.Member
 }
