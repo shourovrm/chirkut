@@ -18,11 +18,11 @@ test("a member stores a file in several chunks and anyone with the id gets the s
   expect(new Uint8Array(await downloaded.arrayBuffer())).toEqual(file);
 });
 
-test("a file of exactly 16 MB is accepted and one byte more is refused", async () => {
+test("a file of exactly 30 MB is accepted and one byte more is refused", async () => {
   const member = await addMember(community);
-  const exact = await send("POST", community.path("/files"), { as: member, body: new Uint8Array(16 * 1024 * 1024) });
+  const exact = await send("POST", community.path("/files"), { as: member, body: new Uint8Array(30 * 1024 * 1024) });
   expect(exact.status).toBe(201);
-  const over = await send("POST", community.path("/files"), { as: member, body: new Uint8Array(16 * 1024 * 1024 + 1) });
+  const over = await send("POST", community.path("/files"), { as: member, body: new Uint8Array(30 * 1024 * 1024 + 1) });
   expect(over.status).toBe(413);
   expect(await bodyOf(over)).toEqual({ error: expect.any(String) });
 });

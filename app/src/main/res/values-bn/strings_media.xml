@@ -26,7 +26,7 @@
   <string name="media_sending">পাঠানো হচ্ছে</string>
   <string name="media_failed">পাঠানো হয়নি</string>
   <string name="media_send_failed">পাঠানো যায়নি। আবার চেষ্টা করুন।</string>
-  <string name="media_too_large">ফাইলটি অনেক বড়। সীমা ১৬ এমবি।</string>
+  <string name="media_too_large">ফাইলটি অনেক বড়। সীমা ৩০ এমবি।</string>
   <string name="chats_start_failed">চ্যাট শুরু করা যায়নি। আবার চেষ্টা করুন।</string>
   <string name="notice_failed">পোস্ট করা যায়নি। আবার চেষ্টা করুন।</string>
 </resources>

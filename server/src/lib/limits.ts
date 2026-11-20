@@ -8,7 +8,7 @@ export const MAILBOX_MESSAGES_PER_MINUTE = 120;
 export const MAILBOX_PAGE_SIZE = 50;
 export const ACK_MAX_IDS = 100;
 
-export const FILE_MAX_BYTES = 16 * 1024 * 1024;
+export const FILE_MAX_BYTES = 30 * 1024 * 1024;
 // Below the 2 MB limit of one SQLite value in a Durable Object.
 export const FILE_CHUNK_BYTES = 1024 * 1024;
 

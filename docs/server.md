@@ -50,7 +50,7 @@ sent it.
 | `GET /c/{c}/mailbox` | member | the messages waiting, oldest first |
 | `POST /c/{c}/mailbox/ack` | member | deletes the messages named |
 | `GET /c/{c}/live` | member | a WebSocket on which new messages arrive at once |
-| `POST /c/{c}/files` | member | stores one encrypted file, at most 16 MB; returns its id |
+| `POST /c/{c}/files` | member | stores one encrypted file, at most 30 MB; returns its id |
 | `GET /c/{c}/files/{id}` | anyone who knows the id | returns the encrypted file |
 | `GET /c/{c}/turn` | member | short-lived addresses and passwords for the call relay |
 
