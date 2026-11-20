@@ -1,0 +1,34 @@
+package app.chirkut.call
+
+import app.chirkut.community.Session
+import app.chirkut.settings.AppSettings
+
+/** A member of the community, as a call shows them. */
+class CallPerson(val key: ByteArray, val name: String)
+
+/** What the call center needs from the rest of the app. The main session implements it. */
+interface CallServices {
+    /** The current community session, or null when the person has not joined. */
+    fun session(): Session?
+
+    /** The id of the one-to-one chat with this member; the chat is started when none exists. */
+    suspend fun chatWith(memberKey: ByteArray): String
+
+    suspend fun nameOf(memberKey: ByteArray): String
+
+    /** The members a call can be made to, without the person themselves. */
+    suspend fun people(): List<CallPerson>
+
+    suspend fun settings(): AppSettings
+}
+
+/** The call the phone is busy with, as the screens see it. */
+sealed interface CurrentCall {
+    val party: CallPerson
+
+    /** An incoming call that rings and has not been answered. */
+    class Ringing(override val party: CallPerson, val video: Boolean) : CurrentCall
+
+    /** A call being set up or running, outgoing or answered. */
+    class InCall(override val party: CallPerson, val engine: CallEngine) : CurrentCall
+}

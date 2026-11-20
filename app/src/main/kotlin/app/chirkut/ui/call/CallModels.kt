@@ -1,20 +1,40 @@
 package app.chirkut.ui.call
 
+import app.chirkut.call.CallPerson
 import app.chirkut.call.CallPhase
+import org.webrtc.EglBase
+import org.webrtc.VideoTrack
+
+private const val BYTE_MASK = 0xFF
 
 /** The person on the other end of a call. */
 data class CallParty(val name: String, val initials: String, val colorIndex: Int)
 
+/** A member of the community as a call screen shows them. */
+fun CallPerson.toParty() = CallParty(
+    name = name,
+    initials = name.trim().take(1).uppercase(),
+    colorIndex = (key.firstOrNull()?.toInt() ?: 0) and BYTE_MASK
+)
+
+/** A picture to draw. [own] is true for our own picture: mirrored, and above the other one. */
+class VideoFeed(val track: VideoTrack?, val egl: EglBase.Context, val own: Boolean = false)
+
+class VideoFeeds(val remote: VideoFeed, val local: VideoFeed)
+
+data class CallSwitches(val muted: Boolean = false, val speaker: Boolean = false)
+
 /**
  * What a call screen shows: the running time as text, whether low data is on, how the call
- * stands, and the Mute and Speaker switches. The defaults are those of a call in progress.
+ * stands, the Mute and Speaker switches and, in a video call, the pictures. The defaults are
+ * those of a voice call in progress.
  */
 data class CallStatus(
     val elapsed: String,
     val lowData: Boolean,
     val phase: CallPhase = CallPhase.Connected,
-    val muted: Boolean = false,
-    val speaker: Boolean = false
+    val switches: CallSwitches = CallSwitches(),
+    val feeds: VideoFeeds? = null
 )
 
 data class CallActions(

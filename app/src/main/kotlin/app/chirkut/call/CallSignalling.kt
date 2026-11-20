@@ -12,6 +12,9 @@ sealed interface SignalMessage {
         SignalMessage
 
     data object HangUp : SignalMessage
+
+    /** The callee refuses a call that has not been answered, or is busy. */
+    data object Decline : SignalMessage
 }
 
 /** The way messages reach the other phone. Nothing implements it for real yet. */
