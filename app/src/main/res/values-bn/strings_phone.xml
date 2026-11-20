@@ -7,4 +7,12 @@
   <string name="phone_nobody_blocked">কাউকে ব্লক করা হয়নি।</string>
   <string name="phone_code_mismatch">এই কোড মেলেনি।</string>
   <string name="phone_photo_failed">ছবিটি ব্যবহার করা যায়নি। অন্য একটি ছবি বেছে নিন।</string>
+  <string name="phone_waiting_hint">একজন অ্যাডমিন আপনাকে ঢুকতে দেবেন।</string>
+  <string name="phone_error_bad_link">লিংকটি কাজ করছে না। দেখে আবার চেষ্টা করুন।</string>
+  <string name="phone_error_no_profile">আগে সেটিংসে আপনার নাম যোগ করুন, তারপর আবার চেষ্টা করুন।</string>
+  <string name="phone_error_already_in">আপনি ইতিমধ্যে একটি কমিউনিটিতে আছেন।</string>
+  <string name="phone_error_code_refused">কোডটি ভুল বা আগেই ব্যবহার হয়েছে। নতুন একটি চেয়ে নিন।</string>
+  <string name="phone_error_not_reached">কমিউনিটির সঙ্গে যোগাযোগ করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।</string>
+  <string name="phone_error_failed">কাজটি হয়নি। আবার চেষ্টা করুন।</string>
+  <string name="phone_admin_only_invite">শুধু অ্যাডমিনরা মানুষকে আমন্ত্রণ জানাতে পারেন।</string>
 </resources>

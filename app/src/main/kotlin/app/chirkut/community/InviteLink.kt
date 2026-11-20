@@ -1,0 +1,35 @@
+package app.chirkut.community
+
+
+private val invitePattern =
+    Regex("""^https://([^/\s#?]+)/c/([\w-]{22})#invite=([\w-]+)&key=([\w-]{43})$""")
+private const val HTTPS = "https://"
+
+/**
+ * The link an admin shares: https://{server}/c/{community}#invite={code}&key={secret}.
+ * Everything after # stays on the phones; [secret] is the community secret.
+ */
+class InviteLink(
+    val origin: String,
+    val community: String,
+    val code: String,
+    val secret: ByteArray
+) {
+    init {
+        require(origin.startsWith(HTTPS)) { "A community address starts with $HTTPS" }
+    }
+
+    fun text(): String =
+        "$origin/c/$community#invite=$code&key=${secret.toBase64Url()}"
+
+    companion object {
+        /** Throws IllegalArgumentException when [text] is not an invite link. */
+        fun parse(text: String): InviteLink {
+            val match = requireNotNull(invitePattern.matchEntire(text.trim())) {
+                "Not an invite link"
+            }
+            val (server, community, code, secret) = match.destructured
+            return InviteLink(HTTPS + server, community, code, secret.fromBase64Url())
+        }
+    }
+}

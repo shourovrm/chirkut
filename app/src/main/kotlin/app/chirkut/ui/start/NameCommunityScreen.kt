@@ -25,7 +25,7 @@ import app.chirkut.ui.theme.Spacing
 
 /** The community's photo and name, asked for before it is created. */
 @Composable
-fun NameCommunityScreen(onBack: () -> Unit, onCreate: (String) -> Unit) {
+fun NameCommunityScreen(onBack: () -> Unit, onCreate: (String) -> Unit, state: FormState) {
     val photo = rememberPhotoChoice(COMMUNITY_PHOTO_FILE)
     var name by rememberSaveable { mutableStateOf("") }
     StartScaffold(title = R.string.name_title, onBack = onBack) {
@@ -41,11 +41,12 @@ fun NameCommunityScreen(onBack: () -> Unit, onCreate: (String) -> Unit) {
             Text(stringResource(R.string.name_action_add_photo))
         }
         StartField(name, onChange = { name = it }, label = R.string.field_name)
+        state.problem?.let { ProblemLine(it) }
         Spacer(Modifier.weight(1f))
         StartButton(
             label = R.string.name_action_create,
             onClick = { onCreate(name.trim()) },
-            enabled = name.isNotBlank()
+            enabled = name.isNotBlank() && !state.busy
         )
     }
 }

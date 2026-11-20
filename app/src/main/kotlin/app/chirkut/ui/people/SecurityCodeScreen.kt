@@ -40,7 +40,7 @@ data class SecurityCodeActions(
 
 @Composable
 fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions, scanFailed: Boolean = false) {
-    val name = PeopleSample.everyone[memberId].name
+    val name = rememberRoster().member(memberId).name
     Scaffold(
         topBar = { BackTopBar(actions.onBack, stringResource(R.string.people_security_code)) }
     ) { padding ->

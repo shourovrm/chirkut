@@ -20,7 +20,8 @@ import app.chirkut.ui.components.Avatar
 /** The people this person blocked, each with Unblock. */
 @Composable
 fun BlockedScreen(onBack: () -> Unit) {
-    val blocked = CommunityRoster.blocked
+    val roster = rememberRoster()
+    val blocked = roster.blocked
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.settings_blocked)) }
     ) { padding ->
@@ -34,19 +35,19 @@ fun BlockedScreen(onBack: () -> Unit) {
             return@Scaffold
         }
         LazyColumn(Modifier.padding(padding)) {
-            items(blocked) { id -> BlockedRow(id) }
+            items(blocked) { id -> BlockedRow(id, roster) }
         }
     }
 }
 
 @Composable
-private fun BlockedRow(id: Int) {
-    val member = PeopleSample.everyone[id]
+private fun BlockedRow(id: Int, roster: Roster) {
+    val member = roster.member(id)
     ListItem(
         headlineContent = { Text(member.name) },
         leadingContent = { Avatar(member.initials, member.colorIndex) },
         trailingContent = {
-            TextButton(onClick = { CommunityRoster.unblock(id) }) {
+            TextButton(onClick = { roster.unblock(id) }) {
                 Text(stringResource(R.string.phone_unblock))
             }
         }

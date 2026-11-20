@@ -26,7 +26,8 @@ import app.chirkut.ui.theme.Spacing
 
 @Composable
 fun ApprovalsScreen(onBack: () -> Unit) {
-    val waiting = CommunityRoster.waiting
+    val roster = rememberRoster()
+    val waiting = roster.waiting
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.waiting_for_approval)) }
     ) { padding ->
@@ -42,9 +43,9 @@ fun ApprovalsScreen(onBack: () -> Unit) {
         LazyColumn(Modifier.padding(padding)) {
             items(waiting) { id ->
                 ApprovalRow(
-                    PeopleSample.everyone[id],
-                    onApprove = { CommunityRoster.approve(id) },
-                    onDecline = { CommunityRoster.decline(id) }
+                    roster.member(id),
+                    onApprove = { roster.approve(id) },
+                    onDecline = { roster.decline(id) }
                 )
             }
         }

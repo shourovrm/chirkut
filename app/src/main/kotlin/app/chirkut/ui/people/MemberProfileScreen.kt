@@ -43,10 +43,19 @@ private data class RowContent(
     val supporting: String? = null
 )
 
+/** What the profile screen needs to know about the member and the person looking. */
+private class MemberFacts(val verifiedOn: String?, val isAdmin: Boolean, val viewerIsAdmin: Boolean)
+
 /** A member's profile. onChange runs after the person confirmed one of the steps. */
 @Composable
 fun MemberProfileScreen(memberId: Int, actions: MemberActions, onChange: (MemberChange) -> Unit) {
-    val member = PeopleSample.everyone[memberId]
+    val roster = rememberRoster()
+    val member = roster.member(memberId)
+    val facts = MemberFacts(
+        roster.verifiedOn(memberId),
+        roster.isAdmin(memberId),
+        roster.viewerIsAdmin
+    )
     var asking by rememberSaveable { mutableStateOf<MemberChange?>(null) }
     Scaffold(topBar = { BackTopBar(actions.onBack) }) { padding ->
         Column(
@@ -56,9 +65,9 @@ fun MemberProfileScreen(memberId: Int, actions: MemberActions, onChange: (Member
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ProfileHeader(member, PeopleSample.details[memberId].about)
+            ProfileHeader(member, roster.about(memberId))
             ProfileButtons(actions)
-            MemberRows(memberId, actions.onSecurityCode, onAsk = { asking = it })
+            MemberRows(facts, actions.onSecurityCode, onAsk = { asking = it })
         }
     }
     asking?.let { change ->
@@ -117,16 +126,19 @@ private fun ProfileButton(@DrawableRes icon: Int, @StringRes label: Int, onClick
 }
 
 @Composable
-private fun MemberRows(memberId: Int, onSecurityCode: () -> Unit, onAsk: (MemberChange) -> Unit) {
-    SecurityRow(PeopleSample.details[memberId].verifiedOn, onSecurityCode)
+private fun MemberRows(
+    facts: MemberFacts,
+    onSecurityCode: () -> Unit,
+    onAsk: (MemberChange) -> Unit
+) {
+    SecurityRow(facts.verifiedOn, onSecurityCode)
     val off = stringResource(R.string.people_off)
     InfoRow(RowContent(R.drawable.ic_timer, R.string.people_disappearing, off), onClick = {})
     NotificationsRow()
     ChangeRow(MemberChange.Block, onAsk)
     ChangeRow(MemberChange.Report, onAsk)
-    if (PeopleSample.VIEWER_IS_ADMIN) {
-        val isAdmin = CommunityRoster.isAdmin(memberId)
-        val adminChange = if (isAdmin) MemberChange.RemoveAdmin else MemberChange.MakeAdmin
+    if (facts.viewerIsAdmin) {
+        val adminChange = if (facts.isAdmin) MemberChange.RemoveAdmin else MemberChange.MakeAdmin
         ChangeRow(adminChange, onAsk)
         ChangeRow(MemberChange.RemoveFromCommunity, onAsk)
     }
