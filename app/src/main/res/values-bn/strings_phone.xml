@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="phone_unlock">আনলক করুন</string>
+  <string name="phone_camera_needed">স্ক্যান করতে ক্যামেরা লাগবে।</string>
+  <string name="phone_allow_camera">ক্যামেরা চালু করুন</string>
+  <string name="phone_unblock">আনব্লক করুন</string>
+  <string name="phone_nobody_blocked">কাউকে ব্লক করা হয়নি।</string>
+  <string name="phone_code_mismatch">এই কোড মেলেনি।</string>
+  <string name="phone_photo_failed">ছবিটি ব্যবহার করা যায়নি। অন্য একটি ছবি বেছে নিন।</string>
+</resources>

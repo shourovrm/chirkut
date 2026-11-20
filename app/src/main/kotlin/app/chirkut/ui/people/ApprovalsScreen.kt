@@ -16,8 +16,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -28,7 +26,7 @@ import app.chirkut.ui.theme.Spacing
 
 @Composable
 fun ApprovalsScreen(onBack: () -> Unit) {
-    val waiting = remember { PeopleSample.waiting.toMutableStateList() }
+    val waiting = CommunityRoster.waiting
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.waiting_for_approval)) }
     ) { padding ->
@@ -42,11 +40,11 @@ fun ApprovalsScreen(onBack: () -> Unit) {
             return@Scaffold
         }
         LazyColumn(Modifier.padding(padding)) {
-            items(waiting) { member ->
+            items(waiting) { id ->
                 ApprovalRow(
-                    member,
-                    onApprove = { waiting.remove(member) },
-                    onDecline = { waiting.remove(member) }
+                    PeopleSample.everyone[id],
+                    onApprove = { CommunityRoster.approve(id) },
+                    onDecline = { CommunityRoster.decline(id) }
                 )
             }
         }

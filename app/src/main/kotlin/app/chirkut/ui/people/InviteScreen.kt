@@ -26,7 +26,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.qr.QrCode
 import app.chirkut.sample.SampleData
+import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -44,7 +46,7 @@ fun InviteScreen(onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
             ) {
-                QrBlock()
+                QrCode(PeopleSample.INVITE_LINK, Modifier.size(PeopleSizes.qrBlock))
                 Text(SampleData.COMMUNITY_NAME, style = MaterialTheme.typography.titleMedium)
             }
             InviteButtons()
