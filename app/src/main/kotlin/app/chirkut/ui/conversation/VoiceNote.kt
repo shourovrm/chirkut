@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -81,11 +82,9 @@ private fun startRecording(
         askForMicrophone(Manifest.permission.RECORD_AUDIO)
         return false
     }
-    if (!state.recorder.start(context)) {
-        state.notice = R.string.media_cannot_record
-        return false
-    }
-    return true
+    val started = state.recorder.start(context)
+    if (!started) state.notice = R.string.media_cannot_record
+    return started
 }
 
 private fun finishRecording(state: ConversationState) {

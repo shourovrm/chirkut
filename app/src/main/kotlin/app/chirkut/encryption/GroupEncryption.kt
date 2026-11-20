@@ -42,7 +42,10 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
     companion object {
         fun newKeyPackage(identity: ByteArray): OwnKeyPackage {
             val bundle = MlsGroup.createKeyPackage(identity = identity)
-            return OwnKeyPackage(bundle.keyPackage.toTlsBytes(), KeyPackageBundleCodec.encode(bundle))
+            return OwnKeyPackage(
+                bundle.keyPackage.toTlsBytes(),
+                KeyPackageBundleCodec.encode(bundle)
+            )
         }
 
         fun create(identity: ByteArray) = GroupEncryption(MlsGroup.create(identity = identity))
@@ -52,6 +55,7 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
             return GroupEncryption(MlsGroup.processWelcome(welcome, bundle))
         }
 
-        fun restore(saved: ByteArray) = GroupEncryption(MlsGroup.restore(MlsGroupState.decodeTls(saved)))
+        fun restore(saved: ByteArray) =
+            GroupEncryption(MlsGroup.restore(MlsGroupState.decodeTls(saved)))
     }
 }

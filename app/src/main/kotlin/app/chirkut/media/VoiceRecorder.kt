@@ -36,18 +36,20 @@ class VoiceRecorder {
     fun start(context: Context): Boolean {
         val file = newAttachmentFile(context, VOICE_FILE_NAME)
         val recorder = newMediaRecorder(context)
-        try {
+        val started = try {
             recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
             recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
             recorder.setOutputFile(file)
             recorder.prepare()
             recorder.start()
+            true
         } catch (e: IOException) {
-            return giveUp(recorder, e)
+            giveUp(recorder, e)
         } catch (e: IllegalStateException) {
-            return giveUp(recorder, e)
+            giveUp(recorder, e)
         }
+        if (!started) return false
         take = Take(recorder, file, SystemClock.elapsedRealtime())
         levels.clear()
         seconds = 0
@@ -68,17 +70,21 @@ class VoiceRecorder {
         take = null
         recording = false
         val length = secondsSince(current.startedAt)
-        try {
-            current.recorder.stop()
-        } catch (e: RuntimeException) {
-            // MediaRecorder.stop throws when it was stopped before any sound arrived.
-            Log.w(TAG, "the voice note held no sound", e)
-            current.file.delete()
-            return null
-        } finally {
-            current.recorder.release()
-        }
-        return RecordedVoice(current.file, length, toBars(levels))
+        val hasSound = stop(current.recorder)
+        if (!hasSound) current.file.delete()
+        return if (hasSound) RecordedVoice(current.file, length, toBars(levels)) else null
+    }
+
+    // MediaRecorder.stop throws a plain RuntimeException when it is stopped before any sound
+    // arrived; no narrower type exists for it.
+    private fun stop(recorder: MediaRecorder): Boolean = try {
+        recorder.stop()
+        true
+    } catch (expectedWhenSilent: RuntimeException) {
+        Log.w(TAG, "the voice note held no sound", expectedWhenSilent)
+        false
+    } finally {
+        recorder.release()
     }
 
     /** Stops and throws the note away. */

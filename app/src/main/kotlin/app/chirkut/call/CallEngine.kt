@@ -127,4 +127,5 @@ class CallEngine(
     private fun report(reason: EndReason): CallQualityReport {
         val outcome = CallOutcome(state.value.elapsedSeconds, reason, holder.reconnects)
         return CallQualityReport(outcome, monitor.mediaQuality(), phoneFacts(network.kind()))
-    }}
+    }
+}

@@ -35,9 +35,8 @@ suspend fun PeerConnection.awaitRemoteDescription(description: SessionDescriptio
 suspend fun PeerConnection.awaitStats(): RTCStatsReport =
     suspendCancellableCoroutine { result -> getStats { report -> result.resume(report) } }
 
-private class CreateObserver(
-    private val result: CancellableContinuation<SessionDescription>
-) : SdpObserver {
+private class CreateObserver(private val result: CancellableContinuation<SessionDescription>) :
+    SdpObserver {
     override fun onCreateSuccess(description: SessionDescription) = result.resume(description)
 
     override fun onCreateFailure(reason: String?) =

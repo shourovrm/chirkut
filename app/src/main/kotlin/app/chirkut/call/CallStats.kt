@@ -45,8 +45,11 @@ class StatsSampler {
         val first = lastTimestampMicros == 0.0
         lastBytesSent = bytesSent
         lastTimestampMicros = timestampMicros
-        if (first || seconds <= 0.0) return 0.0
-        return bytes * BITS_PER_BYTE / seconds / BITS_PER_KILOBIT
+        return if (first || seconds <= 0.0) {
+            0.0
+        } else {
+            bytes * BITS_PER_BYTE / seconds / BITS_PER_KILOBIT
+        }
     }
 }
 

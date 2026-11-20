@@ -26,7 +26,8 @@ class CallStateHolder(private val onEnded: (EndReason) -> Unit) {
         val before = current.getAndUpdate { it.copy(connection = it.connection.on(event, now)) }
             .connection
         val after = before.on(event, now)
-        if (before.phase != CallPhase.Connected && after.phase == CallPhase.Connected &&
+        if (before.phase != CallPhase.Connected &&
+            after.phase == CallPhase.Connected &&
             connectedAtMillis == 0L
         ) {
             connectedAtMillis = now

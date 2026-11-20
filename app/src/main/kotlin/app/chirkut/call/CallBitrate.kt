@@ -35,19 +35,18 @@ fun audioBitrateLimit(setting: LowData, metered: Boolean): Int =
     if (isLowData(setting, metered)) LOW_DATA_AUDIO_BITRATE else NORMAL_AUDIO_BITRATE
 
 /** The picture a video call starts with. */
-fun videoQuality(lowData: Boolean): VideoQuality =
-    if (lowData) {
-        VideoQuality(
-            LOW_DATA_VIDEO_WIDTH,
-            LOW_DATA_VIDEO_HEIGHT,
-            LOW_DATA_VIDEO_FRAMES,
-            LOW_DATA_VIDEO_BITRATE
-        )
-    } else {
-        VideoQuality(
-            NORMAL_VIDEO_WIDTH,
-            NORMAL_VIDEO_HEIGHT,
-            NORMAL_VIDEO_FRAMES,
-            NORMAL_VIDEO_BITRATE
-        )
-    }
+fun videoQuality(lowData: Boolean): VideoQuality = if (lowData) {
+    VideoQuality(
+        LOW_DATA_VIDEO_WIDTH,
+        LOW_DATA_VIDEO_HEIGHT,
+        LOW_DATA_VIDEO_FRAMES,
+        LOW_DATA_VIDEO_BITRATE
+    )
+} else {
+    VideoQuality(
+        NORMAL_VIDEO_WIDTH,
+        NORMAL_VIDEO_HEIGHT,
+        NORMAL_VIDEO_FRAMES,
+        NORMAL_VIDEO_BITRATE
+    )
+}

@@ -6,7 +6,7 @@ import androidx.navigation.compose.composable
 import app.chirkut.ui.start.callRoute
 import app.chirkut.ui.start.videoCallRoute
 
-const ROUTE_NEW_CALL = "new_call"
+const val ROUTE_NEW_CALL = "new_call"
 
 /** Adds the New call screen to the app's navigation graph. */
 fun NavGraphBuilder.newCallScreen(navController: NavHostController) {

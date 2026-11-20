@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
+import com.google.zxing.common.BitMatrix
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
@@ -37,13 +38,12 @@ private fun qrImage(content: String): ImageBitmap {
     val hints = mapOf(EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M)
     // Width and height 0 ask for one pixel per module, with the quiet border around it.
     val modules = QRCodeWriter().encode(content, BarcodeFormat.QR_CODE, 0, 0, hints)
-    val pixels = IntArray(modules.width * modules.height)
-    for (y in 0 until modules.height) {
-        for (x in 0 until modules.width) {
-            pixels[y * modules.width + x] = if (modules[x, y]) Color.BLACK else Color.WHITE
-        }
-    }
     return Bitmap
-        .createBitmap(pixels, modules.width, modules.height, Bitmap.Config.ARGB_8888)
+        .createBitmap(pixelsOf(modules), modules.width, modules.height, Bitmap.Config.ARGB_8888)
         .asImageBitmap()
+}
+
+private fun pixelsOf(modules: BitMatrix) = IntArray(modules.width * modules.height) { index ->
+    val dark = modules[index % modules.width, index / modules.width]
+    if (dark) Color.BLACK else Color.WHITE
 }

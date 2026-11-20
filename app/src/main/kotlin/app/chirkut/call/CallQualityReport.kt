@@ -4,11 +4,7 @@ import android.os.Build
 
 enum class NetworkKind { None, Wifi, Mobile, Other }
 
-data class CallOutcome(
-    val durationSeconds: Long,
-    val endReason: EndReason,
-    val reconnects: Int
-)
+data class CallOutcome(val durationSeconds: Long, val endReason: EndReason, val reconnects: Int)
 
 data class MediaQuality(
     val route: ConnectionRoute,
@@ -29,8 +25,7 @@ data class CallQualityReport(
     val phone: PhoneFacts
 )
 
-fun phoneFacts(network: NetworkKind) =
-    PhoneFacts(Build.MODEL, Build.VERSION.RELEASE, network)
+fun phoneFacts(network: NetworkKind) = PhoneFacts(Build.MODEL, Build.VERSION.RELEASE, network)
 
 /** Adds up the live numbers of a call so the report can give averages. */
 class QualityRecorder {

@@ -19,11 +19,8 @@ data class PhotoContent(val caption: String?, val file: File? = null) : MessageC
 data class FileContent(val name: String, val details: String, val file: File? = null) :
     MessageContent
 
-data class VoiceContent(
-    val duration: String,
-    val waveform: List<Float>,
-    val file: File? = null
-) : MessageContent
+data class VoiceContent(val duration: String, val waveform: List<Float>, val file: File? = null) :
+    MessageContent
 
 data class PollContent(val question: String, val options: List<PollOption>) : MessageContent
 

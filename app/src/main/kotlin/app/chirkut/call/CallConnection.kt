@@ -36,12 +36,11 @@ data class CallConnection(
     private fun mediaConnected() =
         if (phase == CallPhase.Connected) this else CallConnection(CallPhase.Connected)
 
-    private fun mediaLost(nowMillis: Long) =
-        if (phase == CallPhase.Connected) {
-            CallConnection(CallPhase.Reconnecting, reconnectingSince = nowMillis)
-        } else {
-            this
-        }
+    private fun mediaLost(nowMillis: Long) = if (phase == CallPhase.Connected) {
+        CallConnection(CallPhase.Reconnecting, reconnectingSince = nowMillis)
+    } else {
+        this
+    }
 
     private fun ticked(nowMillis: Long): CallConnection {
         val since = reconnectingSince ?: return this

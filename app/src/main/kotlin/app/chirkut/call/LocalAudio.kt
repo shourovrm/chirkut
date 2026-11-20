@@ -13,10 +13,7 @@ private const val AUDIO_TRACK_ID = "audio"
 const val CALL_STREAM_ID = "call"
 
 /** The voice we send: the microphone, its clean-up filters and its bitrate limit. */
-class LocalAudio(
-    private val factory: PeerConnectionFactory,
-    private val peer: PeerConnection
-) {
+class LocalAudio(private val factory: PeerConnectionFactory, private val peer: PeerConnection) {
     private var source: AudioSource? = null
     private var track: AudioTrack? = null
     private var sender: RtpSender? = null

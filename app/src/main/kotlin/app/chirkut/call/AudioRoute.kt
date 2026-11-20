@@ -16,8 +16,9 @@ enum class AudioRoute(val deviceTypes: Set<Int>) {
 }
 
 /** A headset that is connected takes the call; otherwise the person's Speaker choice decides. */
-fun chooseRoute(connected: Set<Int>, speakerRequested: Boolean): AudioRoute {
-    if (connected.any { it in AudioRoute.Wired.deviceTypes }) return AudioRoute.Wired
-    if (connected.any { it in AudioRoute.Bluetooth.deviceTypes }) return AudioRoute.Bluetooth
-    return if (speakerRequested) AudioRoute.Speaker else AudioRoute.Earpiece
+fun chooseRoute(connected: Set<Int>, speakerRequested: Boolean): AudioRoute = when {
+    connected.any { it in AudioRoute.Wired.deviceTypes } -> AudioRoute.Wired
+    connected.any { it in AudioRoute.Bluetooth.deviceTypes } -> AudioRoute.Bluetooth
+    speakerRequested -> AudioRoute.Speaker
+    else -> AudioRoute.Earpiece
 }

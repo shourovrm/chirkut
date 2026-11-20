@@ -77,11 +77,7 @@ private fun AttachSheet(state: ConversationState, onPhoto: () -> Unit, onFile: (
 }
 
 @Composable
-private fun AttachOption(
-    @DrawableRes icon: Int,
-    @StringRes label: Int,
-    onClick: () -> Unit
-) {
+private fun AttachOption(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(stringResource(label)) },
         modifier = Modifier.clickable(onClick = onClick),

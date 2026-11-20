@@ -25,28 +25,32 @@ private const val THREE_QUARTER_TURN = 270f
  */
 internal fun storePhoto(context: Context, uri: Uri, file: File): Bitmap? {
     val pending = File(file.path + ".pending")
-    try {
-        val input = context.contentResolver.openInputStream(uri)
-            ?: throw IOException("Cannot open $uri")
-        input.use { source -> pending.outputStream().use { source.copyTo(it) } }
+    return try {
+        copyPicture(context, uri, pending)
         val bitmap = decodePhoto(pending)
         Files.move(pending.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
-        return bitmap
+        bitmap
     } catch (failure: IOException) {
         Log.w(LOG_TAG, "Could not store the picture at $uri", failure)
         pending.delete()
-        return null
+        null
     }
+}
+
+private fun copyPicture(context: Context, uri: Uri, target: File) {
+    val input = context.contentResolver.openInputStream(uri)
+        ?: throw IOException("Cannot open $uri")
+    input.use { source -> target.outputStream().use { source.copyTo(it) } }
 }
 
 /** The stored picture, or null when none was chosen yet. */
 internal fun loadPhoto(file: File): Bitmap? {
     if (!file.exists()) return null
-    try {
-        return decodePhoto(file)
+    return try {
+        decodePhoto(file)
     } catch (failure: IOException) {
-        Log.w(LOG_TAG, "Could not read the stored picture undefined", failure)
-        return null
+        Log.w(LOG_TAG, "Could not read the stored picture ${file.path}", failure)
+        null
     }
 }
 
@@ -58,7 +62,7 @@ private fun decodePhoto(file: File): Bitmap {
         inSampleSize = max(1, max(bounds.outWidth, bounds.outHeight) / PHOTO_SIDE)
     }
     val bitmap = BitmapFactory.decodeFile(file.path, options)
-        ?: throw IOException("Cannot decode the picture undefined")
+        ?: throw IOException("Cannot decode the picture ${file.path}")
     val turn = Matrix().apply { postRotate(degreesToTurn(file)) }
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, turn, true)
 }
