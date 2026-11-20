@@ -9,7 +9,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import org.webrtc.EglBase
+import org.webrtc.VideoTrack
 
 private const val TAG = "CallEngine"
 
@@ -40,11 +43,14 @@ class CallEngine(
     private val monitor by lazy { CallMonitor(peer, holder) }
     private var monitoring: Job? = null
 
-    init {
-        holder.change { it.copy(video = options.video) }
-    }
-
     val state: StateFlow<CallState> = holder.state
+
+    /** Our own picture and the other person's, while either is sent. */
+    val localVideo: StateFlow<VideoTrack?> get() = peer.video.track
+    val remoteVideo: StateFlow<VideoTrack?> get() = peer.remoteVideo
+
+    /** What a picture on screen needs to draw video. */
+    val eglContext: EglBase.Context get() = media.eglBase.eglBaseContext
 
     /** The live numbers of the call, once a second. */
     val liveStats: StateFlow<LiveStats> get() = monitor.live
@@ -69,6 +75,11 @@ class CallEngine(
                 holder.change { it.copy(speaker = route == AudioRoute.Speaker) }
             }
         }
+        scope.launch {
+            combine(peer.video.track, peer.remoteVideo) { ours, theirs ->
+                ours != null || theirs != null
+            }.collect { showing -> holder.change { it.copy(video = showing) } }
+        }
         monitoring = scope.launch { monitor.run() }
     }
 
@@ -81,9 +92,10 @@ class CallEngine(
     /** Ends the call; for an incoming call that has not been answered this declines it. */
     fun hangUp() {
         val declining = isIncoming && state.value.phase == CallPhase.Ringing
+        val signal = if (declining) SignalMessage.Decline else SignalMessage.HangUp
         val event = if (declining) CallEvent.Declined else CallEvent.HungUp
         scope.launch {
-            signalling.send(SignalMessage.HangUp)
+            signalling.send(signal)
             holder.dispatch(event)
         }
     }
@@ -96,19 +108,24 @@ class CallEngine(
     fun setSpeaker(on: Boolean) = audio.setSpeaker(on)
 
     fun addVideo() {
-        peer.video.start(videoQuality(lowData))
-        holder.change { it.copy(video = true) }
+        try {
+            peer.video.start(videoQuality(lowData))
+        } catch (failure: CameraUnavailableException) {
+            Log.w(TAG, "The call goes on with sound only", failure)
+        }
     }
+
+    /** Stops sending our picture; the call goes on with sound only if theirs stops too. */
+    fun stopVideo() = peer.video.stop()
 
     fun switchCamera() = peer.video.switchCamera()
 
     private suspend fun receive(message: SignalMessage) {
-        if (message != SignalMessage.HangUp) {
-            peer.receive(message)
-            return
+        when (message) {
+            SignalMessage.HangUp -> holder.dispatch(CallEvent.HungUp)
+            SignalMessage.Decline -> holder.dispatch(CallEvent.Declined)
+            else -> peer.receive(message)
         }
-        val declined = !isIncoming && state.value.phase == CallPhase.Ringing
-        holder.dispatch(if (declined) CallEvent.Declined else CallEvent.HungUp)
     }
 
     private fun finish(reason: EndReason) {
@@ -119,13 +136,9 @@ class CallEngine(
             peer.close()
             CallService.onHangUpRequested = null
             CallService.stop(media.context)
-            onReport(report(reason))
+            val outcome = CallOutcome(state.value.elapsedSeconds, reason, holder.reconnects)
+            onReport(CallQualityReport(outcome, monitor.mediaQuality(), phoneFacts(network.kind())))
             scope.cancel()
         }
-    }
-
-    private fun report(reason: EndReason): CallQualityReport {
-        val outcome = CallOutcome(state.value.elapsedSeconds, reason, holder.reconnects)
-        return CallQualityReport(outcome, monitor.mediaQuality(), phoneFacts(network.kind()))
     }
 }

@@ -1,13 +1,19 @@
 package app.chirkut.call
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.webrtc.IceCandidate
+import org.webrtc.MediaStream
 import org.webrtc.PeerConnection
 import org.webrtc.RTCStatsReport
+import org.webrtc.RtpReceiver
 import org.webrtc.SessionDescription
+import org.webrtc.VideoTrack
 
 /**
  * One PeerConnection and the negotiation around it. The caller makes every offer, and a
@@ -27,8 +33,13 @@ class CallPeer(
         media.factory.createPeerConnection(iceConfiguration(options), Observer())
     ) { "The phone could not prepare a call" }
 
+    private val remote = MutableStateFlow<VideoTrack?>(null)
+
     val audio = LocalAudio(media.factory, peer)
     val video = LocalVideo(media, peer)
+
+    /** The other person's picture, while they send one. */
+    val remoteVideo: StateFlow<VideoTrack?> = remote.asStateFlow()
 
     fun start(metered: Boolean) {
         audio.limitBitrate(audioBitrateLimit(options.lowData, metered))
@@ -48,7 +59,7 @@ class CallPeer(
             is SignalMessage.Candidate -> peer.addIceCandidate(
                 IceCandidate(message.sdpMid, message.sdpMLineIndex, message.sdp)
             )
-            SignalMessage.HangUp -> Unit
+            SignalMessage.HangUp, SignalMessage.Decline -> Unit
         }
     }
 
@@ -63,7 +74,7 @@ class CallPeer(
 
     fun close() {
         audio.stop()
-        video.stop()
+        video.release()
         peer.close()
         peer.dispose()
     }
@@ -111,6 +122,14 @@ class CallPeer(
 
         override fun onRenegotiationNeeded() {
             scope.launch { negotiate() }
+        }
+
+        override fun onAddTrack(receiver: RtpReceiver, streams: Array<out MediaStream>) {
+            (receiver.track() as? VideoTrack)?.let { remote.value = it }
+        }
+
+        override fun onRemoveTrack(receiver: RtpReceiver) {
+            if (receiver.track() is VideoTrack) remote.value = null
         }
 
         override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) {

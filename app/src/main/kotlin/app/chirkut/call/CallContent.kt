@@ -1,0 +1,91 @@
+package app.chirkut.call
+
+import android.util.Log
+import java.security.SecureRandom
+import org.json.JSONException
+import org.json.JSONObject
+
+private const val TAG = "CallContent"
+private const val KIND_CALL = "call"
+private const val ID_BYTES = 16
+private val random = SecureRandom()
+
+/** One step of a call as it travels inside a chat: the content of kind call. */
+class CallContent(val callId: String, val signal: SignalMessage, val sentAtMillis: Long)
+
+/** A fresh id for a call, or for a content: 16 random bytes as hex. */
+fun newCallId(): String {
+    val bytes = ByteArray(ID_BYTES)
+    random.nextBytes(bytes)
+    return bytes.toHexString()
+}
+
+fun encodeCallContent(content: CallContent): ByteArray =
+    JSONObject()
+        .put("id", newCallId())
+        .put("at", content.sentAtMillis)
+        .put("kind", KIND_CALL)
+        .put("call", content.callId)
+        .put("step", stepName(content.signal))
+        .put("data", stepData(content.signal))
+        .toString()
+        .encodeToByteArray()
+
+/** Reads a content of kind call. It throws when the bytes are not one. */
+fun decodeCallContent(bytes: ByteArray): CallContent {
+    val json = JSONObject(bytes.decodeToString())
+    require(json.getString("kind") == KIND_CALL) { "this content is not of kind call" }
+    val data = json.optString("data")
+    val signal = when (val step = json.getString("step")) {
+        "offer" -> SignalMessage.Offer(data)
+        "answer" -> SignalMessage.Answer(data)
+        "candidate" -> candidateOf(data)
+        "hangup" -> SignalMessage.HangUp
+        "decline" -> SignalMessage.Decline
+        else -> throw IllegalArgumentException("unknown call step $step")
+    }
+    return CallContent(json.getString("call"), signal, json.getLong("at"))
+}
+
+/**
+ * Reads what another phone sent. What arrives from outside is not trusted: a content that
+ * cannot be read is logged and left out, and never stops the app.
+ */
+fun readCallContent(bytes: ByteArray): CallContent? =
+    try {
+        decodeCallContent(bytes)
+    } catch (failure: JSONException) {
+        Log.w(TAG, "A call content could not be read", failure)
+        null
+    } catch (failure: IllegalArgumentException) {
+        Log.w(TAG, "A call content could not be read", failure)
+        null
+    }
+
+private fun stepName(signal: SignalMessage) = when (signal) {
+    is SignalMessage.Offer -> "offer"
+    is SignalMessage.Answer -> "answer"
+    is SignalMessage.Candidate -> "candidate"
+    SignalMessage.HangUp -> "hangup"
+    SignalMessage.Decline -> "decline"
+}
+
+private fun stepData(signal: SignalMessage): String = when (signal) {
+    is SignalMessage.Offer -> signal.sdp
+    is SignalMessage.Answer -> signal.sdp
+    is SignalMessage.Candidate -> candidateText(signal)
+    SignalMessage.HangUp, SignalMessage.Decline -> ""
+}
+
+private fun candidateText(candidate: SignalMessage.Candidate): String =
+    JSONObject()
+        .put("mid", candidate.sdpMid ?: JSONObject.NULL)
+        .put("index", candidate.sdpMLineIndex)
+        .put("sdp", candidate.sdp)
+        .toString()
+
+private fun candidateOf(data: String): SignalMessage.Candidate {
+    val json = JSONObject(data)
+    val mid = if (json.isNull("mid")) null else json.getString("mid")
+    return SignalMessage.Candidate(mid, json.getInt("index"), json.getString("sdp"))
+}

@@ -7,12 +7,12 @@ private const val SECONDS_PER_MINUTE = 60L
 private const val MINUTES_PER_HOUR = 60L
 
 /** The state of a running call, as a call screen shows it. */
-fun CallState.toStatus(lowData: Boolean) = CallStatus(
+fun CallState.toStatus(lowData: Boolean, feeds: VideoFeeds? = null) = CallStatus(
     elapsed = formatElapsed(elapsedSeconds),
     lowData = lowData,
     phase = phase,
-    muted = muted,
-    speaker = speaker
+    switches = CallSwitches(muted, speaker),
+    feeds = feeds
 )
 
 /** 04:12, or 1:04:12 once an hour has passed. */

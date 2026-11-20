@@ -17,4 +17,7 @@
   <string name="test_call_milliseconds">%1$d ms</string>
   <string name="test_call_kbps">%1$d kbps</string>
   <string name="test_call_microphone_off">Microphone access is off. Allow it in the phone settings.</string>
+  <string name="call_incoming_channel">Incoming calls</string>
+  <string name="call_could_not_start">Could not start the call. Try again.</string>
+  <string name="calls_yesterday">Yesterday</string>
 </resources>

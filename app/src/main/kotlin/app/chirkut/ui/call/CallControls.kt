@@ -40,8 +40,8 @@ private data class ControlLook(@DrawableRes val icon: Int, @StringRes val label:
  */
 @Composable
 fun CallControls(videoOn: Boolean, status: CallStatus, actions: CallActions) {
-    var muted by remember(status.muted) { mutableStateOf(status.muted) }
-    var speaker by remember(status.speaker) { mutableStateOf(status.speaker) }
+    var muted by remember(status.switches.muted) { mutableStateOf(status.switches.muted) }
+    var speaker by remember(status.switches.speaker) { mutableStateOf(status.switches.speaker) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         val micIcon = if (muted) R.drawable.ic_mic_off else R.drawable.ic_mic
         ToggleControl(ControlLook(micIcon, R.string.call_mute), muted) {

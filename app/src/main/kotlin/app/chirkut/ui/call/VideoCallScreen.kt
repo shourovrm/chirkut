@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
@@ -23,7 +24,7 @@ import app.chirkut.ui.theme.Spacing
 import app.chirkut.ui.theme.StartCallsSizes
 import app.chirkut.ui.theme.callColors
 
-/** A video call: a full-screen block stands in for the picture until video exists. */
+/** A video call: their picture full-screen, ours in the corner, and a block until they show. */
 @Composable
 fun VideoCallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
     Box(
@@ -31,6 +32,7 @@ fun VideoCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
+        status.feeds?.let { VideoView(it.remote, Modifier.fillMaxSize()) }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -69,10 +71,10 @@ private fun VideoHeader(party: CallParty, status: CallStatus, actions: CallActio
         Box(
             modifier = Modifier
                 .size(StartCallsSizes.selfViewWidth, StartCallsSizes.selfViewHeight)
-                .background(
-                    MaterialTheme.colorScheme.surfaceContainerLowest,
-                    MaterialTheme.shapes.medium
-                )
-        )
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+        ) {
+            status.feeds?.let { VideoView(it.local, Modifier.fillMaxSize()) }
+        }
     }
 }

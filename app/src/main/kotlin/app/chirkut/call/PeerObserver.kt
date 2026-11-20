@@ -4,7 +4,6 @@ import org.webrtc.DataChannel
 import org.webrtc.IceCandidate
 import org.webrtc.MediaStream
 import org.webrtc.PeerConnection
-import org.webrtc.RtpReceiver
 
 /** A PeerConnection observer that ignores everything; a subclass overrides what it needs. */
 abstract class PeerObserver : PeerConnection.Observer {
@@ -26,7 +25,4 @@ abstract class PeerObserver : PeerConnection.Observer {
 
     override fun onDataChannel(channel: DataChannel) = Unit
 
-    override fun onRenegotiationNeeded() = Unit
-
-    override fun onAddTrack(receiver: RtpReceiver, streams: Array<out MediaStream>) = Unit
-}
+    override fun onRenegotiationNeeded() = Unit}

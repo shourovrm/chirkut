@@ -11,23 +11,65 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
+import app.chirkut.call.CallCenter
 import app.chirkut.sample.CallDirection
 import app.chirkut.sample.CallRecord
 import app.chirkut.sample.SampleData
+import app.chirkut.storage.CallHistoryEntry
+import app.chirkut.ui.call.LocalCallCenter
+import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
+import java.time.LocalDateTime
 
+/**
+ * The Calls tab. With a call center it lists the real history and calls back from it;
+ * without one the sample calls stand in and [onCall] gets the one that was tapped.
+ */
 @Composable
 fun CallsScreen(onCall: (CallRecord) -> Unit, modifier: Modifier = Modifier) {
+    val center = LocalCallCenter.current
+    if (center == null) {
+        LazyColumn(modifier) {
+            items(SampleData.calls) { call -> CallRow(call, onCall = { onCall(call) }) }
+        }
+    } else {
+        RealCalls(center, modifier)
+    }
+}
+
+@Composable
+private fun RealCalls(center: CallCenter, modifier: Modifier) {
+    val entries by center.history.collectAsState(initial = emptyList())
+    val now = LocalDateTime.now()
+    val yesterday = stringResource(R.string.calls_yesterday)
+    var chosen by remember { mutableStateOf<CallHistoryEntry?>(null) }
+    val askPermissions = rememberCallPermissions { granted ->
+        chosen?.let { entry ->
+            val video = entry.kind.video && granted.camera
+            if (granted.microphone) center.startCall(entry.who.memberKey.hexToByteArray(), video)
+        }
+    }
     LazyColumn(modifier) {
-        items(SampleData.calls) { call -> CallRow(call, onCall = { onCall(call) }) }
+        items(entries, key = { it.id }) { entry ->
+            val record = entry.toRecord(now, yesterday)
+            CallRow(record, onCall = {
+                chosen = entry
+                askPermissions(entry.kind.video)
+            })
+        }
     }
 }
 

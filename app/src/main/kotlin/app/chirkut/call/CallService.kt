@@ -75,15 +75,13 @@ class CallService : Service() {
     private fun notification(): Notification {
         val launch = requireNotNull(packageManager.getLaunchIntentForPackage(packageName))
         val open = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
-        val hangUpIntent = Intent(this, CallService::class.java).setAction(ACTION_HANG_UP)
-        val hangUp = PendingIntent.getService(this, 0, hangUpIntent, PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_call_filled)
             .setContentTitle(getString(R.string.call_notification_title))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
             .setContentIntent(open)
-            .addAction(R.drawable.ic_call_end, getString(R.string.call_end), hangUp)
+            .addAction(R.drawable.ic_call_end, getString(R.string.call_end), hangUpIntent(this))
             .build()
     }
 
@@ -94,6 +92,12 @@ class CallService : Service() {
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, CallService::class.java))
+        }
+
+        /** What the End or Decline button of a notification does: ask the running call to end. */
+        fun hangUpIntent(context: Context): PendingIntent {
+            val intent = Intent(context, CallService::class.java).setAction(ACTION_HANG_UP)
+            return PendingIntent.getService(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         }
 
         fun stop(context: Context) {
