@@ -36,4 +36,7 @@
   </plurals>
   <string name="message_channel">Messages</string>
   <string name="message_new">New message</string>
+  <string name="conversation_add_people">Add people</string>
+  <string name="conversation_add">Add</string>
+  <string name="conversation_add_people_failed">Could not add them. Try again.</string>
 </resources>

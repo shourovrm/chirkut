@@ -30,11 +30,13 @@ import app.chirkut.sample.ChatSummary
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.theme.Spacing
 
-class ChatBarActions(
+data class ChatBarActions(
     val onBack: () -> Unit,
     val onVideoCall: () -> Unit,
     val onCall: () -> Unit,
-    val onDisappearing: () -> Unit
+    val onDisappearing: () -> Unit,
+    // Null for a chat that cannot take more people.
+    val onAddPeople: (() -> Unit)? = null
 )
 
 class SelectionActions(
@@ -56,7 +58,7 @@ fun ChatTopBar(chat: ChatSummary, memberCount: Int?, actions: ChatBarActions) {
         actions = {
             BarIconButton(R.drawable.ic_videocam, R.string.action_video_call, actions.onVideoCall)
             BarIconButton(R.drawable.ic_call, R.string.action_call, actions.onCall)
-            ChatMenu(actions.onDisappearing)
+            ChatMenu(actions)
         }
     )
 }
@@ -90,7 +92,7 @@ private fun MemberCount(count: Int) {
 }
 
 @Composable
-private fun ChatMenu(onDisappearing: () -> Unit) {
+private fun ChatMenu(actions: ChatBarActions) {
     var open by remember { mutableStateOf(false) }
     Box {
         BarIconButton(R.drawable.ic_more_vert, R.string.action_more, onClick = { open = true })
@@ -99,9 +101,18 @@ private fun ChatMenu(onDisappearing: () -> Unit) {
                 text = { Text(stringResource(R.string.conversation_disappearing_title)) },
                 onClick = {
                     open = false
-                    onDisappearing()
+                    actions.onDisappearing()
                 }
             )
+            actions.onAddPeople?.let { addPeople ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.conversation_add_people)) },
+                    onClick = {
+                        open = false
+                        addPeople()
+                    }
+                )
+            }
         }
     }
 }

@@ -25,12 +25,17 @@ private const val DISAPPEAR_AFTER = "disappearAfter"
  */
 const val CONVERSATION_ROUTE = "conversation/{$CHAT_ID}"
 const val DISAPPEARING_ROUTE = "disappearing_messages"
+private const val ADD_PEOPLE_ROUTE = "add_people/{$CHAT_ID}"
 
 fun conversationRoute(chatId: String): String = "conversation/${Uri.encode(chatId)}"
 
 fun NavGraphBuilder.conversationScreens(navController: NavHostController) {
     composable(CONVERSATION_ROUTE) { entry -> ConversationDestination(entry, navController) }
     composable(DISAPPEARING_ROUTE) { DisappearingDestination(navController) }
+    composable(ADD_PEOPLE_ROUTE) { entry ->
+        val chatId = requireNotNull(entry.arguments?.getString(CHAT_ID)) { "route has no chat id" }
+        AddPeopleDestination(chatId, navController)
+    }
 }
 
 @Composable
@@ -79,9 +84,19 @@ private fun LiveDestination(
     val actions = chatBarActions(navController, rememberChatCall(link)) {
         entry.savedStateHandle[DISAPPEAR_AFTER] = stored.name
         navController.navigate(DISAPPEARING_ROUTE)
-    }
+    }.copy(onAddPeople = addPeopleAction(navController, link, row.kind))
     val count = if (row.kind == ChatKind.Person) null else row.facts.memberCount
     ConversationScreen(OpenChat(row.toSummary(context), count, link), stored, actions)
+}
+
+// Only a group takes more people; the announcements chat has every member already.
+private fun addPeopleAction(
+    navController: NavHostController,
+    link: ChatLink,
+    kind: ChatKind
+): (() -> Unit)? {
+    if (kind != ChatKind.Group) return null
+    return { navController.navigate("add_people/${Uri.encode(link.chatId)}") }
 }
 
 // call takes whether video is wanted. The sample chats have nobody to call.
