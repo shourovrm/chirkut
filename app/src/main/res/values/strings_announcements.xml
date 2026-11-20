@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="notice_new">New notice</string>
+  <string name="notice_post">Post</string>
+  <string name="notice_close">Close</string>
+  <string name="notice_ok">OK</string>
+  <string name="notice_cancel">Cancel</string>
+  <string name="notice_field_title">Title</string>
+  <string name="notice_field_details">Details</string>
+  <string name="notice_add_poll">Poll</string>
+  <string name="notice_add_event">Event</string>
+  <string name="notice_add_photo">Photo</string>
+  <string name="notice_poll_question">Question</string>
+  <string name="notice_poll_option">Option %1$d</string>
+  <string name="notice_poll_add_option">Add option</string>
+  <string name="notice_poll_remove_option">Remove option %1$d</string>
+  <string name="notice_event_date">Date</string>
+  <string name="notice_event_time">Time</string>
+  <string name="notice_event_place">Place</string>
+  <string name="notice_pick_date">Pick a date</string>
+  <string name="notice_pick_time">Pick a time</string>
+  <string name="notice_going">Going</string>
+  <string name="notice_going_count">%1$d going</string>
+  <string name="notice_voted_count">%1$d voted</string>
+  <string name="notice_report">Report to admins</string>
+  <string name="notice_report_title">Report notice</string>
+  <string name="notice_report_text">Admins will see this notice and who posted it.</string>
+  <string name="notice_report_confirm">Report</string>
+</resources>

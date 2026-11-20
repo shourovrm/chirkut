@@ -1,0 +1,68 @@
+package app.chirkut.ui.announcements
+
+import java.io.Serializable
+
+enum class NoticeEditor { Poll, Event }
+
+data class PollDraft(
+    val question: String = "",
+    val options: List<String> = List(MIN_OPTIONS) { "" }
+) : Serializable {
+    fun withOption(index: Int, text: String): PollDraft {
+        return copy(options = options.mapIndexed { i, old -> if (i == index) text else old })
+    }
+
+    fun withoutOption(index: Int): PollDraft {
+        return copy(options = options.filterIndexed { i, _ -> i != index })
+    }
+
+    fun withNewOption(): PollDraft = copy(options = options + "")
+
+    fun toPoll(): NoticePoll? {
+        val filled = options.filter { it.isNotBlank() }.map { PollOption(it.trim(), votes = 0) }
+        if (question.isBlank() || filled.size < MIN_OPTIONS) return null
+        return NoticePoll(question.trim(), filled)
+    }
+
+    companion object {
+        const val MIN_OPTIONS = 2
+        const val MAX_OPTIONS = 6
+    }
+}
+
+data class EventDraft(
+    val date: String = "",
+    val time: String = "",
+    val place: String = ""
+) : Serializable {
+    fun toEvent(): NoticeEvent? {
+        if (date.isBlank()) return null
+        val whenText = listOf(date, time).filter { it.isNotBlank() }.joinToString(", ")
+        return NoticeEvent(whenText, place.trim(), going = 0)
+    }
+}
+
+/** What the reader has typed on the New notice screen. */
+data class NoticeDraft(
+    val title: String = "",
+    val details: String = "",
+    val editor: NoticeEditor? = null,
+    val poll: PollDraft = PollDraft(),
+    val event: EventDraft = EventDraft()
+) : Serializable {
+    val canPost: Boolean get() = title.isNotBlank()
+
+    /** Opens the editor of the tapped chip, or closes it when it is already open. */
+    fun toggleEditor(chosen: NoticeEditor): NoticeDraft {
+        return copy(editor = if (editor == chosen) null else chosen)
+    }
+
+    fun toNotice(author: NoticeAuthor, time: String): Notice {
+        val attachment = when (editor) {
+            NoticeEditor.Poll -> poll.toPoll()
+            NoticeEditor.Event -> event.toEvent()
+            null -> null
+        }
+        return Notice(author, time, title.trim(), details.trim(), attachment)
+    }
+}
