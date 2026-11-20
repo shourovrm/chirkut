@@ -35,10 +35,16 @@ sent it.
 | Request | Who | Does |
 |---|---|---|
 | `POST /setup` | holder of the one-time setup code | creates a community and its first admin; returns the community id |
-| `GET /` | anyone | the setup page, shown until the setup code is used |
+| `GET /` | anyone | the setup page, shown until the first community exists; then a note that points to `/owner` |
+| `GET /owner` | anyone | the owner sign-in page, or the list of communities when signed in |
+| `POST /owner/sign-in` | holder of the owner code | checks the owner code and sets the session cookie |
+| `POST /owner/new-community` | owner | makes a one-time setup link and QR code for a new community |
+| `POST /owner/recover` | owner | makes a one-time link that lets a new phone join a community as an approved admin |
+| `POST /owner/reset` | owner | deletes everything a community holds, after its name is typed |
+| `POST /owner/sign-out` | owner | clears the session cookie |
 | `GET /c/{c}` | anyone | name of the community and whether an invite is needed |
 | `POST /c/{c}/invites` | admin | makes an invite code; the old one stops working |
-| `POST /c/{c}/join` | anyone with the invite code | asks to join with a member key and an encrypted profile |
+| `POST /c/{c}/join` | anyone with the invite code | asks to join with a member key and an encrypted profile; the owner's recovery code makes an admin at once |
 | `GET /c/{c}/members` | member | members with role and encrypted profile; admins also see people waiting |
 | `POST /c/{c}/members/{key}/approve` | admin | lets a waiting person in |
 | `POST /c/{c}/members/{key}/remove` | admin, or the member themselves | removes a member |
@@ -53,6 +59,24 @@ sent it.
 | `POST /c/{c}/files` | member | stores one encrypted file, at most 30 MB; returns its id |
 | `GET /c/{c}/files/{id}` | anyone who knows the id | returns the encrypted file |
 | `GET /c/{c}/turn` | member | short-lived addresses and passwords for the call relay |
+
+## The owner
+
+The owner is whoever controls the Cloudflare account. The owner code is a
+Worker secret, `OWNER_CODE`, set with `wrangler secret put OWNER_CODE`. Without
+it the `/owner` pages only say how to set it. The pages are plain HTML forms;
+every change is a POST. Signing in compares the code in constant time, allows 5
+wrong codes per address in 15 minutes, and sets an HttpOnly, Secure,
+SameSite=Strict cookie that holds an expiry time and its HMAC, valid for one hour.
+
+The Setup object keeps the list of communities made through `POST /setup`
+(name and creation date), so communities made before the list existed are not
+shown. The member, admin and waiting counts come from each community.
+
+A recovery link has the form of an invite link, `https://{server}/c/{c}#invite={code}&key={secret}`.
+The code works once and replaces any earlier recovery code. The community secret
+in `key` is never known to the server: the owner takes it from an invite link an
+admin shared earlier and pastes it into the form.
 
 ## Rules
 

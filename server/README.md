@@ -7,12 +7,13 @@ stores and forwards bytes it cannot read: no private key, no message in plain
 form, no sender name. The contract, request by request, is
 [docs/server.md](../docs/server.md).
 
-A second, tiny Durable Object (`Setup`) holds the one-time setup code.
+A second, tiny Durable Object (`Setup`) holds the setup codes, the list of communities and the owner's sign-in state. The owner manages communities on the Worker's `/owner` pages.
 
 ## Layout
 
     src/index.ts            Worker entry: setup page, POST /setup, hands /c/{id}/... to the community
-    src/setup/              setup code, setup page, inline QR code encoder
+    src/setup/              setup codes and community list, setup page, inline QR code encoder
+    src/owner/              the owner pages: sign-in, session, new community, recover admin, reset
     src/community/          the community Durable Object: route table, one file per concept
     src/lib/                bytes, JSON and HTTP helpers, input validation, limits
     test/                   tests that run inside the Workers runtime (@cloudflare/vitest-plugin)
@@ -48,9 +49,24 @@ that the page only says the server is set up.
 | `RELAY_URL` | `vars` in `wrangler.jsonc` | address of the push relay Worker; empty means no wake-up calls |
 | `TURN_KEY_ID` | `vars` in `wrangler.jsonc` | id of a Cloudflare Realtime TURN key (dashboard, Realtime, TURN) |
 | `TURN_KEY_API_TOKEN` | secret: `npx wrangler secret put TURN_KEY_API_TOKEN` | the TURN key's API token |
+| `OWNER_CODE` | secret: `npx wrangler secret put OWNER_CODE` | opens `/owner`; keep it in a password manager, never in the repository |
 
 With either TURN value missing, `GET /c/{c}/turn` answers with a STUN-only
 list, which works for calls between phones that can reach each other directly.
+
+## The owner pages
+
+Set `OWNER_CODE`, then open `https://<your server>/owner` and sign in. There you can:
+
+- see each community with its members, admins, people waiting and creation date;
+- make a new community: a one-time setup link and QR code, valid for a day;
+- recover an admin: a one-time link that lets a new phone join a community as an
+  approved admin, keeping all members. Paste an old invite link of that community
+  into the form: its `key=` part is the community secret, which only phones know;
+- reset a community: deletes all its data after you type its name.
+
+The first community is still made from the setup page at `/`. Once any community exists
+that page only points to `/owner`.
 
 ## Things to know
 

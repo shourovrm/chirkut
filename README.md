@@ -41,7 +41,9 @@ These points are settled.
   Cloudflare account. The new server shows a one-time link and QR code;
   opening the link on the same phone, or scanning the code from another
   screen, makes that person the first admin. One server can hold many
-  communities, and it updates itself.
+  communities, and it updates itself. The server's owner, who holds the
+  owner code, makes more communities, recovers a lost admin and resets a
+  community on a web page of the server, without any phone.
 - First launch offers Join a community and Skip. A person with no
   community sees Join a community and Start a community on the home screen,
   each with a short guide, and both are in Settings too.
