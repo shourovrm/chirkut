@@ -33,6 +33,20 @@ private const val NIGHT_LINE = 0xFF2C403F
 private const val MIST = 0xFFE3EEEC
 private const val MIST_SOFT = 0xFF9DB3B0
 
+private const val AVATAR_PINK = 0xFFC2306C
+private const val AVATAR_GOLD = 0xFF8A6800
+private const val AVATAR_BLUE = 0xFF5868B8
+private const val AVATAR_PURPLE = 0xFF8756A6
+
+// A person or group without a photo gets one of these, with white initials.
+internal val AvatarColors = listOf(
+    Color(TEAL),
+    Color(AVATAR_PINK),
+    Color(AVATAR_GOLD),
+    Color(AVATAR_BLUE),
+    Color(AVATAR_PURPLE)
+)
+
 // The secondary roles repeat the primary ones so that no Material default colour shows.
 
 internal val LightColors = lightColorScheme(

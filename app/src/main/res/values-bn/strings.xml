@@ -2,4 +2,21 @@
 <resources>
   <string name="app_name">চিরকুট</string>
   <string name="welcome_tagline">আপনার কমিউনিটির জন্য চ্যাট ও কল।</string>
+  <string name="tab_chats">চ্যাট</string>
+  <string name="tab_calls">কল</string>
+  <string name="tab_people">সদস্য</string>
+  <string name="action_join_community">কমিউনিটিতে যোগ দিন</string>
+  <string name="action_switch_community">কমিউনিটি বদলান</string>
+  <string name="action_search">খুঁজুন</string>
+  <string name="action_more">আরও</string>
+  <string name="action_new_chat">নতুন চ্যাট</string>
+  <string name="action_new_call">নতুন কল</string>
+  <string name="action_invite">আমন্ত্রণ জানান</string>
+  <string name="action_call">কল করুন</string>
+  <string name="action_video_call">ভিডিও কল</string>
+  <string name="announcements">ঘোষণা</string>
+  <string name="waiting_for_approval">অনুমোদনের অপেক্ষায়</string>
+  <string name="section_admins">অ্যাডমিন</string>
+  <string name="section_members">সদস্য, %1$d</string>
+  <string name="verified">যাচাই করা</string>
 </resources>

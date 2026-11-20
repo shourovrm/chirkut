@@ -20,11 +20,13 @@ A new file goes in the directory whose role matches; a new directory is asked fo
 
 ## Project facts
 - README.md holds the settled design and the open decisions. Read it before proposing architecture.
-- The app has the theme, the launcher icon, the splash screen and a welcome screen. No messaging, calling or server code exists.
+- The app has the theme, the launcher icon, the splash screen, a welcome screen and the Chats, Calls and People tabs on sample data. No messaging, calling or server code exists.
 - `docs/design-system.md` and `docs/copy.md` set the look and the wording. `DesignGateTest` and `CopyTest` enforce them in `just check`.
 - The community server has no directory yet. It gets one, with its own stack profile, once the server platform is decided.
 - Boundaries: the server never receives plaintext messages, keys or media. No hand-written cryptography.
-- Dependencies: Compose (UI toolkit of the chosen stack); detekt and ktlint (required by the android profile); JUnit 4, test only, added 2026-11-20 because the Gradle test task needs a test framework to run the gate tests.
+- Dependencies: Compose (UI toolkit of the chosen stack); detekt and ktlint (required by the android profile); JUnit 4, test only, added 2026-11-20 because the Gradle test task needs a test framework to run the gate tests; Navigation Compose, added 2026-11-20 to move between screens with a back stack.
+- Icons are Material Symbols copied one by one into `res/drawable` as `ic_<name>.xml`, with the `android:tint` line removed. No icon library is used.
+- `app/src/main/kotlin/app/chirkut/sample/SampleData.kt` feeds the screens until storage and the server exist.
 - CI: none. The owner declined it on 2026-11-20; do not offer it again unasked.
 - Licence: MIT, kept by the owner on 2026-11-20. An AGPL dependency such as libsignal conflicts with it.
 

@@ -2,4 +2,21 @@
 <resources>
   <string name="app_name">Chirkut</string>
   <string name="welcome_tagline">Chat and calls for your community.</string>
+  <string name="tab_chats">Chats</string>
+  <string name="tab_calls">Calls</string>
+  <string name="tab_people">People</string>
+  <string name="action_join_community">Join a community</string>
+  <string name="action_switch_community">Switch community</string>
+  <string name="action_search">Search</string>
+  <string name="action_more">More</string>
+  <string name="action_new_chat">New chat</string>
+  <string name="action_new_call">New call</string>
+  <string name="action_invite">Invite people</string>
+  <string name="action_call">Call</string>
+  <string name="action_video_call">Video call</string>
+  <string name="announcements">Announcements</string>
+  <string name="waiting_for_approval">Waiting for approval</string>
+  <string name="section_admins">Admins</string>
+  <string name="section_members">Members, %1$d</string>
+  <string name="verified">Verified</string>
 </resources>
