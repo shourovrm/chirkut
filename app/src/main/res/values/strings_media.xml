@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="media_photo">Photo</string>
+  <string name="media_file">File</string>
+  <string name="media_poll">Poll</string>
+  <string name="media_caption_hint">Add a caption</string>
+  <string name="media_remove_photo">Remove photo</string>
+  <string name="media_pause">Pause</string>
+  <string name="media_you">You</string>
+  <string name="media_sent">Sent</string>
+  <string name="media_read">Read</string>
+  <string name="media_file_details">%1$s, %2$s</string>
+  <string name="media_no_app">No app can open this</string>
+  <string name="media_microphone_off">Microphone is off. Allow it in Settings.</string>
+  <string name="media_cannot_record">Could not record. Try again.</string>
+  <string name="media_add_failed">Could not add the file. Try again.</string>
+  <string name="media_save_failed">Could not save the file. Try again.</string>
+  <string name="media_poll_question">Question</string>
+  <string name="media_poll_option">Option %1$d</string>
+  <string name="media_poll_add_option">Add option</string>
+  <string name="media_poll_remove_option">Remove option</string>
+  <string name="chats_new_group">New group</string>
+  <string name="chats_group_name">Group name</string>
+  <string name="chats_create_group">Create</string>
+</resources>

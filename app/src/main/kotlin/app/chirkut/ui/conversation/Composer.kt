@@ -1,9 +1,9 @@
 package app.chirkut.ui.conversation
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -11,7 +11,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,56 +24,68 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.ui.theme.Spacing
 
-/** The row under the messages: attach, the text field, and voice note or send. */
+/** The area under the messages: reply and photo previews, then attach, the field and send. */
 @Composable
-fun Composer(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
+fun Composer(state: ConversationState, modifier: Modifier = Modifier) {
     var text by rememberSaveable { mutableStateOf(NO_TEXT) }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(Spacing.dp8),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
-    ) {
-        BarIconButton(R.drawable.ic_add, R.string.conversation_attach, onClick = {})
-        MessageField(text, onChange = { text = it }, modifier = Modifier.weight(1f))
-        if (text.isBlank()) {
-            ComposerButton(R.drawable.ic_mic, R.string.conversation_voice_note, onClick = {})
-        } else {
-            ComposerButton(R.drawable.ic_send, R.string.conversation_send) {
-                onSend(text.trim())
-                text = NO_TEXT
+    Column(modifier = modifier.fillMaxWidth()) {
+        state.replyingTo?.let { ReplyStrip(it, onClose = { state.replyingTo = null }) }
+        state.draftPhoto?.let { PhotoDraft(it, onRemove = { state.draftPhoto = null }) }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Spacing.dp8),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
+        ) {
+            if (state.recorder.recording) {
+                RecordingBar(state.recorder)
+            } else {
+                BarIconButton(R.drawable.ic_add, R.string.conversation_attach) {
+                    state.attaching = true
+                }
+                MessageField(text, state.draftPhoto != null, onChange = { text = it })
+            }
+            if (text.isBlank() && state.draftPhoto == null) {
+                VoiceNoteButton(state)
+            } else {
+                SendButton {
+                    send(state, text.trim())
+                    text = NO_TEXT
+                }
             }
         }
     }
+    AttachSheets(state)
+}
+
+private fun send(state: ConversationState, text: String) {
+    if (state.draftPhoto == null) state.send(text) else state.sendPhoto(text)
 }
 
 @Composable
-private fun MessageField(value: String, onChange: (String) -> Unit, modifier: Modifier) {
+private fun RowScope.MessageField(value: String, captioning: Boolean, onChange: (String) -> Unit) {
+    val hint = if (captioning) R.string.media_caption_hint else R.string.conversation_message_hint
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        modifier = modifier,
-        placeholder = { Text(stringResource(R.string.conversation_message_hint)) },
+        modifier = Modifier.weight(1f),
+        placeholder = { Text(stringResource(hint)) },
         maxLines = MAX_FIELD_LINES,
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-        )
+        colors = inputColors()
     )
 }
 
 @Composable
-private fun ComposerButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
+private fun SendButton(onClick: () -> Unit) {
     FilledIconButton(
         onClick = onClick,
         modifier = Modifier.size(Spacing.dp56),
         shape = MaterialTheme.shapes.large
     ) {
         Icon(
-            painter = painterResource(icon),
-            contentDescription = stringResource(label)
+            painter = painterResource(R.drawable.ic_send),
+            contentDescription = stringResource(R.string.conversation_send)
         )
     }
 }

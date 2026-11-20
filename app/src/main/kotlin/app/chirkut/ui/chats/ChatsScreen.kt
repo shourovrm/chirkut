@@ -30,7 +30,7 @@ import app.chirkut.ui.theme.Spacing
 fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
     LazyColumn(modifier) {
         item { AnnouncementsRow(actions.onOpenAnnouncements) }
-        items(SampleData.chats) { chat ->
+        items(ChatList.all) { chat ->
             ChatRow(chat, onClick = { actions.onOpenChat(chat.name) })
         }
     }

@@ -4,6 +4,8 @@ package app.chirkut.ui.conversation
 
 const val SAMPLE_MEMBER_COUNT = 12
 
+private const val SAMPLE_CHAT = "Building 14"
+
 private const val WAVEFORM_PEAK = 9f
 
 // One digit per bar: 1 is the lowest bar, 9 the highest.
@@ -36,7 +38,8 @@ val sampleMessages = listOf(
         id = 4,
         sender = null,
         time = "8:55",
-        content = TextContent("Thanks. I'll pay my share tonight.")
+        content = TextContent("Thanks. I'll pay my share tonight."),
+        delivery = Delivery.Read
     ),
     ChatMessage(
         id = 5,
@@ -64,9 +67,14 @@ val sampleMessages = listOf(
             title = "Water supply schedule, Zone 4",
             site = "dwasa.org.bd",
             address = "https://dwasa.org.bd/zone4/schedule"
-        )
+        ),
+        delivery = Delivery.Read
     )
 )
+
+/** Only the Building 14 chat has sample messages; any other chat opens empty. */
+fun sampleMessagesFor(chatName: String): List<ChatMessage> =
+    if (chatName == SAMPLE_CHAT) sampleMessages else emptyList()
 
 private fun sampleWaveform(): List<Float> {
     val bars = mutableListOf<Float>()

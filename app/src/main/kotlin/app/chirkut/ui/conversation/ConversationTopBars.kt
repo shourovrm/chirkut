@@ -47,9 +47,9 @@ class SelectionActions(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatTopBar(chat: ChatSummary, actions: ChatBarActions) {
+fun ChatTopBar(chat: ChatSummary, memberCount: Int?, actions: ChatBarActions) {
     TopAppBar(
-        title = { ChatTitle(chat) },
+        title = { ChatTitle(chat, memberCount) },
         navigationIcon = {
             BarIconButton(R.drawable.ic_arrow_back, R.string.action_back, actions.onBack)
         },
@@ -62,7 +62,7 @@ fun ChatTopBar(chat: ChatSummary, actions: ChatBarActions) {
 }
 
 @Composable
-private fun ChatTitle(chat: ChatSummary) {
+private fun ChatTitle(chat: ChatSummary, memberCount: Int?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
@@ -75,17 +75,18 @@ private fun ChatTitle(chat: ChatSummary) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                text = pluralStringResource(
-                    R.plurals.conversation_members,
-                    SAMPLE_MEMBER_COUNT,
-                    SAMPLE_MEMBER_COUNT
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (memberCount != null) MemberCount(memberCount)
         }
     }
+}
+
+@Composable
+private fun MemberCount(count: Int) {
+    Text(
+        text = pluralStringResource(R.plurals.conversation_members, count, count),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="media_photo">ছবি</string>
+  <string name="media_file">ফাইল</string>
+  <string name="media_poll">পোল</string>
+  <string name="media_caption_hint">ক্যাপশন লিখুন</string>
+  <string name="media_remove_photo">ছবি সরান</string>
+  <string name="media_pause">থামান</string>
+  <string name="media_you">আপনি</string>
+  <string name="media_sent">পাঠানো হয়েছে</string>
+  <string name="media_read">পড়া হয়েছে</string>
+  <string name="media_file_details">%1$s, %2$s</string>
+  <string name="media_no_app">এটি খোলার মতো কোনো অ্যাপ নেই</string>
+  <string name="media_microphone_off">মাইক্রোফোন বন্ধ আছে। সেটিংসে গিয়ে চালু করুন।</string>
+  <string name="media_cannot_record">রেকর্ড করা যায়নি। আবার চেষ্টা করুন।</string>
+  <string name="media_add_failed">ফাইলটি যোগ করা যায়নি। আবার চেষ্টা করুন।</string>
+  <string name="media_save_failed">ফাইলটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+  <string name="media_poll_question">প্রশ্ন</string>
+  <string name="media_poll_option">বিকল্প %1$d</string>
+  <string name="media_poll_add_option">বিকল্প যোগ করুন</string>
+  <string name="media_poll_remove_option">বিকল্প সরান</string>
+  <string name="chats_new_group">নতুন গ্রুপ</string>
+  <string name="chats_group_name">গ্রুপের নাম</string>
+  <string name="chats_create_group">তৈরি করুন</string>
+</resources>

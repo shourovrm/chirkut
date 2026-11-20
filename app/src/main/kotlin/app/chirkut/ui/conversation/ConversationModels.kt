@@ -2,6 +2,7 @@ package app.chirkut.ui.conversation
 
 import androidx.annotation.StringRes
 import app.chirkut.R
+import java.io.File
 
 /** Who wrote a message. A message with no sender is the reader's own. */
 data class Sender(val name: String, val colorIndex: Int)
@@ -12,21 +13,36 @@ sealed interface MessageContent
 
 data class TextContent(val text: String) : MessageContent
 
-data class PhotoContent(val caption: String?) : MessageContent
+/** A photo with an optional caption. file is null for sample photos, which have no picture. */
+data class PhotoContent(val caption: String?, val file: File? = null) : MessageContent
 
-data class FileContent(val name: String, val details: String) : MessageContent
+data class FileContent(val name: String, val details: String, val file: File? = null) :
+    MessageContent
 
-data class VoiceContent(val duration: String, val waveform: List<Float>) : MessageContent
+data class VoiceContent(
+    val duration: String,
+    val waveform: List<Float>,
+    val file: File? = null
+) : MessageContent
 
 data class PollContent(val question: String, val options: List<PollOption>) : MessageContent
 
 data class LinkContent(val title: String, val site: String, val address: String) : MessageContent
 
+/** The message that a reply answers. A null author is the reader. */
+data class Quote(val author: String?, val text: String)
+
+data class ReplyContent(val quote: Quote, val text: String) : MessageContent
+
+/** What a sender sees of an own message: one tick when sent, two when the other side read it. */
+enum class Delivery { Sent, Read }
+
 data class ChatMessage(
     val id: Int,
     val sender: Sender?,
     val time: String,
-    val content: MessageContent
+    val content: MessageContent,
+    val delivery: Delivery = Delivery.Sent
 )
 
 /** The choices of the disappearing messages picker, in the order they are listed. */
