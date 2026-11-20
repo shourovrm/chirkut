@@ -6,13 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,8 +14,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -35,16 +27,13 @@ import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.NavigateOnCall
 import app.chirkut.ui.calls.CallsScreen
-import app.chirkut.ui.calls.ROUTE_NEW_CALL
 import app.chirkut.ui.chats.ChatsActions
 import app.chirkut.ui.chats.ChatsScreen
-import app.chirkut.ui.chats.NEW_CHAT_ROUTE
 import app.chirkut.ui.components.CommunityTopBar
 import app.chirkut.ui.conversation.conversationRoute
 import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.PeopleScreen
 import app.chirkut.ui.people.ROUTE_APPROVALS
-import app.chirkut.ui.people.ROUTE_INVITE
 import app.chirkut.ui.people.memberRoute
 import app.chirkut.ui.profile.OwnProfileScreen
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
@@ -68,7 +57,7 @@ private const val WELCOME = "welcome"
 private const val OWN_PROFILE = "own_profile"
 private const val NO_COMMUNITY = "no_community"
 
-private enum class Tab(
+internal enum class Tab(
     val route: String,
     @StringRes val label: Int,
     @DrawableRes val icon: Int,
@@ -227,53 +216,3 @@ private fun peopleActions(navController: NavHostController) = PeopleActions(
     onOpenMember = { navController.navigate(memberRoute(it)) },
     onOpenApprovals = { navController.navigate(ROUTE_APPROVALS) }
 )
-
-@Composable
-private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
-    NavigationBar {
-        for (tab in Tab.entries) {
-            val isSelected = tab == selected
-            NavigationBarItem(
-                selected = isSelected,
-                onClick = { onSelect(tab) },
-                icon = {
-                    Icon(
-                        painter = painterResource(if (isSelected) tab.selectedIcon else tab.icon),
-                        contentDescription = null
-                    )
-                },
-                label = { Text(stringResource(tab.label)) }
-            )
-        }
-    }
-}
-
-private data class PrimaryAction(
-    @DrawableRes val icon: Int,
-    @StringRes val label: Int,
-    val route: String
-)
-
-// The one primary action of each tab.
-@Composable
-private fun TabAction(tab: Tab, navController: NavHostController) {
-    val action = when (tab) {
-        Tab.Chats -> PrimaryAction(
-            R.drawable.ic_edit_square,
-            R.string.action_new_chat,
-            NEW_CHAT_ROUTE
-        )
-        Tab.Calls -> PrimaryAction(R.drawable.ic_add_call, R.string.action_new_call, ROUTE_NEW_CALL)
-        Tab.People -> PrimaryAction(R.drawable.ic_person_add, R.string.action_invite, ROUTE_INVITE)
-    }
-    FloatingActionButton(
-        onClick = { navController.navigate(action.route) },
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary
-    ) {
-        Icon(
-            painter = painterResource(action.icon),
-            contentDescription = stringResource(action.label)
-        )
-    }
-}
