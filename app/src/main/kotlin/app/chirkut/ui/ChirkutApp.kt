@@ -53,9 +53,9 @@ import kotlinx.coroutines.launch
 // Material 3's "short 2" duration. The library's default fade is seven times longer.
 private const val SCREEN_FADE_MILLIS = 100
 
-private const val WELCOME = "welcome"
+internal const val WELCOME = "welcome"
 private const val OWN_PROFILE = "own_profile"
-private const val NO_COMMUNITY = "no_community"
+internal const val NO_COMMUNITY = "no_community"
 
 internal enum class Tab(
     val route: String,
@@ -85,12 +85,11 @@ internal enum class Tab(
 
 @Composable
 fun ChirkutApp() {
-    val profiles = (LocalContext.current.applicationContext as ChirkutApplication)
-        .database.ownProfile()
+    val database = (LocalContext.current.applicationContext as ChirkutApplication).database
     // Reading the saved profile opens the database, so it runs off the main thread and
     // the splash background stays up until the answer is known.
     val start by produceState<String?>(initialValue = null) {
-        value = if (profiles.get() == null) WELCOME else Tab.Chats.route
+        value = startRouteOf(database)
     }
     val startRoute = start ?: return
     val navController = rememberNavController()
@@ -111,7 +110,7 @@ fun ChirkutApp() {
                 onBack = { navController.popBackStack() },
                 onContinue = { profile ->
                     scope.launch {
-                        profiles.save(profile)
+                        database.ownProfile().save(profile)
                         navController.leaveWelcome()
                     }
                 }
@@ -123,6 +122,7 @@ fun ChirkutApp() {
         }
         featureScreens(navController, center)
     }
+    ShowWaitingHome(navController)
     if (center != null) NavigateOnCall(navController, center)
     LinksOpenedWhileRunning(navController)
 }
