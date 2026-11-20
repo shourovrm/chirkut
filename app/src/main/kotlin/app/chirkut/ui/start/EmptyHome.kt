@@ -22,12 +22,7 @@ import app.chirkut.ui.theme.StartCallsSizes
 
 /** The content of the Chats tab for a person who has no community yet. */
 @Composable
-fun EmptyHome(
-    onJoin: () -> Unit,
-    onStart: () -> Unit,
-    onHowItWorks: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+fun EmptyHome(actions: EmptyHomeActions, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -45,15 +40,15 @@ fun EmptyHome(
             style = MaterialTheme.typography.bodyLarge
         )
         Spacer(Modifier.weight(1f))
-        StartButton(label = R.string.action_join_community, onClick = onJoin)
+        StartButton(label = R.string.action_join_community, onClick = actions.onJoin)
         FilledTonalButton(
-            onClick = onStart,
+            onClick = actions.onStart,
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.medium
         ) {
             Text(stringResource(R.string.start_action_start))
         }
-        TextButton(onClick = onHowItWorks) {
+        TextButton(onClick = actions.onHowItWorks) {
             Text(stringResource(R.string.start_action_how_it_works))
         }
     }

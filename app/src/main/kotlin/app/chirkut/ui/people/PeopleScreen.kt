@@ -21,12 +21,6 @@ import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.theme.Spacing
 
-/** Where a row of the People tab leads. onOpenMember gets the member's id. */
-data class PeopleActions(
-    val onOpenMember: (Int) -> Unit = {},
-    val onOpenApprovals: () -> Unit = {}
-)
-
 @Composable
 fun PeopleScreen(modifier: Modifier = Modifier, actions: PeopleActions = PeopleActions()) {
     val admins = SampleData.members.filter { it.admin }

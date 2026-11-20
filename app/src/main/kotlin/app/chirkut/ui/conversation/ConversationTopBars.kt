@@ -133,11 +133,7 @@ fun SelectionTopBar(count: Int, actions: SelectionActions) {
 }
 
 @Composable
-internal fun BarIconButton(
-    @DrawableRes icon: Int,
-    @StringRes label: Int,
-    onClick: () -> Unit
-) {
+internal fun BarIconButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(icon),

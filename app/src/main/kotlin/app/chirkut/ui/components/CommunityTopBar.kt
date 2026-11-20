@@ -1,5 +1,6 @@
 package app.chirkut.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -9,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -20,10 +22,11 @@ import app.chirkut.ui.theme.Spacing
 /** The app bar of the three main tabs: the current community, search and the menu. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CommunityTopBar() {
+fun CommunityTopBar(onOpenCommunities: () -> Unit, onOpenSettings: () -> Unit) {
     TopAppBar(
         title = {
             Row(
+                modifier = Modifier.clickable(onClick = onOpenCommunities),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
             ) {
@@ -42,10 +45,10 @@ fun CommunityTopBar() {
                     contentDescription = stringResource(R.string.action_search)
                 )
             }
-            IconButton(onClick = {}) {
+            IconButton(onClick = onOpenSettings) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_more_vert),
-                    contentDescription = stringResource(R.string.action_more)
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.action_settings)
                 )
             }
         }

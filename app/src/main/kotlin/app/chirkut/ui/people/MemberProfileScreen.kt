@@ -38,15 +38,6 @@ import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
-/** Where the buttons and the security code row of a member profile lead. */
-data class MemberActions(
-    val onBack: () -> Unit,
-    val onMessage: () -> Unit,
-    val onCall: () -> Unit,
-    val onVideo: () -> Unit,
-    val onSecurityCode: () -> Unit
-)
-
 private data class RowContent(
     @DrawableRes val icon: Int,
     @StringRes val label: Int,
@@ -55,11 +46,7 @@ private data class RowContent(
 
 /** A member's profile. onChange runs after the person confirmed one of the steps. */
 @Composable
-fun MemberProfileScreen(
-    memberId: Int,
-    actions: MemberActions,
-    onChange: (MemberChange) -> Unit
-) {
+fun MemberProfileScreen(memberId: Int, actions: MemberActions, onChange: (MemberChange) -> Unit) {
     val member = SampleData.members[memberId]
     var asking by rememberSaveable { mutableStateOf<MemberChange?>(null) }
     Scaffold(topBar = { BackTopBar(actions.onBack) }) { padding ->
@@ -173,7 +160,11 @@ private fun InfoRow(content: RowContent, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(stringResource(content.label)) },
         modifier = Modifier.clickable(onClick = onClick),
-        supportingContent = if (supporting == null) null else { { Text(supporting) } },
+        supportingContent = if (supporting == null) {
+            null
+        } else {
+            { Text(supporting) }
+        },
         leadingContent = {
             Icon(
                 painter = painterResource(content.icon),

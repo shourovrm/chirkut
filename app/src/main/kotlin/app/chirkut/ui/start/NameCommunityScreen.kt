@@ -25,11 +25,7 @@ private const val AVATAR_COLOR = 0
 
 /** The community's photo and name, asked for before it is created. */
 @Composable
-fun NameCommunityScreen(
-    onBack: () -> Unit,
-    onAddPhoto: () -> Unit,
-    onCreate: (String) -> Unit
-) {
+fun NameCommunityScreen(onBack: () -> Unit, onAddPhoto: () -> Unit, onCreate: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     StartScaffold(title = R.string.name_title, onBack = onBack) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

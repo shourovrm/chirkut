@@ -1,5 +1,6 @@
 package app.chirkut.ui.chats
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,16 +27,19 @@ import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
 @Composable
-fun ChatsScreen(modifier: Modifier = Modifier) {
+fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
     LazyColumn(modifier) {
-        item { AnnouncementsRow() }
-        items(SampleData.chats) { chat -> ChatRow(chat) }
+        item { AnnouncementsRow(actions.onOpenAnnouncements) }
+        items(SampleData.chats) { chat ->
+            ChatRow(chat, onClick = { actions.onOpenChat(chat.name) })
+        }
     }
 }
 
 @Composable
-private fun AnnouncementsRow() {
+private fun AnnouncementsRow(onClick: () -> Unit) {
     ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
         headlineContent = { Text(stringResource(R.string.announcements)) },
         supportingContent = { Text(SampleData.LATEST_NOTICE, maxLines = 1) },
         leadingContent = { IconBlock(R.drawable.ic_campaign) },
@@ -44,8 +48,9 @@ private fun AnnouncementsRow() {
 }
 
 @Composable
-private fun ChatRow(chat: ChatSummary) {
+private fun ChatRow(chat: ChatSummary, onClick: () -> Unit) {
     ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
         headlineContent = { Text(chat.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { LastLine(chat) },
         leadingContent = { Avatar(chat.initials, chat.colorIndex) },

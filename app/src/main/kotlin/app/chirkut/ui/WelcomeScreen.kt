@@ -22,13 +22,6 @@ import app.chirkut.R
 import app.chirkut.ui.theme.Spacing
 import app.chirkut.ui.theme.WelcomeLogoSize
 
-/** What the buttons of the first screen do. */
-data class WelcomeActions(
-    val onJoin: () -> Unit,
-    val onSkip: () -> Unit,
-    val onLanguage: () -> Unit
-)
-
 @Composable
 fun WelcomeScreen(actions: WelcomeActions) {
     Column(

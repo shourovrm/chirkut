@@ -25,19 +25,19 @@ import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
 @Composable
-fun CallsScreen(modifier: Modifier = Modifier) {
+fun CallsScreen(onCall: (CallRecord) -> Unit, modifier: Modifier = Modifier) {
     LazyColumn(modifier) {
-        items(SampleData.calls) { call -> CallRow(call) }
+        items(SampleData.calls) { call -> CallRow(call, onCall = { onCall(call) }) }
     }
 }
 
 @Composable
-private fun CallRow(call: CallRecord) {
+private fun CallRow(call: CallRecord, onCall: () -> Unit) {
     ListItem(
         headlineContent = { Text(call.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { DirectionAndTime(call) },
         leadingContent = { Avatar(call.initials, call.colorIndex) },
-        trailingContent = { CallBackButton(call.video) }
+        trailingContent = { CallBackButton(call.video, onCall) }
     )
 }
 
@@ -68,8 +68,8 @@ private fun DirectionAndTime(call: CallRecord) {
 }
 
 @Composable
-private fun CallBackButton(video: Boolean) {
-    IconButton(onClick = {}) {
+private fun CallBackButton(video: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
         if (video) {
             Icon(
                 painter = painterResource(R.drawable.ic_videocam),

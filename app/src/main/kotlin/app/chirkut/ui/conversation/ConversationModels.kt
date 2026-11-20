@@ -20,11 +20,7 @@ data class VoiceContent(val duration: String, val waveform: List<Float>) : Messa
 
 data class PollContent(val question: String, val options: List<PollOption>) : MessageContent
 
-data class LinkContent(
-    val title: String,
-    val site: String,
-    val address: String
-) : MessageContent
+data class LinkContent(val title: String, val site: String, val address: String) : MessageContent
 
 data class ChatMessage(
     val id: Int,

@@ -21,13 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import app.chirkut.R
 
-/** The options of one setting, the chosen one, and what to do when another is picked. */
-data class Choice<T : Enum<T>>(
-    val options: List<T>,
-    val selected: T,
-    val onSelect: (T) -> Unit
-)
-
 /** Radio buttons, one per option. */
 @Composable
 fun <T : Enum<T>> ChoiceList(choice: Choice<T>) {

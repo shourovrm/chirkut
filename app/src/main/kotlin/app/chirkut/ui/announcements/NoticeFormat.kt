@@ -11,8 +11,7 @@ fun formatDate(pickedMillis: Long): String {
     return date.format(DateTimeFormatter.ofPattern("EEE d MMM"))
 }
 
-fun formatTime(hour: Int, minute: Int): String {
-    return LocalTime.of(hour, minute).format(DateTimeFormatter.ofPattern("h:mm a"))
-}
+fun formatTime(hour: Int, minute: Int): String =
+    LocalTime.of(hour, minute).format(DateTimeFormatter.ofPattern("h:mm a"))
 
 fun currentTime(): String = LocalTime.now().format(DateTimeFormatter.ofPattern("H:mm"))

@@ -66,11 +66,7 @@ private fun MessageField(value: String, onChange: (String) -> Unit, modifier: Mo
 }
 
 @Composable
-private fun ComposerButton(
-    @DrawableRes icon: Int,
-    @StringRes label: Int,
-    onClick: () -> Unit
-) {
+private fun ComposerButton(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
     FilledIconButton(
         onClick = onClick,
         modifier = Modifier.size(Spacing.dp56),

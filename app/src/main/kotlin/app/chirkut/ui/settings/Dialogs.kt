@@ -31,13 +31,6 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** What a dialog asks before an action that cannot be undone. */
-data class ConfirmRequest(
-    val title: String,
-    @StringRes val confirmLabel: Int,
-    val onConfirm: () -> Unit
-)
-
 @Composable
 fun ConfirmDialog(request: ConfirmRequest, onDismiss: () -> Unit) {
     AlertDialog(

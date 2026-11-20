@@ -1,5 +1,6 @@
 package app.chirkut.ui.call
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -91,18 +92,25 @@ private fun RatingHeader(party: CallParty, elapsed: String) {
 @Composable
 private fun GoodOrBad(good: Boolean?, onChoose: (Boolean) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
-        RatingChip(R.string.rating_good, R.drawable.ic_thumb_up, good == true) { onChoose(true) }
-        RatingChip(R.string.rating_bad, R.drawable.ic_thumb_down, good == false) { onChoose(false) }
+        RatingChip(GoodRating, selected = good == true) { onChoose(true) }
+        RatingChip(BadRating, selected = good == false) { onChoose(false) }
     }
 }
 
+private data class Rating(@StringRes val label: Int, @DrawableRes val icon: Int)
+
+private val GoodRating = Rating(R.string.rating_good, R.drawable.ic_thumb_up)
+private val BadRating = Rating(R.string.rating_bad, R.drawable.ic_thumb_down)
+
 @Composable
-private fun RatingChip(label: Int, icon: Int, selected: Boolean, onClick: () -> Unit) {
+private fun RatingChip(rating: Rating, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(stringResource(label)) },
-        leadingIcon = { Icon(painter = painterResource(icon), contentDescription = null) },
+        label = { Text(stringResource(rating.label)) },
+        leadingIcon = {
+            Icon(painter = painterResource(rating.icon), contentDescription = null)
+        },
         shape = MaterialTheme.shapes.small
     )
 }

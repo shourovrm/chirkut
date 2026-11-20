@@ -23,15 +23,9 @@ data class PhoneActions(
     val onDeleteDownloads: (olderThan: CleanupAge) -> Unit = {}
 )
 
-data class AboutActions(
-    val onOpenLicences: () -> Unit = {},
-    val onOpenSource: () -> Unit = {}
-)
+data class AboutActions(val onOpenLicences: () -> Unit = {}, val onOpenSource: () -> Unit = {})
 
-data class ReportActions(
-    val onShowLastReport: () -> Unit = {},
-    val onSendNow: () -> Unit = {}
-)
+data class ReportActions(val onShowLastReport: () -> Unit = {}, val onSendNow: () -> Unit = {})
 
 /** Everything the settings screens hand back to the rest of the app. */
 data class SettingsActions(

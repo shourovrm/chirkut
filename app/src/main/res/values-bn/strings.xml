@@ -25,4 +25,5 @@
   <string name="profile_note">শুধু আপনার কমিউনিটি এটি দেখতে পায়।</string>
   <string name="action_continue">এগিয়ে যান</string>
   <string name="action_back">ফিরে যান</string>
+  <string name="action_settings">সেটিংস</string>
 </resources>
