@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
 
 // The release key and its password live outside git, in keystore.properties.
@@ -86,6 +87,8 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
     implementation(libs.webrtc)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
     // Android's org.json is an empty stub in unit tests; this is the real one, for tests only.
