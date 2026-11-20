@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -28,45 +27,32 @@ import app.chirkut.R
 import app.chirkut.sample.CallRecord
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
-import app.chirkut.ui.announcements.announcementsScreens
 import app.chirkut.ui.calls.CallsScreen
 import app.chirkut.ui.chats.ChatsActions
 import app.chirkut.ui.chats.ChatsScreen
 import app.chirkut.ui.components.CommunityTopBar
 import app.chirkut.ui.conversation.conversationRoute
-import app.chirkut.ui.conversation.conversationScreens
 import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.PeopleScreen
 import app.chirkut.ui.people.ROUTE_APPROVALS
-import app.chirkut.ui.people.ROUTE_EDIT_PROFILE
 import app.chirkut.ui.people.ROUTE_INVITE
 import app.chirkut.ui.people.memberRoute
-import app.chirkut.ui.people.peopleScreens
-import app.chirkut.ui.people.securityCodeRoute
 import app.chirkut.ui.profile.OwnProfileScreen
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
-import app.chirkut.ui.settings.CommunityActions
 import app.chirkut.ui.settings.LANGUAGE_ROUTE
 import app.chirkut.ui.settings.SETTINGS_ROUTE
-import app.chirkut.ui.settings.SettingsActions
-import app.chirkut.ui.settings.settingsScreens
 import app.chirkut.ui.start.EmptyHome
 import app.chirkut.ui.start.EmptyHomeActions
 import app.chirkut.ui.start.HOW_IT_WORKS
 import app.chirkut.ui.start.JOIN_GUIDE
 import app.chirkut.ui.start.START_GUIDE
 import app.chirkut.ui.start.callRoute
-import app.chirkut.ui.start.startAndCallScreens
 import app.chirkut.ui.start.videoCallRoute
 import kotlinx.coroutines.launch
 
 private const val WELCOME = "welcome"
 private const val OWN_PROFILE = "own_profile"
 private const val NO_COMMUNITY = "no_community"
-
-// Until a person can really join, the sample community stands in and its first
-// member's security code is the one Settings shows.
-private const val OWN_MEMBER_ID = 0
 
 private enum class Tab(
     val route: String,
@@ -133,27 +119,6 @@ fun ChirkutApp() {
         }
         featureScreens(navController)
     }
-}
-
-/** The screens each area of the app brings with it. */
-private fun NavGraphBuilder.featureScreens(navController: NavHostController) {
-    conversationScreens(navController)
-    announcementsScreens(navController, isAdmin = true)
-    peopleScreens(navController)
-    startAndCallScreens(navController)
-    settingsScreens(
-        navController,
-        SettingsActions(
-            people = app.chirkut.ui.settings.PeopleActions(
-                onOpenProfile = { navController.navigate(ROUTE_EDIT_PROFILE) },
-                onOpenSecurityCode = { navController.navigate(securityCodeRoute(OWN_MEMBER_ID)) }
-            ),
-            communities = CommunityActions(
-                onJoin = { navController.navigate(JOIN_GUIDE) },
-                onStart = { navController.navigate(START_GUIDE) }
-            )
-        )
-    )
 }
 
 private fun NavHostController.leaveWelcome() {

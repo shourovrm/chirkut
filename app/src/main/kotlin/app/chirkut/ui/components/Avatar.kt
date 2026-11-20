@@ -22,6 +22,11 @@ fun Avatar(initials: String, colorIndex: Int, size: Dp = Sizes.avatar) {
             .background(AvatarColors[colorIndex % AvatarColors.size], MaterialTheme.shapes.medium),
         contentAlignment = Alignment.Center
     ) {
-        Text(initials, style = MaterialTheme.typography.titleMedium, color = Color.White)
+        val style = if (size >= Sizes.largeAvatar) {
+            MaterialTheme.typography.headlineLarge
+        } else {
+            MaterialTheme.typography.titleMedium
+        }
+        Text(initials, style = style, color = Color.White)
     }
 }

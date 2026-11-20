@@ -27,16 +27,16 @@ private fun NavBackStackEntry.memberId(): Int =
     arguments?.getInt(MEMBER_ID) ?: error("route has no $MEMBER_ID")
 
 /** Adds the people and profile screens to the app's navigation graph. */
-fun NavGraphBuilder.peopleScreens(navController: NavHostController) {
+fun NavGraphBuilder.peopleScreens(navController: NavHostController, links: MemberLinks) {
     val back: () -> Unit = { navController.popBackStack() }
     composable(ROUTE_MEMBER, memberArguments) { entry ->
         val memberId = entry.memberId()
-        // Message, Call, Video and the confirmed changes wait for the features behind them.
+        // The confirmed changes wait for the features behind them.
         val actions = MemberActions(
             onBack = back,
-            onMessage = {},
-            onCall = {},
-            onVideo = {},
+            onMessage = { links.onMessage(memberId) },
+            onCall = { links.onCall(memberId) },
+            onVideo = { links.onVideo(memberId) },
             onSecurityCode = { navController.navigate(securityCodeRoute(memberId)) }
         )
         MemberProfileScreen(memberId, actions, onChange = {})
