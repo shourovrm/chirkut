@@ -20,11 +20,13 @@ A new file goes in the directory whose role matches; a new directory is asked fo
 
 ## Project facts
 - README.md holds the settled design and the open decisions. Read it before proposing architecture.
-- The app has the theme, the launcher icon, the splash screen, a welcome screen and the Chats, Calls and People tabs on sample data. No messaging, calling or server code exists.
+- The app has the theme, the launcher icon, the splash screen, a welcome screen, a profile screen saved to the encrypted database, and the Chats, Calls and People tabs on sample data. No messaging, calling or server code exists.
 - `docs/design-system.md` and `docs/copy.md` set the look and the wording. `DesignGateTest` and `CopyTest` enforce them in `just check`.
 - The community server has no directory yet. It gets one, with its own stack profile, once the server platform is decided.
 - Boundaries: the server never receives plaintext messages, keys or media. No hand-written cryptography.
-- Dependencies: Compose (UI toolkit of the chosen stack); detekt and ktlint (required by the android profile); JUnit 4, test only, added 2026-11-20 because the Gradle test task needs a test framework to run the gate tests; Navigation Compose, added 2026-11-20 to move between screens with a back stack.
+- Dependencies: Compose (UI toolkit of the chosen stack); detekt and ktlint (required by the android profile); JUnit 4, test only, added 2026-11-20 because the Gradle test task needs a test framework to run the gate tests; Navigation Compose, added 2026-11-20 to move between screens with a back stack; Room with KSP, and SQLCipher for Android, added 2026-11-20 for the encrypted database on the phone.
+- The database passphrase is random, wrapped by an Android Keystore key (`storage/DatabaseKey.kt`). Never log it, store it in plain form or back it up.
+- Release builds produce one APK per processor type (`splits.abi` in `app/build.gradle.kts`). `adb` commands and `just dev` must name one device with `ANDROID_SERIAL` when several are attached.
 - Test reports (call and delivery quality, the rating after a call) are temporary debugging for the first versions. Keep that code in one package so it can be deleted whole; do not build other features on it.
 - Icons are Material Symbols copied one by one into `res/drawable` as `ic_<name>.xml`, with the `android:tint` line removed. No icon library is used.
 - `app/src/main/kotlin/app/chirkut/sample/SampleData.kt` feeds the screens until storage and the server exist.

@@ -19,4 +19,10 @@
   <string name="section_admins">অ্যাডমিন</string>
   <string name="section_members">সদস্য, %1$d</string>
   <string name="verified">যাচাই করা</string>
+  <string name="profile_title">আপনার প্রোফাইল</string>
+  <string name="field_name">নাম</string>
+  <string name="field_about">পরিচিতি (ঐচ্ছিক)</string>
+  <string name="profile_note">শুধু আপনার কমিউনিটি এটি দেখতে পায়।</string>
+  <string name="action_continue">এগিয়ে যান</string>
+  <string name="action_back">ফিরে যান</string>
 </resources>

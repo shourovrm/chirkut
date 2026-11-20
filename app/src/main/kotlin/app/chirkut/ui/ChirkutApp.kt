@@ -11,20 +11,28 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.chirkut.ChirkutApplication
 import app.chirkut.R
 import app.chirkut.ui.calls.CallsScreen
 import app.chirkut.ui.chats.ChatsScreen
 import app.chirkut.ui.components.CommunityTopBar
 import app.chirkut.ui.people.PeopleScreen
+import app.chirkut.ui.profile.OwnProfileScreen
+import kotlinx.coroutines.launch
 
 private const val WELCOME = "welcome"
+private const val OWN_PROFILE = "own_profile"
 
 private enum class Tab(
     val route: String,
@@ -54,10 +62,30 @@ private enum class Tab(
 
 @Composable
 fun ChirkutApp() {
+    val profiles = (LocalContext.current.applicationContext as ChirkutApplication)
+        .database.ownProfile()
+    // Reading the saved profile opens the database, so it runs off the main thread and
+    // the splash background stays up until the answer is known.
+    val start by produceState<String?>(initialValue = null) {
+        value = if (profiles.get() == null) WELCOME else Tab.Chats.route
+    }
+    val startRoute = start ?: return
     val navController = rememberNavController()
-    NavHost(navController, startDestination = WELCOME) {
+    val scope = rememberCoroutineScope()
+    NavHost(navController, startDestination = startRoute) {
         composable(WELCOME) {
-            WelcomeScreen(onJoin = { navController.leaveWelcome() })
+            WelcomeScreen(onJoin = { navController.navigate(OWN_PROFILE) })
+        }
+        composable(OWN_PROFILE) {
+            OwnProfileScreen(
+                onBack = { navController.popBackStack() },
+                onContinue = { profile ->
+                    scope.launch {
+                        profiles.save(profile)
+                        navController.leaveWelcome()
+                    }
+                }
+            )
         }
         for (tab in Tab.entries) {
             composable(tab.route) {

@@ -56,8 +56,8 @@ These points are settled.
 - Google's push service wakes the phone with an empty signal. The phone then
   fetches its messages itself, so Google sees the time of a message and
   nothing else.
-- The app is published as an APK on GitHub Releases. The Play Store is not
-  the main channel.
+- The app is published on GitHub Releases as one APK per processor type.
+  The Play Store is not the main channel.
 - The interface is in English by default, with Bangla as an option.
 
 ## Features
@@ -98,11 +98,16 @@ The look of the app is set in `docs/design-system.md`, its wording in
 
 ## Open decisions
 
-- MLS implementation. No library has been chosen. The choice depends on its
-  licence and on how it is called from Kotlin.
 - Group calls. Direct connections work for about four to six people. Larger
   calls need a media server, and the media must then be encrypted per frame
   on the phone so the server cannot decode it.
+- Push relay. Google's push service accepts wake-up requests only from
+  the holder of the app's own Google credentials, which cannot be handed
+  to every community server. A small relay run by the project would pass
+  on empty wake-up requests. It is not designed or approved yet.
+- Encryption library. mls-kmp was chosen on 2026-11-20 and is not added
+  yet: its repository is one month old and its later versions leave Maven
+  Central. The owner has to confirm the choice knowing that.
 - Hosts for people who cannot set up a server. A server can hold many
   communities, so one host can serve others. Who the first hosts are is not
   decided. The project running one would make it a service operator.

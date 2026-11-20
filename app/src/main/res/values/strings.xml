@@ -19,4 +19,10 @@
   <string name="section_admins">Admins</string>
   <string name="section_members">Members, %1$d</string>
   <string name="verified">Verified</string>
+  <string name="profile_title">Your profile</string>
+  <string name="field_name">Name</string>
+  <string name="field_about">About (optional)</string>
+  <string name="profile_note">Only your community sees this.</string>
+  <string name="action_continue">Continue</string>
+  <string name="action_back">Back</string>
 </resources>
