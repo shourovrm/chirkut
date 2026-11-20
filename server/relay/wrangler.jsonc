@@ -1,0 +1,13 @@
+{
+  "name": "chirkut-push-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-20",
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  "durable_objects": {
+    "bindings": [
+      { "name": "WAKE_LIMITER", "class_name": "WakeLimiter" },
+      { "name": "REPORT_STORE", "class_name": "ReportStore" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WakeLimiter", "ReportStore"] }]
+}
