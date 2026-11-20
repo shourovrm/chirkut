@@ -24,11 +24,17 @@ class NoticeEntry(val chatId: String, val id: String, val notice: Notice)
 /** Turns the stored notices of the announcements chat into the notices the screen draws. */
 class NoticeSource(private val service: ChatService, private val context: Context) {
     /** Newest first. */
-    suspend fun entries(chatId: String, conversation: Conversation): List<NoticeEntry> {
+    suspend fun entries(
+        chatId: String,
+        conversation: Conversation,
+        going: Set<String>
+    ): List<NoticeEntry> {
         val entries = mutableListOf<NoticeEntry>()
         for (stored in conversation.messages) {
             val body = noticeOf(stored) ?: continue
-            entries += NoticeEntry(chatId, body.id, notice(stored, body, conversation.votes))
+            val notice = notice(stored, body, conversation.votes)
+            val shown = if (body.id in going) notice.withGoing() else notice
+            entries += NoticeEntry(chatId, body.id, shown)
         }
         return entries.asReversed()
     }
@@ -60,6 +66,12 @@ class NoticeSource(private val service: ChatService, private val context: Contex
 }
 
 private const val SHORT_KEY = 6
+
+// Only this member's own answer is known: it is kept on the phone and not sent.
+private fun Notice.withGoing(): Notice {
+    val event = attachment as? NoticeEvent ?: return this
+    return copy(attachment = event.toggleGoing())
+}
 
 // A stored message that no longer reads is left out of the board.
 private fun noticeOf(stored: StoredMessage): NoticeBody? = try {

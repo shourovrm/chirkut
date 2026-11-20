@@ -4,8 +4,10 @@ import app.chirkut.community.Session
 import app.chirkut.media.FileVault
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.ChatListRow
+import app.chirkut.storage.StoredGoing
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 private const val TYPE_GROUP = "group"
 private const val TYPE_ANNOUNCEMENTS = "announcements"
@@ -31,6 +33,17 @@ class ChatService(
         val messages = storage.messages.observe(chatId)
         val votes = storage.votes.observe(chatId)
         return combine(messages, votes) { shown, cast -> Conversation(shown, cast) }
+    }
+
+    /** The ids of the notices with an event that this member marked Going. */
+    fun goingNotices(): Flow<Set<String>> = storage.votes.observeGoing().map { it.toSet() }
+
+    suspend fun setGoing(noticeId: String, going: Boolean) {
+        if (going) {
+            storage.votes.addGoing(StoredGoing(noticeId))
+        } else {
+            storage.votes.removeGoing(noticeId)
+        }
     }
 
     suspend fun send(chatId: String, content: Content) = outbox.send(chatId, content)

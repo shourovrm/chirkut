@@ -18,10 +18,11 @@ private const val DATABASE_FILE = "chirkut.db"
         StoredChatMember::class,
         StoredMessage::class,
         StoredVote::class,
+        StoredGoing::class,
         StoredKeyPackage::class,
         CallHistoryEntry::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class ChirkutDatabase : RoomDatabase() {

@@ -38,14 +38,21 @@ class NoticeActions(
         }
     }
 
-    /** The reader changed a notice: a vote is sent; a Going toggle is only kept for samples. */
+    /** The reader changed a notice: a vote is sent; Going is kept on this phone only. */
     fun change(entry: NoticeEntry, changed: Notice) {
         if (service == null) {
             NoticeBoard.replace(entry.id.toInt(), changed)
             return
         }
-        val votedIndex = (changed.attachment as? NoticePoll)?.votedIndex ?: return
-        scope.launch { attempt { service.sendVote(entry.chatId, entry.id, votedIndex) } }
+        when (val attachment = changed.attachment) {
+            is NoticePoll -> attachment.votedIndex?.let { vote(service, entry, it) }
+            is NoticeEvent -> scope.launch { service.setGoing(entry.id, attachment.isGoing) }
+            null -> Unit
+        }
+    }
+
+    private fun vote(service: ChatService, entry: NoticeEntry, option: Int) {
+        scope.launch { attempt { service.sendVote(entry.chatId, entry.id, option) } }
     }
 
     // True when it worked. A person can retry both failures.

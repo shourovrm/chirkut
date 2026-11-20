@@ -8,6 +8,7 @@ import app.chirkut.messaging.Conversation
 import app.chirkut.storage.ChatKind
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -24,9 +25,9 @@ fun rememberNoticeEntries(service: ChatService?): List<NoticeEntry> {
     }
     val entries = produceState(emptyList<NoticeEntry>(), service) {
         val source = NoticeSource(service, context)
-        announcements(service).collect { (chatId, conversation) ->
-            value = source.entries(chatId, conversation)
-        }
+        combine(announcements(service), service.goingNotices()) { (chatId, conversation), going ->
+            source.entries(chatId, conversation, going)
+        }.collect { value = it }
     }
     return entries.value
 }
