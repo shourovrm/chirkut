@@ -59,8 +59,8 @@ moving to a new phone.
 - Profiles: a photo, a name and an about line. Only members of the community
   see a profile, and the server stores it in a form it cannot read.
 
-The look of the app is set in `docs/design-system.md`, and its wording in
-`docs/copy.md`.
+The look of the app is set in `docs/design-system.md`, its wording in
+`docs/copy.md`, and the full list of settings in `docs/settings.md`.
 
 ## Open decisions
 
