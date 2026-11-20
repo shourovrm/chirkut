@@ -57,7 +57,6 @@
   <string name="settings_section_admin">অ্যাডমিন</string>
   <string name="settings_new_members">নতুন সদস্য</string>
   <string name="settings_invite_link">আমন্ত্রণ লিংক</string>
-  <string name="settings_invite_made">%1$s তারিখে তৈরি</string>
   <string name="settings_start_group">গ্রুপ শুরু</string>
   <string name="settings_call_everyone">সবাইকে কল</string>
   <string name="settings_each_group_decides">প্রতিটি গ্রুপ নিজে ঠিক করে</string>

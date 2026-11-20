@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.chirkut.ChirkutApplication
 import app.chirkut.community.CommunityService
 import app.chirkut.storage.CommunityRecord
+import app.chirkut.storage.MemberRecord
 
 /** The community service the application keeps. */
 @Composable
@@ -20,3 +21,10 @@ fun rememberCommunityService(): CommunityService =
 @Composable
 fun rememberCommunity(): State<CommunityRecord?> =
     rememberCommunityService().community.collectAsState()
+
+/** The people of the community this phone knows, including those still waiting. */
+@Composable
+fun rememberMembers(): State<List<MemberRecord>> {
+    val application = LocalContext.current.applicationContext as ChirkutApplication
+    return application.database.communityMembers().observe().collectAsState(initial = emptyList())
+}
