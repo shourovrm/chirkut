@@ -63,6 +63,9 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 ## Controls
 
 - Buttons are 40dp high, text fields 56dp, the navigation bar 80dp.
+- A text field is filled with `surfaceContainerLowest` and has a 1dp line in
+  `outlineVariant`. The line becomes 2dp in `primary` while the field has
+  focus. No field uses a dark outline at rest.
 - Every touch target is at least 48 by 48dp, with 8dp between targets.
 - One primary action per screen, always visible. Its label is a verb in
   sentence case, one to three words.
