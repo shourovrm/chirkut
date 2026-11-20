@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="start_skip">এড়িয়ে যান</string>
+  <string name="start_language">English</string>
+  <string name="start_step_number">%1$d</string>
+  <string name="empty_home_title">এখনও কোনো কমিউনিটি নেই</string>
+  <string name="start_action_start">কমিউনিটি শুরু করুন</string>
+  <string name="start_action_how_it_works">কীভাবে কাজ করে</string>
+  <string name="join_step_ask">অ্যাডমিনের কাছে আমন্ত্রণ চান</string>
+  <string name="join_step_scan">কোড স্ক্যান করুন বা লিংক খুলুন</string>
+  <string name="join_step_wait">অ্যাডমিন ঢুকতে দেওয়া পর্যন্ত অপেক্ষা করুন</string>
+  <string name="join_action_scan">কোড স্ক্যান করুন</string>
+  <string name="join_action_paste">লিংক পেস্ট করুন</string>
+  <string name="join_link_title">আমন্ত্রণের লিংক</string>
+  <string name="join_link_action">যোগ দিন</string>
+  <string name="start_step_account">একটি বিনামূল্যের ক্লাউডফ্লেয়ার অ্যাকাউন্ট খুলুন</string>
+  <string name="start_step_home">এর নিজস্ব ঘর তৈরি করুন</string>
+  <string name="start_step_name">ফিরে এসে নাম দিন</string>
+  <string name="start_step_invite">মানুষকে আমন্ত্রণ জানান</string>
+  <string name="start_action_begin">শুরু করুন</string>
+  <string name="name_title">কমিউনিটির নাম দিন</string>
+  <string name="name_action_add_photo">ছবি যোগ করুন</string>
+  <string name="name_action_create">তৈরি করুন</string>
+  <string name="how_line_community">কমিউনিটি হলো একটি পাড়া বা ভবনের মানুষ।</string>
+  <string name="how_line_home">প্রতিটি কমিউনিটি নিজের ঘরে চলে।</string>
+  <string name="how_line_admin">অ্যাডমিন ঘর তৈরি করেন এবং মানুষকে ঢুকতে দেন।</string>
+  <string name="how_line_private">বার্তা ও কল এন্ড-টু-এন্ড এনক্রিপ্টেড।</string>
+  <string name="call_mute">মিউট</string>
+  <string name="call_speaker">স্পিকার</string>
+  <string name="call_video">ভিডিও</string>
+  <string name="call_end">শেষ করুন</string>
+  <string name="call_decline">প্রত্যাখ্যান</string>
+  <string name="call_answer">ধরুন</string>
+  <string name="call_voice">ভয়েস কল</string>
+  <string name="call_state_low_data">%1$s · কম ডেটা</string>
+  <string name="call_switch_camera">ক্যামেরা বদলান</string>
+  <string name="rating_title">কলটি কেমন ছিল?</string>
+  <string name="rating_ended">কল শেষ, %1$s</string>
+  <string name="rating_good">ভালো</string>
+  <string name="rating_bad">খারাপ</string>
+  <string name="rating_voice_cut_out">কণ্ঠ কেটে যাচ্ছিল</string>
+  <string name="rating_delay">দেরি</string>
+  <string name="rating_echo">প্রতিধ্বনি</string>
+  <string name="rating_could_not_hear">শোনা যায়নি</string>
+  <string name="rating_dropped">কল কেটে গেছে</string>
+  <string name="rating_done">হয়েছে</string>
+</resources>
