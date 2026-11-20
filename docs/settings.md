@@ -63,10 +63,13 @@ setting wherever a person could reasonably want a choice.
 |---|---|---|
 | Language | English, বাংলা | English |
 | Theme | Same as phone, Light, Dark | Same as phone |
+| Text size | Small, Default, Large, Larger, Largest; applied on top of the phone's own text size | Default |
 
 ## Community
 
-A member can mute or leave a community. An admin also has these.
+The Communities screen lists a person's communities and offers Join a
+community and Start a community. First launch offers only Join. A member can
+mute or leave a community. An admin also has these.
 
 | Setting | Choices | Default |
 |---|---|---|

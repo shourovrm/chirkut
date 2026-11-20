@@ -34,6 +34,16 @@ These points are settled.
   person a message is for, not who sent it. The server still sees the
   internet address a message came from, and in a small chat the timing can
   give the sender away.
+- A contact code is a QR code or link holding a person's public key, their
+  server's address and a delivery token. Two people in different
+  communities exchange codes and then chat and call one to one.
+- Setting up a server takes one click on the project page and a free
+  Cloudflare account. The new server shows a one-time link and QR code;
+  opening the link on the same phone, or scanning the code from another
+  screen, makes that person the first admin. One server can hold many
+  communities, and it updates itself.
+- Starting a community is offered in Settings, not at first launch. First
+  launch offers only joining.
 - The community server is a Cloudflare Worker written in TypeScript, and
   Cloudflare's relay carries calls that cannot connect directly. A community
   needs no machine of its own.
@@ -75,12 +85,9 @@ The look of the app is set in `docs/design-system.md`, its wording in
 - Group calls. Direct connections work for about four to six people. Larger
   calls need a media server, and the media must then be encrypted per frame
   on the phone so the server cannot decode it.
-- Contact codes. Proposed, not yet approved: a QR code or link holding a
-  person's public key, their server's address and a delivery token, so two
-  people in different communities can chat and call one to one.
-- People without a community. They have no server to receive on. The
-  choices are that one of them starts a community, or that the project
-  runs one default server. Running it makes the project a service operator.
+- Hosts for people who cannot set up a server. A server can hold many
+  communities, so one host can serve others. Who the first hosts are is not
+  decided. The project running one would make it a service operator.
 - Name. No messenger named Chirkut was found on the Play Store in November
   2026. The trademark register has not been searched.
 
