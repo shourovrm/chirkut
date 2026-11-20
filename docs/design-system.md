@@ -43,8 +43,11 @@ Wallpaper-based dynamic colour is off: the palette below is the brand.
 | onTertiary | #FFFFFF | #4A0020 | |
 | error | #B3261E | #FFB4AB | missed-call icon, field errors |
 
-The call screens use #0B4F4C with white text in both themes. The end and
-decline buttons are #C62828 with a white icon. Avatars without a photo use one
+The call screens carry a watermark: the logo's four petals, drawn from the
+vector logo in one tone, with the photo in the centre. The light theme uses
+ground #FAF8F3 and watermark #EFE9DC. The dark theme uses ground #0B4F4C and
+watermark #12615D with white text. The end and decline buttons are #C62828
+with a white icon. Avatars without a photo use one
 of #007F7B, #C2306C, #8A6800, #5868B8, #8756A6 with white initials. Every text
 pair above measures 4.5:1 or more.
 
@@ -82,8 +85,9 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   attach, a text field and a voice-note button.
 - Announcements: notices in a list, newest first. Only an admin sees the
   New notice button.
-- Call and Incoming call: full-screen, name and state in the centre, controls
-  in one row at the bottom.
+- Call and Incoming call: full-screen with no app bar. Photo, name and one
+  state line sit in the centre of the watermark, and the controls are in one
+  row at the bottom.
 - Profile: photo, name and about line, then Message, Call and Video.
 - Forms (Join, Your profile, New notice): fields from the top, the primary
   button at the bottom or in the app bar.
