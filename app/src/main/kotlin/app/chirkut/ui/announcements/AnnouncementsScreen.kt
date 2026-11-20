@@ -14,6 +14,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -35,11 +36,22 @@ fun AnnouncementsScreen(isAdmin: Boolean, onBack: () -> Unit, onNewNotice: () ->
     val service = remember { ChatServices.current }
     RefreshWhileShown(service)
     val actions = rememberNoticeActions(service)
+    val entries = rememberNoticeEntries(service)
+    MarkRead(service, entries)
     Scaffold(
         topBar = { AnnouncementsTopBar(onBack) },
         floatingActionButton = { if (isAdmin) NewNoticeButton(onNewNotice) }
     ) { padding ->
-        NoticeList(rememberNoticeEntries(service), actions, Modifier.padding(padding))
+        NoticeList(entries, actions, Modifier.padding(padding))
+    }
+}
+
+// Notices that are on screen count as read.
+@Composable
+private fun MarkRead(service: ChatService?, entries: List<NoticeEntry>) {
+    val chatId = entries.firstOrNull()?.chatId
+    LaunchedEffect(entries.size) {
+        if (service != null && chatId != null) service.markRead(chatId)
     }
 }
 

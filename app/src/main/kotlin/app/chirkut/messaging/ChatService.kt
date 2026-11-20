@@ -25,7 +25,7 @@ class ChatService(
     private val outbox = ChatOutbox(storage.messages, session.messenger, ownKey)
     private val mailbox = ChatRefresh(storage, ReceivedItems(storage, ownKey, members, onCall))
 
-    fun chatList(): Flow<List<ChatListRow>> = storage.chats.observeList()
+    fun chatList(): Flow<List<ChatListRow>> = storage.chats.observeList(ownKey)
 
     fun conversation(chatId: String): Flow<Conversation> {
         val messages = storage.messages.observe(chatId)

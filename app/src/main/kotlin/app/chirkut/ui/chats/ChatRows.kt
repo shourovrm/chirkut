@@ -23,7 +23,8 @@ fun ChatListRow.toSummary(context: Context): ChatSummary {
         colorIndex = colorIndexOf(id),
         lastLine = content?.plainText(context).orEmpty(),
         time = last.lastAt?.let { formatChatTime(context, it) }.orEmpty(),
-        lineIcon = content?.let { iconOf(it) }
+        lineIcon = content?.let { iconOf(it) },
+        unread = facts.unread
     )
 }
 

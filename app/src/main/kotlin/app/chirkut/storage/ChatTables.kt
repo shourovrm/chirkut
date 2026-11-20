@@ -32,7 +32,8 @@ class StoredChat(
 
 class LastMessage(val lastContent: String?, val lastAt: Long?)
 
-class RowFacts(val disappearAfterMillis: Long, val memberCount: Int)
+/** [unread] counts the messages of others that come after the last one this member read. */
+class RowFacts(val disappearAfterMillis: Long, val memberCount: Int, val unread: Int)
 
 /** What the chat list shows of one chat. */
 class ChatListRow(
@@ -51,10 +52,13 @@ interface ChatDao {
             "(SELECT COUNT(*) FROM chat_member WHERE chatId = c.id) AS memberCount, " +
             "(SELECT contentJson FROM message WHERE chatId = c.id " +
             "ORDER BY sentAt DESC LIMIT 1) AS lastContent, " +
-            "(SELECT MAX(sentAt) FROM message WHERE chatId = c.id) AS lastAt " +
+            "(SELECT MAX(sentAt) FROM message WHERE chatId = c.id) AS lastAt, " +
+            "(SELECT COUNT(*) FROM message WHERE chatId = c.id AND senderKey != :ownKey " +
+            "AND sentAt > COALESCE((SELECT sentAt FROM message WHERE id = c.lastReadId), 0)) " +
+            "AS unread " +
             "FROM chat c ORDER BY lastAt DESC"
     )
-    fun observeList(): Flow<List<ChatListRow>>
+    fun observeList(ownKey: String): Flow<List<ChatListRow>>
 
     @Query("SELECT * FROM chat WHERE id = :id")
     suspend fun chat(id: String): StoredChat?

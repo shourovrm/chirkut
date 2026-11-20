@@ -32,7 +32,11 @@ private fun liveContent(rows: List<ChatListRow>): ChatListContent {
     val context = LocalContext.current
     val announcements = rows.firstOrNull { it.kind == ChatKind.Announcements }
     val last = announcements?.toSummary(context)
-    val line = AnnouncementsLine(last?.lastLine.orEmpty(), last?.time.orEmpty(), unread = 0)
+    val line = AnnouncementsLine(
+        last?.lastLine.orEmpty(),
+        last?.time.orEmpty(),
+        unread = announcements?.facts?.unread ?: 0
+    )
     val chats = rows.filter { it.kind != ChatKind.Announcements }
         .map { ChatListItem(it.id, it.toSummary(context)) }
     return ChatListContent(line, chats)
