@@ -9,6 +9,7 @@ import app.chirkut.messaging.NoticeBody
 import app.chirkut.messaging.NoticeEventBody
 import app.chirkut.messaging.NoticePollBody
 import app.chirkut.messaging.decodeContent
+import app.chirkut.messaging.nameOf
 import app.chirkut.storage.StoredMessage
 import app.chirkut.storage.StoredVote
 import app.chirkut.ui.chats.formatNoticeTime

@@ -13,20 +13,53 @@ fun decodeContent(bytes: ByteArray): Content {
     val json = JSONObject(bytes.decodeToString())
     val id = json.getString("id")
     val at = json.getLong("at")
-    return when (val kind = json.getString("kind")) {
-        KIND_TEXT -> TextBody(id, at, json.getString("text"), json.optionalString("replyTo"))
-        KIND_PHOTO -> PhotoBody(id, at, json.file(), json.optionalString("caption"))
-        KIND_FILE -> FileBody(id, at, json.file())
-        KIND_VOICE -> VoiceBody(id, at, json.file(), json.getInt("seconds"), json.bars())
-        KIND_POLL -> json.poll(id, at)
-        KIND_VOTE -> VoteBody(id, at, json.getString("poll"), json.getInt("option"))
-        KIND_READ -> ReadBody(id, at, json.getString("upTo"))
-        KIND_NOTICE -> json.notice(id, at)
-        KIND_CALL -> json.call(id, at)
-        KIND_CHAT -> ChatInfoBody(id, at, json.getString("title"), json.getString("type"))
-        else -> UnknownBody(id, at, kind)
-    }
+    val kind = json.getString("kind")
+    val decoder = decoders[kind] ?: return UnknownBody(id, at, kind)
+    return decoder(json, id, at)
 }
+
+private typealias Decoder = (JSONObject, String, Long) -> Content
+
+// One small function per kind, found by the kind's name.
+private val decoders: Map<String, Decoder> = mapOf(
+    KIND_TEXT to ::decodeText,
+    KIND_PHOTO to ::decodePhoto,
+    KIND_FILE to ::decodeFile,
+    KIND_VOICE to ::decodeVoice,
+    KIND_POLL to ::decodePoll,
+    KIND_VOTE to ::decodeVote,
+    KIND_READ to ::decodeRead,
+    KIND_NOTICE to ::decodeNotice,
+    KIND_CALL to ::decodeCall,
+    KIND_CHAT to ::decodeChatInfo
+)
+
+private fun decodeText(json: JSONObject, id: String, at: Long): Content =
+    TextBody(id, at, json.getString("text"), json.optionalString("replyTo"))
+
+private fun decodePhoto(json: JSONObject, id: String, at: Long): Content =
+    PhotoBody(id, at, json.file(), json.optionalString("caption"))
+
+private fun decodeFile(json: JSONObject, id: String, at: Long): Content =
+    FileBody(id, at, json.file())
+
+private fun decodeVoice(json: JSONObject, id: String, at: Long): Content =
+    VoiceBody(id, at, json.file(), json.getInt("seconds"), json.bars())
+
+private fun decodePoll(json: JSONObject, id: String, at: Long): Content =
+    PollBody(id, at, json.getString("question"), json.getJSONArray("options").texts())
+
+private fun decodeVote(json: JSONObject, id: String, at: Long): Content =
+    VoteBody(id, at, json.getString("poll"), json.getInt("option"))
+
+private fun decodeRead(json: JSONObject, id: String, at: Long): Content =
+    ReadBody(id, at, json.getString("upTo"))
+
+private fun decodeCall(json: JSONObject, id: String, at: Long): Content =
+    CallBody(id, at, json.getString("call"), json.getString("step"), json.getString("data"))
+
+private fun decodeChatInfo(json: JSONObject, id: String, at: Long): Content =
+    ChatInfoBody(id, at, json.getString("title"), json.getString("type"))
 
 private fun JSONObject.optionalString(name: String): String? =
     if (has(name)) getString(name) else null
@@ -46,11 +79,7 @@ private fun JSONObject.file() = SealedFile(
     mime = getString("mime")
 )
 
-private fun JSONObject.poll(id: String, at: Long) =
-    PollBody(id, at, getString("question"), getJSONArray("options").texts())
-
-private fun JSONObject.call(id: String, at: Long) =
-    CallBody(id, at, getString("call"), getString("step"), getString("data"))
+private fun decodeNotice(json: JSONObject, id: String, at: Long): Content = json.notice(id, at)
 
 private fun JSONObject.notice(id: String, at: Long): NoticeBody {
     val attachment = when {

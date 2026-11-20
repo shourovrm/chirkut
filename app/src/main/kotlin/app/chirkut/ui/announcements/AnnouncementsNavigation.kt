@@ -7,6 +7,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.isSelfAdmin
 
 const val ANNOUNCEMENTS_ROUTE = "announcements"
 const val NEW_NOTICE_ROUTE = "announcements/new"

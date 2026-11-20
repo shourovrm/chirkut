@@ -14,13 +14,17 @@ import app.chirkut.messaging.VoiceBody
 
 /** One plain line for a content, for a quote or the last line of a chat. */
 fun Content.plainText(context: Context): String = when (this) {
-    is TextBody -> text
     is PhotoBody -> caption ?: context.getString(R.string.media_photo)
+    is UnknownBody -> context.getString(R.string.media_unknown_message)
+    else -> shortText()
+}
+
+private fun Content.shortText(): String = when (this) {
+    is TextBody -> text
     is FileBody -> file.name
     is VoiceBody -> formatDuration(seconds)
     is PollBody -> question
     is NoticeBody -> title
-    is UnknownBody -> context.getString(R.string.media_unknown_message)
     else -> ""
 }
 

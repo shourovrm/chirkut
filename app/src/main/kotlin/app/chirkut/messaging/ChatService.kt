@@ -69,10 +69,4 @@ class ChatService(
 
     /** Stores what the community loop read from the mailbox. */
     suspend fun received(items: List<ChatItem>) = mailbox.apply(items)
-
-    suspend fun nameOf(memberKey: String): String? = members.contact(memberKey.hexToBytes())?.name
-
-    suspend fun isSelfAdmin(): Boolean = members.isAdmin(session.self.publicKey)
-
-    suspend fun announcementsChatId(): String? = storage.chats.announcementsId()
 }

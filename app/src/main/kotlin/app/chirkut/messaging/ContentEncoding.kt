@@ -10,21 +10,38 @@ fun encodeContent(content: Content): ByteArray {
         .put("at", content.at)
         .put("kind", content.kind)
     when (content) {
-        is TextBody -> json.put("text", content.text).putIfPresent("replyTo", content.replyTo)
-        is PhotoBody -> json.putFile(content.file).putIfPresent("caption", content.caption)
-        is FileBody -> json.putFile(content.file)
-        is VoiceBody -> json.putFile(content.file).putVoice(content)
-        is PollBody -> json.put("question", content.question)
-            .put("options", content.options.array())
-        is VoteBody -> json.put("poll", content.poll).put("option", content.option)
-        is ReadBody -> json.put("upTo", content.upTo)
-        is NoticeBody -> json.putNotice(content)
-        is CallBody -> json.put("call", content.call).put("step", content.step)
-            .put("data", content.data)
-        is ChatInfoBody -> json.put("title", content.title).put("type", content.type)
+        is TextBody, is PhotoBody, is FileBody, is VoiceBody, is PollBody ->
+            json.putMessage(content)
+        is VoteBody, is ReadBody, is NoticeBody -> json.putChange(content)
+        is CallBody, is ChatInfoBody -> json.putSignal(content)
         is UnknownBody -> Unit
     }
     return json.toString().encodeToByteArray()
+}
+
+// The contents that are shown as messages.
+private fun JSONObject.putMessage(content: Content): JSONObject = when (content) {
+    is TextBody -> put("text", content.text).putIfPresent("replyTo", content.replyTo)
+    is PhotoBody -> putFile(content.file).putIfPresent("caption", content.caption)
+    is FileBody -> putFile(content.file)
+    is VoiceBody -> putFile(content.file).putVoice(content)
+    is PollBody -> put("question", content.question).put("options", content.options.array())
+    else -> this
+}
+
+// The contents that change something that is already there, and notices.
+private fun JSONObject.putChange(content: Content): JSONObject = when (content) {
+    is VoteBody -> put("poll", content.poll).put("option", content.option)
+    is ReadBody -> put("upTo", content.upTo)
+    is NoticeBody -> putNotice(content)
+    else -> this
+}
+
+// The contents that are handled and not shown.
+private fun JSONObject.putSignal(content: Content): JSONObject = when (content) {
+    is CallBody -> put("call", content.call).put("step", content.step).put("data", content.data)
+    is ChatInfoBody -> put("title", content.title).put("type", content.type)
+    else -> this
 }
 
 private fun JSONObject.putIfPresent(name: String, value: String?): JSONObject =

@@ -14,6 +14,7 @@ import app.chirkut.messaging.TextBody
 import app.chirkut.messaging.UnknownBody
 import app.chirkut.messaging.VoiceBody
 import app.chirkut.messaging.decodeContent
+import app.chirkut.messaging.nameOf
 import app.chirkut.storage.MessageState
 import app.chirkut.storage.StoredMessage
 import app.chirkut.storage.StoredVote
