@@ -1,10 +1,14 @@
 package app.chirkut.encryption
 
 import com.vitorpamplona.crypto.curve25519.Ed25519KeyPair
+import com.vitorpamplona.mls.codec.TlsReader
 import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.mls.group.MlsGroupState
 import com.vitorpamplona.mls.group.ProcessedMessage
 import com.vitorpamplona.mls.messages.KeyPackageBundleCodec
+import com.vitorpamplona.mls.messages.MlsKeyPackage
+import com.vitorpamplona.mls.tree.Credential
+import com.vitorpamplona.mls.tree.LeafNode
 
 // This file is the only place that touches the MLS library (mls-kmp). The rest of the
 // app sees bytes in and bytes out, so the library can be replaced without touching it.
@@ -25,8 +29,17 @@ sealed interface Received {
 
 /** One encrypted chat, for two people or many. save() must be stored after every call. */
 class GroupEncryption private constructor(private val group: MlsGroup) {
-    fun add(memberKeyPackages: List<ByteArray>): NewMembers {
-        val result = group.addMembers(memberKeyPackages)
+    /** Each key package must be signed with the identity key of the member it is offered for. */
+    fun add(memberKeys: List<ByteArray>, keyPackages: List<ByteArray>): NewMembers {
+        require(memberKeys.size == keyPackages.size) {
+            "each key package needs its member's key"
+        }
+        for ((memberKey, keyPackage) in memberKeys.zip(keyPackages)) {
+            require(leafOf(keyPackage).signatureKey.contentEquals(memberKey)) {
+                "a key package is not signed with the identity key of its member"
+            }
+        }
+        val result = group.addMembers(keyPackages)
         val welcome = checkNotNull(result.welcomeBytes) { "adding members produced no welcome" }
         return NewMembers(result.framedCommitBytes, welcome)
     }
@@ -38,7 +51,10 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
             processed.message.content,
             identityAt(processed.message.senderLeafIndex)
         )
-        else -> Received.MembershipChanged
+        else -> {
+            requireMembersSigned()
+            Received.MembershipChanged
+        }
     }
 
     /** The identities of everyone in the chat, this member included. */
@@ -46,6 +62,15 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
 
     private fun identityAt(leafIndex: Int): ByteArray =
         checkNotNull(group.memberIdentity(leafIndex)) { "member $leafIndex has no identity" }
+
+    /** A member's leaf must be signed with the identity key its credential names. */
+    private fun requireMembersSigned() {
+        for ((leafIndex, leaf) in group.members()) {
+            require(leaf.signatureKey.contentEquals(identityAt(leafIndex))) {
+                "member $leafIndex is not signed with its identity key"
+            }
+        }
+    }
 
     /** Holds every secret of this member in this chat. Store it only in the encrypted database. */
     fun save(): ByteArray = group.saveState().encodeTls()
@@ -62,13 +87,25 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
             )
         }
 
+        /** True when a stored key package is signed with the identity key its credential names. */
+        fun isSignedWithItsIdentity(keyPackage: ByteArray): Boolean {
+            val leaf = leafOf(keyPackage)
+            val credential = leaf.credential as? Credential.Basic ?: return false
+            return leaf.signatureKey.contentEquals(credential.identity)
+        }
+
+        private fun leafOf(keyPackage: ByteArray): LeafNode =
+            MlsKeyPackage.decodeTls(TlsReader(keyPackage, 0, keyPackage.size)).leafNode
+
         fun create(identity: Identity) = GroupEncryption(
             MlsGroup.create(identity = identity.publicKey, signingKey = identity.privateKey)
         )
 
         fun join(welcome: ByteArray, own: OwnKeyPackage): GroupEncryption {
             val bundle = KeyPackageBundleCodec.decode(own.privateBytes)
-            return GroupEncryption(MlsGroup.processWelcome(welcome, bundle))
+            val joined = GroupEncryption(MlsGroup.processWelcome(welcome, bundle))
+            joined.requireMembersSigned()
+            return joined
         }
 
         fun restore(saved: ByteArray) =

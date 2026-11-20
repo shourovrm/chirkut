@@ -3,6 +3,7 @@ package app.chirkut.encryption
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,7 +16,7 @@ class GroupEncryptionTest {
     private fun aliceAndBob(): Pair<GroupEncryption, GroupEncryption> {
         val alice = GroupEncryption.create(aliceIdentity)
         val bobKeyPackage = GroupEncryption.newKeyPackage(bobIdentity)
-        val added = alice.add(listOf(bobKeyPackage.publicBytes))
+        val added = alice.add(listOf(bobIdentity.publicKey), listOf(bobKeyPackage.publicBytes))
         val bob = GroupEncryption.join(added.welcome, bobKeyPackage)
         return alice to bob
     }
@@ -64,11 +65,31 @@ class GroupEncryptionTest {
         val (alice, bob) = aliceAndBob()
         val carolKeyPackage = GroupEncryption.newKeyPackage(carolIdentity)
 
-        val added = alice.add(listOf(carolKeyPackage.publicBytes))
+        val added = alice.add(listOf(carolIdentity.publicKey), listOf(carolKeyPackage.publicBytes))
         val change = bob.receive(added.commit)
         val carol = GroupEncryption.join(added.welcome, carolKeyPackage)
 
         assertTrue(change is Received.MembershipChanged)
         assertArrayEquals(hello, (carol.receive(bob.encrypt(hello)) as Received.Message).content)
+    }
+
+    @Test
+    fun aKeyPackageSignedWithTheMembersIdentityKeyIsAccepted() {
+        val alice = GroupEncryption.create(aliceIdentity)
+        val bobKeyPackage = GroupEncryption.newKeyPackage(bobIdentity)
+
+        val added = alice.add(listOf(bobIdentity.publicKey), listOf(bobKeyPackage.publicBytes))
+
+        assertEquals(2, GroupEncryption.join(added.welcome, bobKeyPackage).members().size)
+    }
+
+    @Test
+    fun aKeyPackageSignedWithAnotherKeyIsRefused() {
+        val alice = GroupEncryption.create(aliceIdentity)
+        val impostorKeyPackage = GroupEncryption.newKeyPackage(carolIdentity)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            alice.add(listOf(bobIdentity.publicKey), listOf(impostorKeyPackage.publicBytes))
+        }
     }
 }

@@ -36,7 +36,7 @@ class Messenger(
             checkNotNull(server.takeKeyPackage(key)) { "a member has no key package left" }
         }
         val group = GroupEncryption.create(self)
-        val added = group.add(keyPackages)
+        val added = group.add(memberKeys, keyPackages)
         store.saveGroupState(chatId, group.save())
         store.saveChatMembers(chatId, group.members())
         val welcome = Envelope(EnvelopeKind.Welcome, chatId, added.welcome).encode()

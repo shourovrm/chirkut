@@ -1,5 +1,6 @@
 package app.chirkut.community
 
+import app.chirkut.encryption.GroupEncryption
 import app.chirkut.messaging.Messenger
 import app.chirkut.storage.CommunityRecord
 
@@ -10,6 +11,7 @@ private const val KEY_PACKAGES_AT_START = 20
 class CommunityActivator(private val context: CommunityContext) {
     /** Loads the saved community at app start and rebuilds its Session if it was active. */
     suspend fun resume() {
+        dropUnboundKeyPackages()
         val record = context.communities.get() ?: return
         context.state.value = record
         if (record.standingOf() != Standing.Waiting) context.app.session = sessionFor(record)
@@ -32,6 +34,16 @@ class CommunityActivator(private val context: CommunityContext) {
         context.remember(record.withStanding(standing))
         context.app.session = session
         return listed
+    }
+
+    // Key packages made before members were bound to their identity keys were signed with
+    // random keys; no chat can join with them, so they are removed rather than migrated.
+    private suspend fun dropUnboundKeyPackages() {
+        for (keyPackage in context.store.ownKeyPackages()) {
+            if (!GroupEncryption.isSignedWithItsIdentity(keyPackage.publicBytes)) {
+                context.store.deleteOwnKeyPackage(keyPackage)
+            }
+        }
     }
 
     // The server refuses the list to someone who is not a member yet.
