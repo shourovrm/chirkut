@@ -2,6 +2,7 @@ package app.chirkut
 
 import android.app.Application
 import app.chirkut.call.CallCenter
+import app.chirkut.call.TestReportSender
 import app.chirkut.community.CommunityService
 import app.chirkut.community.Session
 import app.chirkut.community.fetchPushAddress
@@ -48,15 +49,20 @@ class ChirkutApplication : Application() {
     @Volatile
     var onScreen = false
 
-    // Test reports are sent from here once the relay that collects them is deployed.
     val callCenter: CallCenter by lazy {
-        CallCenter(this, AppCallServices(this), database.callHistory()) { }
+        val reports = TestReportSender({ AppCallServices(this).settings() }, appVersion())
+        CallCenter(this, AppCallServices(this), database.callHistory()) { report ->
+            background.launch { reports.send(report) }
+        }
     }
 
     // Runs at each session start; the server keeps the latest address.
     private fun publishOwnPushAddress(session: Session) = fetchPushAddress { address ->
         background.launch { publishPushAddress(session, address) }
     }
+
+    private fun appVersion(): String =
+        packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
 
     private suspend fun notifyMessages(chats: ChatService, items: List<ChatItem>) {
         val settings = SettingsRepository(database.settings()).settings.first()
