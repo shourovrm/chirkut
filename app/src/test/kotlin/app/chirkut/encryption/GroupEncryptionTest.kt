@@ -8,10 +8,13 @@ import org.junit.Test
 
 class GroupEncryptionTest {
     private val hello = "The lift is working".encodeToByteArray()
+    private val aliceIdentity = Identity.create()
+    private val bobIdentity = Identity.create()
+    private val carolIdentity = Identity.create()
 
     private fun aliceAndBob(): Pair<GroupEncryption, GroupEncryption> {
-        val alice = GroupEncryption.create("alice".encodeToByteArray())
-        val bobKeyPackage = GroupEncryption.newKeyPackage("bob".encodeToByteArray())
+        val alice = GroupEncryption.create(aliceIdentity)
+        val bobKeyPackage = GroupEncryption.newKeyPackage(bobIdentity)
         val added = alice.add(listOf(bobKeyPackage.publicBytes))
         val bob = GroupEncryption.join(added.welcome, bobKeyPackage)
         return alice to bob
@@ -24,7 +27,7 @@ class GroupEncryptionTest {
         val received = bob.receive(alice.encrypt(hello)) as Received.Message
 
         assertArrayEquals(hello, received.content)
-        assertArrayEquals("alice".encodeToByteArray(), received.sender)
+        assertArrayEquals(aliceIdentity.publicKey, received.sender)
         assertEquals(2, bob.members().size)
     }
 
@@ -59,7 +62,7 @@ class GroupEncryptionTest {
     @Test
     fun aThirdMemberJoinsAndTheOthersLearnOfTheChange() {
         val (alice, bob) = aliceAndBob()
-        val carolKeyPackage = GroupEncryption.newKeyPackage("carol".encodeToByteArray())
+        val carolKeyPackage = GroupEncryption.newKeyPackage(carolIdentity)
 
         val added = alice.add(listOf(carolKeyPackage.publicBytes))
         val change = bob.receive(added.commit)

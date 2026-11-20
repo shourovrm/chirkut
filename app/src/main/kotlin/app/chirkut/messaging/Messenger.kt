@@ -25,7 +25,7 @@ class Messenger(
 
     /** Publishes fresh one-use key packages, so others can start a chat with this phone. */
     suspend fun publishKeyPackages(count: Int) = oneAtATime.withLock {
-        val fresh = List(count) { GroupEncryption.newKeyPackage(self.publicKey) }
+        val fresh = List(count) { GroupEncryption.newKeyPackage(self) }
         for (keyPackage in fresh) store.saveOwnKeyPackage(keyPackage)
         server.uploadKeyPackages(fresh.map { it.publicBytes })
     }
@@ -35,7 +35,7 @@ class Messenger(
         val keyPackages = memberKeys.map { key ->
             checkNotNull(server.takeKeyPackage(key)) { "a member has no key package left" }
         }
-        val group = GroupEncryption.create(self.publicKey)
+        val group = GroupEncryption.create(self)
         val added = group.add(keyPackages)
         store.saveGroupState(chatId, group.save())
         store.saveChatMembers(chatId, group.members())

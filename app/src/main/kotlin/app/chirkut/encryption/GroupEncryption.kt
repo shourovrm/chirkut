@@ -1,5 +1,6 @@
 package app.chirkut.encryption
 
+import com.vitorpamplona.crypto.curve25519.Ed25519KeyPair
 import com.vitorpamplona.mls.group.MlsGroup
 import com.vitorpamplona.mls.group.MlsGroupState
 import com.vitorpamplona.mls.group.ProcessedMessage
@@ -50,15 +51,20 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
     fun save(): ByteArray = group.saveState().encodeTls()
 
     companion object {
-        fun newKeyPackage(identity: ByteArray): OwnKeyPackage {
-            val bundle = MlsGroup.createKeyPackage(identity = identity)
+        fun newKeyPackage(identity: Identity): OwnKeyPackage {
+            val bundle = MlsGroup.createKeyPackage(
+                identity = identity.publicKey,
+                leafSignatureKeyPair = Ed25519KeyPair(identity.privateKey, identity.publicKey)
+            )
             return OwnKeyPackage(
                 bundle.keyPackage.toTlsBytes(),
                 KeyPackageBundleCodec.encode(bundle)
             )
         }
 
-        fun create(identity: ByteArray) = GroupEncryption(MlsGroup.create(identity = identity))
+        fun create(identity: Identity) = GroupEncryption(
+            MlsGroup.create(identity = identity.publicKey, signingKey = identity.privateKey)
+        )
 
         fun join(welcome: ByteArray, own: OwnKeyPackage): GroupEncryption {
             val bundle = KeyPackageBundleCodec.decode(own.privateBytes)
