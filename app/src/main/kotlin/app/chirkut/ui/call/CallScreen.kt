@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.call.CallPhase
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
@@ -24,15 +25,23 @@ import app.chirkut.ui.theme.callColors
 /** A voice call in progress: the person on the watermark, the controls at the bottom. */
 @Composable
 fun CallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
-    val elapsed = if (status.lowData) {
+    CallGround {
+        CallIdentity(party, stateLine = callStateLine(status))
+        Spacer(Modifier.weight(1f))
+        CallControls(videoOn = false, status = status, actions = actions)
+    }
+}
+
+/** The line under the name: how the call stands, or the running time once it is connected. */
+@Composable
+fun callStateLine(status: CallStatus): String = when (status.phase) {
+    CallPhase.Ringing -> stringResource(R.string.call_state_calling)
+    CallPhase.Connecting -> stringResource(R.string.call_state_connecting)
+    CallPhase.Reconnecting -> stringResource(R.string.call_state_reconnecting)
+    CallPhase.Connected, CallPhase.Ended -> if (status.lowData) {
         stringResource(R.string.call_state_low_data, status.elapsed)
     } else {
         status.elapsed
-    }
-    CallGround {
-        CallIdentity(party, stateLine = elapsed)
-        Spacer(Modifier.weight(1f))
-        CallControls(videoOn = false, actions = actions)
     }
 }
 
