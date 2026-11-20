@@ -26,22 +26,42 @@ These points are settled.
   (a TURN server) when they do not.
 - A user is a key pair generated on the phone, with no phone number.
   Contacts verify each other by scanning a QR code.
+- The community server is a Cloudflare Worker written in TypeScript, and
+  Cloudflare's relay carries calls that cannot connect directly. A community
+  needs no machine of its own.
+- Chat encryption uses MLS, the IETF standard for group encryption. It is
+  an open standard, so the project does not depend on libsignal and its AGPL
+  licence, and one-to-one and group chat share the same code.
+- Google's push service wakes the phone with an empty signal. The phone then
+  fetches its messages itself, so Google sees the time of a message and
+  nothing else.
+- The app is published as an APK on GitHub Releases. The Play Store is not
+  the main channel.
+- The interface is in English by default, with Bangla as an option.
+
+## Features
+
+The build order is: identity and local storage, the community server,
+one-to-one chat, attachments, one-to-one calls, group chat, group calls,
+moving to a new phone.
+
+- Announcements: a channel where only admins post.
+- Admin roles: approve a member, remove a member, hand the role on.
+- Voice notes.
+- Low-data mode: audio-only calls and compressed photos.
+- Disappearing messages, with a timer per chat.
+- Several communities in one app.
+- Polls and event notices.
+- Sharing a message or attachment to another app through the Android share
+  sheet.
 
 ## Open decisions
 
-- Server platform. The leading candidate is a Cloudflare Worker in
-  TypeScript, with Cloudflare's relay for calls. The alternative is a
-  self-hosted server.
-- Encryption library. The candidates are libsignal and MLS, the IETF
-  standard for group encryption. This repository stays MIT-licensed, and
-  libsignal is licensed AGPL-3.0, so choosing libsignal reopens the
-  licence decision.
+- MLS implementation. No library has been chosen. The choice depends on its
+  licence and on how it is called from Kotlin.
 - Group calls. Direct connections work for about four to six people. Larger
   calls need a media server, and the media must then be encrypted per frame
   on the phone so the server cannot decode it.
-- Push notifications. Google's push service rings reliably. A connection
-  the app keeps open itself avoids Google and is often stopped by battery
-  savers.
 - Name. No messenger named Chirkut was found on the Play Store in November
   2026. The trademark register has not been searched.
 

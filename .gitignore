@@ -18,6 +18,9 @@ captures/
 *.apk
 *.aab
 
+# Design mockups, kept out of the repository
+.design-mockups/
+
 # IDEs and OS files
 .idea/
 *.iml
