@@ -1,0 +1,84 @@
+package app.chirkut.ui.chats
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import app.chirkut.R
+import app.chirkut.sample.Member
+import app.chirkut.sample.SampleData
+import app.chirkut.ui.components.IconBlock
+import app.chirkut.ui.conversation.InputField
+import app.chirkut.ui.theme.Spacing
+
+/** Lists the community's members to start a chat with. New group comes first. */
+@Composable
+fun NewChatScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewGroup: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    Scaffold(topBar = { ChatsTopBar(R.string.action_new_chat, onBack) }) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            Column(modifier = Modifier.padding(Spacing.dp16)) {
+                InputField(query, onChange = { query = it }, label = R.string.action_search)
+            }
+            LazyColumn {
+                if (query.isBlank()) item { NewGroupRow(onNewGroup) }
+                items(membersMatching(query)) { member ->
+                    MemberRow(member, onClick = { onOpenChat(member.name) })
+                }
+            }
+        }
+    }
+}
+
+private fun membersMatching(query: String): List<Member> =
+    SampleData.members.filter { it.name.contains(query.trim(), ignoreCase = true) }
+
+@Composable
+private fun NewGroupRow(onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.chats_new_group)) },
+        modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = { IconBlock(R.drawable.ic_group) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ChatsTopBar(@StringRes title: Int, onBack: () -> Unit) {
+    TopAppBar(
+        title = { Text(stringResource(title)) },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.action_back)
+                )
+            }
+        }
+    )
+}

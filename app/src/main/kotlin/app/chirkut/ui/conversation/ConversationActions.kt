@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import app.chirkut.media.startIfPossible
 
 private const val CLIP_LABEL = "message"
 
@@ -20,6 +21,6 @@ fun shareText(context: Context, text: String) {
     context.startActivity(Intent.createChooser(send, null))
 }
 
-fun openLink(context: Context, address: String) {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address)))
-}
+/** False when the phone has no app that opens web addresses. */
+fun openLink(context: Context, address: String): Boolean =
+    startIfPossible(context, Intent(Intent.ACTION_VIEW, Uri.parse(address)))

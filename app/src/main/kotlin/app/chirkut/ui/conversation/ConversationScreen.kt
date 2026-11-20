@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,15 +30,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.sample.ChatSummary
+import app.chirkut.ui.chats.ChatList
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
 /** One chat: the messages of the chat, a composer, and the actions on selected messages. */
 @Composable
 fun ConversationScreen(chat: ChatSummary, disappearAfter: DisappearAfter, actions: ChatBarActions) {
-    val state = remember { ConversationState(sampleMessages) }
+    val state = remember { ConversationState(sampleMessagesFor(chat.name)) }
+    val snackbar = remember { SnackbarHostState() }
+    MediaEffects(state, snackbar)
     BackHandler(enabled = state.selecting, onBack = state::clearSelection)
-    Scaffold(topBar = { ConversationTopBar(chat, state, actions) }) { padding ->
+    Scaffold(
+        topBar = { ConversationTopBar(chat, state, actions) },
+        snackbarHost = { SnackbarHost(snackbar) }
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -45,7 +53,7 @@ fun ConversationScreen(chat: ChatSummary, disappearAfter: DisappearAfter, action
         ) {
             DisappearNotice(disappearAfter)
             MessageList(state, Modifier.weight(1f))
-            Composer(onSend = state::send)
+            Composer(state)
         }
     }
     ConversationDialogs(state)
@@ -58,7 +66,7 @@ private fun ConversationTopBar(
     actions: ChatBarActions
 ) {
     if (!state.selecting) {
-        ChatTopBar(chat, actions)
+        ChatTopBar(chat, ChatList.memberCount(chat.name), actions)
         return
     }
     val context = LocalContext.current
@@ -67,7 +75,7 @@ private fun ConversationTopBar(
 
 private fun selectionActions(state: ConversationState, context: Context) = SelectionActions(
     onClose = state::clearSelection,
-    onReply = {},
+    onReply = state::replyToSelected,
     onCopy = {
         copyToClipboard(context, state.selectedText())
         state.clearSelection()

@@ -9,7 +9,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import app.chirkut.sample.SampleData
+import app.chirkut.ui.chats.ChatList
 
 private const val CHAT_ID = "chatId"
 private const val DISAPPEAR_AFTER = "disappearAfter"
@@ -29,7 +29,7 @@ fun NavGraphBuilder.conversationScreens(navController: NavHostController) {
 @Composable
 private fun ConversationDestination(entry: NavBackStackEntry, navController: NavHostController) {
     val chatId = requireNotNull(entry.arguments?.getString(CHAT_ID)) { "route has no chat id" }
-    val chat = SampleData.chats.first { it.name == chatId }
+    val chat = ChatList.named(chatId)
     val saved by entry.savedStateHandle
         .getStateFlow(DISAPPEAR_AFTER, DisappearAfter.Week.name)
         .collectAsState()
