@@ -21,8 +21,6 @@ import androidx.navigation.compose.rememberNavController
 import app.chirkut.ChirkutApplication
 import app.chirkut.R
 import app.chirkut.community.Standing
-import app.chirkut.sample.CallRecord
-import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.NavigateOnCall
@@ -45,9 +43,7 @@ import app.chirkut.ui.start.HOW_IT_WORKS
 import app.chirkut.ui.start.JOIN_GUIDE
 import app.chirkut.ui.start.START_GUIDE
 import app.chirkut.ui.start.WaitingHome
-import app.chirkut.ui.start.callRoute
 import app.chirkut.ui.start.rememberCommunity
-import app.chirkut.ui.start.videoCallRoute
 import kotlinx.coroutines.launch
 
 // Material 3's "short 2" duration. The library's default fade is seven times longer.
@@ -153,13 +149,6 @@ private fun NavHostController.switchTo(tab: Tab) {
     }
 }
 
-private fun NavHostController.call(record: CallRecord) {
-    val memberId = SampleData.members.indexOfFirst { it.name == record.name }
-    // A group in the sample history has no single member to ring.
-    if (memberId < 0) return
-    navigate(if (record.video) videoCallRoute(memberId) else callRoute(memberId))
-}
-
 /** What a person sees after Skip: the home screen with the two ways to get a community. */
 @Composable
 private fun NoCommunityScreen(navController: NavHostController) {
@@ -202,7 +191,7 @@ private fun TabScreen(tab: Tab, navController: NavHostController) {
         val modifier = Modifier.padding(padding)
         when (tab) {
             Tab.Chats -> ChatsScreen(chatsActions(navController), modifier)
-            Tab.Calls -> CallsScreen(onCall = { navController.call(it) }, modifier = modifier)
+            Tab.Calls -> CallsScreen(modifier)
             Tab.People -> PeopleScreen(modifier, peopleActions(navController))
         }
     }

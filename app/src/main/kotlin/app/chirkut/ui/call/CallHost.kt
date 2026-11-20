@@ -2,29 +2,43 @@ package app.chirkut.ui.call
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.navigation.NavHostController
 import app.chirkut.call.CallCenter
 import app.chirkut.call.CurrentCall
 
-/**
- * The call center of the running app, provided by the main session. It is null when there
- * is no community session, and then the screens show their sample content.
- */
+/** The call center of the running app, provided by the main session. */
 val LocalCallCenter = staticCompositionLocalOf<CallCenter?> { null }
 
-/** The screen of the call the center holds: Incoming call while it rings, then the call. */
+/** A call that was made or answered and has ended: who it was with and how long it ran. */
+class FinishedCall(val partyName: String, val seconds: Long)
+
+/**
+ * The screen of the call the center holds: Incoming call while it rings, then the call. When
+ * the call is over, [onFinished] gets it, or null when it only rang and was never answered.
+ */
 @Composable
-fun CallHost(center: CallCenter, onFinished: () -> Unit) {
+fun CallHost(center: CallCenter, onFinished: (FinishedCall?) -> Unit) {
     val call by center.current.collectAsState()
+    var lastInCall by remember { mutableStateOf<CurrentCall.InCall?>(null) }
     when (val shown = call) {
-        null -> LaunchedEffect(Unit) { onFinished() }
+        null -> LaunchedEffect(Unit) { onFinished(lastInCall?.finished()) }
         is CurrentCall.Ringing -> RingingScreen(center, shown)
-        is CurrentCall.InCall -> LiveCallScreen(shown.party.toParty(), shown.engine) {}
+        is CurrentCall.InCall -> {
+            SideEffect { lastInCall = shown }
+            LiveCallScreen(shown.party.toParty(), shown.engine) {}
+        }
     }
 }
+
+private fun CurrentCall.InCall.finished() =
+    FinishedCall(party.name, engine.state.value.elapsedSeconds)
 
 /** Opens [LIVE_CALL_ROUTE] whenever a call starts ringing or being made. */
 @Composable

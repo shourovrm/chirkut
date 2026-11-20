@@ -40,11 +40,12 @@ fun NavGraphBuilder.peopleScreens(navController: NavHostController, links: Membe
     composable(ROUTE_MEMBER, memberArguments) { entry ->
         val memberId = entry.memberId()
         val roster = rememberRoster()
+        val call = rememberMemberCall()
         val actions = MemberActions(
             onBack = back,
             onMessage = { links.onMessage(memberId) },
-            onCall = { links.onCall(memberId) },
-            onVideo = { links.onVideo(memberId) },
+            onCall = { call(memberId, false) },
+            onVideo = { call(memberId, true) },
             onSecurityCode = { navController.navigate(securityCodeRoute(memberId)) }
         )
         MemberProfileScreen(memberId, actions, onChange = { change ->

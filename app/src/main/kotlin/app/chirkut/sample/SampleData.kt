@@ -97,52 +97,6 @@ object SampleData {
         )
     )
 
-    val calls = listOf(
-        CallRecord(
-            name = "Tareq Hasan",
-            initials = "T",
-            colorIndex = 2,
-            direction = CallDirection.Outgoing,
-            time = "Today, 9:20"
-        ),
-        CallRecord(
-            name = "Dr. Farhana Karim",
-            initials = "F",
-            colorIndex = 0,
-            direction = CallDirection.Missed,
-            time = "Mon, 6:05 pm"
-        ),
-        CallRecord(
-            name = "Building 14",
-            initials = "B",
-            colorIndex = 3,
-            direction = CallDirection.Incoming,
-            time = "Sun, 8:30 pm",
-            video = true
-        ),
-        CallRecord(
-            name = "নাসরিন আপা",
-            initials = "না",
-            colorIndex = 4,
-            direction = CallDirection.Incoming,
-            time = "Sat, 11:12 am"
-        ),
-        CallRecord(
-            name = "Jubayer",
-            initials = "J",
-            colorIndex = 1,
-            direction = CallDirection.Outgoing,
-            time = "12 Nov"
-        ),
-        CallRecord(
-            name = "Shahida Begum",
-            initials = "S",
-            colorIndex = 4,
-            direction = CallDirection.Missed,
-            time = "10 Nov"
-        )
-    )
-
     val members = listOf(
         Member(
             name = "Shahida Begum",

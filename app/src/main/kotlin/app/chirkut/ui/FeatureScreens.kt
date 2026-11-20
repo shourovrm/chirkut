@@ -29,9 +29,7 @@ import app.chirkut.ui.settings.SettingsActions
 import app.chirkut.ui.settings.settingsScreens
 import app.chirkut.ui.start.JOIN_GUIDE
 import app.chirkut.ui.start.START_GUIDE
-import app.chirkut.ui.start.callRoute
 import app.chirkut.ui.start.startAndCallScreens
-import app.chirkut.ui.start.videoCallRoute
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
@@ -64,11 +62,8 @@ internal fun NavGraphBuilder.featureScreens(navController: NavHostController, ce
     )
 }
 
-private fun memberLinks(navController: NavHostController) = MemberLinks(
-    onMessage = { memberId -> navController.message(memberId) },
-    onCall = { memberId -> navController.navigate(callRoute(memberId)) },
-    onVideo = { memberId -> navController.navigate(videoCallRoute(memberId)) }
-)
+private fun memberLinks(navController: NavHostController) =
+    MemberLinks(onMessage = { memberId -> navController.message(memberId) })
 
 private fun NavHostController.message(memberId: Int) {
     val chats = ChatServices.current

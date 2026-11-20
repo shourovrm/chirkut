@@ -22,10 +22,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
-import app.chirkut.call.CallCenter
 import app.chirkut.sample.CallDirection
 import app.chirkut.sample.CallRecord
-import app.chirkut.sample.SampleData
 import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.rememberCallPermissions
@@ -34,24 +32,10 @@ import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 import java.time.LocalDateTime
 
-/**
- * The Calls tab. With a call center it lists the real history and calls back from it;
- * without one the sample calls stand in and [onCall] gets the one that was tapped.
- */
+/** The Calls tab: the history of calls, from which a tap calls the person back. */
 @Composable
-fun CallsScreen(onCall: (CallRecord) -> Unit, modifier: Modifier = Modifier) {
-    val center = LocalCallCenter.current
-    if (center == null) {
-        LazyColumn(modifier) {
-            items(SampleData.calls) { call -> CallRow(call, onCall = { onCall(call) }) }
-        }
-    } else {
-        RealCalls(center, modifier)
-    }
-}
-
-@Composable
-private fun RealCalls(center: CallCenter, modifier: Modifier) {
+fun CallsScreen(modifier: Modifier = Modifier) {
+    val center = LocalCallCenter.current ?: return
     val entries by center.history.collectAsState(initial = emptyList())
     val now = LocalDateTime.now()
     val yesterday = stringResource(R.string.calls_yesterday)

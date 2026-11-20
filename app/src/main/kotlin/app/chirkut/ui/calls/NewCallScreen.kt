@@ -32,34 +32,14 @@ import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.call.toParty
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.people.BackTopBar
-import app.chirkut.ui.people.SampleRoster
 import app.chirkut.ui.theme.Spacing
 
-/**
- * The members of the community, each with a call and a video button. With a call center the
- * members are the real ones and a button starts the call; without one the sample members
- * stand in and the buttons give the member's id.
- */
+/** The members of the community, each with a call and a video button that starts the call. */
 @Composable
-fun NewCallScreen(onBack: () -> Unit, onCall: (Int) -> Unit, onVideo: (Int) -> Unit) {
-    val center = LocalCallCenter.current
+fun NewCallScreen(onBack: () -> Unit) {
+    val center = LocalCallCenter.current ?: return
     Scaffold(topBar = { BackTopBar(onBack, stringResource(R.string.action_new_call)) }) { padding ->
-        if (center == null) {
-            SampleMembers(padding, onCall, onVideo)
-        } else {
-            RealMembers(center, padding)
-        }
-    }
-}
-
-@Composable
-private fun SampleMembers(padding: PaddingValues, onCall: (Int) -> Unit, onVideo: (Int) -> Unit) {
-    LazyColumn(Modifier.padding(padding)) {
-        items(SampleRoster.members) { id ->
-            val member = SampleRoster.member(id)
-            val party = CallParty(member.name, member.initials, member.colorIndex)
-            MemberCallRow(party, onCall = { onCall(id) }, onVideo = { onVideo(id) })
-        }
+        RealMembers(center, padding)
     }
 }
 

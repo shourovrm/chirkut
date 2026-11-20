@@ -42,7 +42,7 @@ data class CallFeedback(val good: Boolean?, val problems: Set<CallProblem>)
 
 /** For test builds: asks how the call was, and which problems it had when it was bad. */
 @Composable
-fun CallRatingScreen(party: CallParty, elapsed: String, onDone: (CallFeedback) -> Unit) {
+fun CallRatingScreen(partyName: String, elapsed: String, onDone: (CallFeedback) -> Unit) {
     var good by remember { mutableStateOf<Boolean?>(null) }
     var problems by remember { mutableStateOf(emptySet<CallProblem>()) }
     Column(
@@ -54,7 +54,7 @@ fun CallRatingScreen(party: CallParty, elapsed: String, onDone: (CallFeedback) -
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.weight(1f))
-        RatingHeader(party, elapsed)
+        RatingHeader(partyName, elapsed)
         GoodOrBad(good) { choice ->
             good = choice
             problems = emptySet()
@@ -76,8 +76,8 @@ fun CallRatingScreen(party: CallParty, elapsed: String, onDone: (CallFeedback) -
 }
 
 @Composable
-private fun RatingHeader(party: CallParty, elapsed: String) {
-    Text(text = party.name, style = MaterialTheme.typography.headlineMedium)
+private fun RatingHeader(partyName: String, elapsed: String) {
+    Text(text = partyName, style = MaterialTheme.typography.headlineMedium)
     Text(
         text = stringResource(R.string.rating_ended, elapsed),
         style = MaterialTheme.typography.bodyLarge,
