@@ -1,0 +1,79 @@
+# Community server
+
+The community server is one Cloudflare Worker with one Durable Object per
+community. A Durable Object is a small stateful unit with its own SQLite
+database; all requests for one community reach the same object, so its data
+needs no locks. One deployed Worker can hold many communities.
+
+The server stores and forwards bytes it cannot read. It never receives a
+private key, a message in plain form or the name of a sender.
+
+## Addresses
+
+Every path starts with `/c/{community}`, where `{community}` is a random
+id made when the community is created. Bodies are JSON unless noted; byte
+values inside JSON are base64url without padding.
+
+## Who is asking
+
+A member is an Ed25519 public key. A request that must come from a member
+carries the header
+
+    Authorization: Chirkut {memberKey}.{unixSeconds}.{signature}
+
+The signature covers `{method}\n{path}\n{unixSeconds}\n{sha256 of the body}`.
+The server rejects a time more than 60 seconds from its own clock.
+
+A request that leaves something for a member carries no Authorization. It
+carries `Delivery-Token: {token}`. The token is 32 random bytes that the
+member chose and gave to their contacts. The server stores only its SHA-256.
+This is sealed sending: the server learns who a message is for, not who
+sent it.
+
+## Requests
+
+| Request | Who | Does |
+|---|---|---|
+| `POST /setup` | holder of the one-time setup code | creates a community and its first admin; returns the community id |
+| `GET /` | anyone | the setup page, shown until the setup code is used |
+| `GET /c/{c}` | anyone | name of the community and whether an invite is needed |
+| `POST /c/{c}/invites` | admin | makes an invite code; the old one stops working |
+| `POST /c/{c}/join` | anyone with the invite code | asks to join with a member key and an encrypted profile |
+| `GET /c/{c}/members` | member | members with role and encrypted profile; admins also see people waiting |
+| `POST /c/{c}/members/{key}/approve` | admin | lets a waiting person in |
+| `POST /c/{c}/members/{key}/remove` | admin, or the member themselves | removes a member |
+| `POST /c/{c}/members/{key}/role` | admin | makes a member an admin or an ordinary member |
+| `PUT /c/{c}/me` | member | sets the member's encrypted profile, delivery token hash and push address |
+| `POST /c/{c}/key-packages` | member | uploads one-use MLS key packages |
+| `POST /c/{c}/members/{key}/key-package` | member, or holder of that member's delivery token | takes one key package; it is deleted |
+| `POST /c/{c}/mailboxes/{key}` | holder of the delivery token | leaves one sealed message, at most 256 KB |
+| `GET /c/{c}/mailbox` | member | the messages waiting, oldest first |
+| `POST /c/{c}/mailbox/ack` | member | deletes the messages named |
+| `GET /c/{c}/live` | member | a WebSocket on which new messages arrive at once |
+| `POST /c/{c}/files` | member | stores one encrypted file, at most 16 MB; returns its id |
+| `GET /c/{c}/files/{id}` | anyone who knows the id | returns the encrypted file |
+| `GET /c/{c}/turn` | member | short-lived addresses and passwords for the call relay |
+
+## Rules
+
+- A message for a group is left in each member's mailbox by the sender's
+  phone. The server holds no list of groups.
+- Call setup travels as ordinary sealed messages. The server has no call
+  request of its own.
+- A message that is not collected is deleted after 30 days, a file after 30
+  days, a used invite or key package at once.
+- When a message arrives for a member who has no open WebSocket, the server
+  asks the push relay to wake that member's push address. The request holds
+  the push address and nothing else.
+- Each mailbox accepts at most 120 messages a minute.
+- A person in another community reaches a member the same way: with that
+  member's key, the server's address and the delivery token, all three of
+  which are in a contact code.
+
+## Push relay
+
+The relay is a second, separate Worker run by the project. It holds the
+app's Google push key. `POST /wake` with a push address makes it send one
+empty, high-priority signal through Google's push service. It limits how
+often one address can be woken. In test builds it also accepts the temporary
+quality reports on `POST /reports`.

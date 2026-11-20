@@ -21,6 +21,11 @@ captures/
 # Design mockups, kept out of the repository
 .design-mockups/
 
+# Server tools and build output
+node_modules/
+.wrangler/
+dist/
+
 # IDEs and OS files
 .idea/
 *.iml
