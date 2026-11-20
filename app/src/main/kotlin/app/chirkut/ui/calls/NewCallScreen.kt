@@ -15,26 +15,26 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
+import app.chirkut.sample.Member
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.people.BackTopBar
-import app.chirkut.ui.people.CommunityRoster
-import app.chirkut.ui.people.PeopleSample
+import app.chirkut.ui.people.rememberRoster
 
 /** The members of the community, each with a call and a video button. Both get the member's id. */
 @Composable
 fun NewCallScreen(onBack: () -> Unit, onCall: (Int) -> Unit, onVideo: (Int) -> Unit) {
+    val roster = rememberRoster()
     Scaffold(topBar = { BackTopBar(onBack, stringResource(R.string.action_new_call)) }) { padding ->
         LazyColumn(Modifier.padding(padding)) {
-            items(CommunityRoster.members) { id ->
-                MemberCallRow(id, onCall = { onCall(id) }, onVideo = { onVideo(id) })
+            items(roster.members) { id ->
+                MemberCallRow(roster.member(id), onCall = { onCall(id) }, onVideo = { onVideo(id) })
             }
         }
     }
 }
 
 @Composable
-private fun MemberCallRow(id: Int, onCall: () -> Unit, onVideo: () -> Unit) {
-    val member = PeopleSample.everyone[id]
+private fun MemberCallRow(member: Member, onCall: () -> Unit, onVideo: () -> Unit) {
     ListItem(
         headlineContent = { Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingContent = { Avatar(member.initials, member.colorIndex) },

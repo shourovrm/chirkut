@@ -1,0 +1,52 @@
+package app.chirkut.storage
+
+
+import androidx.room.Dao
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Upsert
+import app.chirkut.community.Standing
+
+/**
+ * The secrets this phone holds for one community. They stay in the encrypted database:
+ * [secret] opens every member's profile, [privateKey] signs requests, and [deliveryToken]
+ * is what this member gave to contacts.
+ */
+class CommunityKeys(
+    val secret: ByteArray,
+    val publicKey: ByteArray,
+    val privateKey: ByteArray,
+    val deliveryToken: ByteArray
+)
+
+/**
+ * The community this phone belongs to. [standing] is a Standing name: Waiting until an
+ * admin has let this member in and the phone has published its token and key packages.
+ */
+@Entity(tableName = "community")
+class CommunityRecord(
+    @PrimaryKey val id: String,
+    val serverAddress: String,
+    val name: String,
+    @Embedded val keys: CommunityKeys,
+    val standing: String
+) {
+    fun standingOf(): Standing = Standing.valueOf(standing)
+
+    fun withStanding(changed: Standing) =
+        CommunityRecord(id, serverAddress, name, keys, changed.name)
+}
+
+@Dao
+interface CommunityDao {
+    @Query("SELECT * FROM community LIMIT 1")
+    suspend fun get(): CommunityRecord?
+
+    @Upsert
+    suspend fun save(record: CommunityRecord)
+
+    @Query("DELETE FROM community")
+    suspend fun delete()
+}

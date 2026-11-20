@@ -27,22 +27,24 @@ import app.chirkut.ui.components.Avatar
 /** The admins, as member ids, and a picker that adds one more. */
 @Composable
 fun AdminsScreen(onBack: () -> Unit) {
+    val roster = rememberRoster()
     var picking by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.section_admins)) },
         floatingActionButton = { AddAdminButton(onClick = { picking = true }) }
     ) { padding ->
         LazyColumn(Modifier.padding(padding)) {
-            items(CommunityRoster.admins) { id ->
-                AdminRow(PeopleSample.everyone[id], isFounder = id == PeopleSample.FOUNDER_ID)
+            items(roster.admins) { id ->
+                AdminRow(roster.member(id), isFounder = id == roster.founder)
             }
         }
     }
     if (picking) {
         AdminPicker(
-            candidates = CommunityRoster.members.filterNot { CommunityRoster.isAdmin(it) },
+            candidates = roster.members.filterNot { roster.isAdmin(it) }
+                .map { it to roster.member(it) },
             onPick = { id ->
-                CommunityRoster.makeAdmin(id)
+                roster.makeAdmin(id)
                 picking = false
             },
             onDismiss = { picking = false }
@@ -77,11 +79,14 @@ private fun AdminRow(member: Member, isFounder: Boolean) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AdminPicker(candidates: List<Int>, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
+private fun AdminPicker(
+    candidates: List<Pair<Int, Member>>,
+    onPick: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn {
-            items(candidates) { id ->
-                val member = PeopleSample.everyone[id]
+            items(candidates) { (id, member) ->
                 ListItem(
                     headlineContent = { Text(member.name) },
                     modifier = Modifier.clickable { onPick(id) },

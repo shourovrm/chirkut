@@ -39,6 +39,7 @@ fun NavGraphBuilder.peopleScreens(navController: NavHostController, links: Membe
     val back: () -> Unit = { navController.popBackStack() }
     composable(ROUTE_MEMBER, memberArguments) { entry ->
         val memberId = entry.memberId()
+        val roster = rememberRoster()
         val actions = MemberActions(
             onBack = back,
             onMessage = { links.onMessage(memberId) },
@@ -47,7 +48,7 @@ fun NavGraphBuilder.peopleScreens(navController: NavHostController, links: Membe
             onSecurityCode = { navController.navigate(securityCodeRoute(memberId)) }
         )
         MemberProfileScreen(memberId, actions, onChange = { change ->
-            CommunityRoster.apply(change, memberId)
+            roster.apply(change, memberId)
             // A blocked or removed person is no longer in the community, so the profile closes.
             if (change.destructive) back()
         })

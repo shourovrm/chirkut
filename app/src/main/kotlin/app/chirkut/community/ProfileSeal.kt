@@ -1,0 +1,62 @@
+package app.chirkut.community
+
+
+import java.security.GeneralSecurityException
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+import org.json.JSONException
+import org.json.JSONObject
+
+private const val NONCE_BYTES = 12
+private const val TAG_BITS = 128
+
+/** What a member tells the community about themselves, with their delivery token. */
+class Profile(val name: String, val about: String, val deliveryToken: ByteArray)
+
+/** Seals a profile under the community secret, as docs/messaging.md describes. */
+fun sealProfile(profile: Profile, secret: ByteArray): ByteArray {
+    val json = JSONObject()
+        .put("name", profile.name)
+        .put("about", profile.about)
+        .put("deliveryToken", profile.deliveryToken.toBase64Url())
+    return sealBytes(json.toString().encodeToByteArray(), secret)
+}
+
+/** Opens a sealed profile. Throws IllegalArgumentException when it is not one under [secret]. */
+fun openProfile(sealed: ByteArray, secret: ByteArray): Profile {
+    try {
+        val json = JSONObject(openBytes(sealed, secret).decodeToString())
+        return Profile(
+            json.getString("name"),
+            json.optString("about"),
+            json.getString("deliveryToken").fromBase64Url()
+        )
+    } catch (failure: JSONException) {
+        throw IllegalArgumentException("The profile is not valid JSON", failure)
+    }
+}
+
+/** AES-256-GCM with 12 random bytes of nonce in front of the ciphertext. */
+internal fun sealBytes(plain: ByteArray, secret: ByteArray): ByteArray {
+    val nonce = ByteArray(NONCE_BYTES).also { SecureRandom().nextBytes(it) }
+    val cipher = cipher(Cipher.ENCRYPT_MODE, secret, nonce)
+    return nonce + cipher.doFinal(plain)
+}
+
+internal fun openBytes(sealed: ByteArray, secret: ByteArray): ByteArray {
+    require(sealed.size > NONCE_BYTES) { "The sealed profile is too short" }
+    val nonce = sealed.copyOfRange(0, NONCE_BYTES)
+    try {
+        val cipher = cipher(Cipher.DECRYPT_MODE, secret, nonce)
+        return cipher.doFinal(sealed, NONCE_BYTES, sealed.size - NONCE_BYTES)
+    } catch (failure: GeneralSecurityException) {
+        throw IllegalArgumentException("The profile does not open under this secret", failure)
+    }
+}
+
+private fun cipher(mode: Int, secret: ByteArray, nonce: ByteArray): Cipher =
+    Cipher.getInstance("AES/GCM/NoPadding").apply {
+        init(mode, SecretKeySpec(secret, "AES"), GCMParameterSpec(TAG_BITS, nonce))
+    }

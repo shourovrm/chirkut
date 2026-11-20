@@ -22,14 +22,15 @@ import app.chirkut.ui.theme.Spacing
 
 @Composable
 fun PeopleScreen(modifier: Modifier = Modifier, actions: PeopleActions = PeopleActions()) {
-    val waiting = CommunityRoster.waiting.size
-    val (admins, others) = CommunityRoster.members.partition { CommunityRoster.isAdmin(it) }
+    val roster = rememberRoster()
+    val waiting = roster.waiting.size
+    val (admins, others) = roster.members.partition { roster.isAdmin(it) }
     LazyColumn(modifier) {
         if (waiting > 0) item { WaitingRow(waiting, actions.onOpenApprovals) }
         item { SectionHeader(stringResource(R.string.section_admins)) }
-        items(admins) { id -> MemberRow(id, actions.onOpenMember) }
+        items(admins) { id -> MemberRow(id, roster.member(id), actions.onOpenMember) }
         item { SectionHeader(stringResource(R.string.section_members, others.size)) }
-        items(others) { id -> MemberRow(id, actions.onOpenMember) }
+        items(others) { id -> MemberRow(id, roster.member(id), actions.onOpenMember) }
     }
 }
 
@@ -61,8 +62,7 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun MemberRow(id: Int, onOpenMember: (Int) -> Unit) {
-    val member: Member = PeopleSample.everyone[id]
+private fun MemberRow(id: Int, member: Member, onOpenMember: (Int) -> Unit) {
     ListItem(
         headlineContent = { Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = Modifier.clickable { onOpenMember(id) },
