@@ -28,7 +28,7 @@ fun copyIntoApp(context: Context, source: Uri): StoredAttachment {
     return StoredAttachment(file, file.length())
 }
 
-private fun displayName(context: Context, uri: Uri): String {
+internal fun displayName(context: Context, uri: Uri): String {
     val columns = arrayOf(OpenableColumns.DISPLAY_NAME)
     val name = context.contentResolver.query(uri, columns, null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null

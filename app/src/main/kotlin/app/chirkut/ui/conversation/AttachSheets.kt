@@ -3,6 +3,7 @@ package app.chirkut.ui.conversation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -24,28 +25,10 @@ import kotlinx.coroutines.launch
 
 private const val ANY_FILE = "*/*"
 
-/** The attach sheet (Photo, File, Poll) and the poll editor, when one is showing. */
+/** The attach sheet (Photo, Video, File, Poll) and the poll editor, when one is showing. */
 @Composable
 fun AttachSheets(state: ConversationState) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val pickPhoto = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri -> uri?.let { scope.launch { state.addPhoto(context, it) } } }
-    val pickFile = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> uri?.let { scope.launch { state.addFile(context, it) } } }
-    if (state.attaching) {
-        AttachSheet(
-            state,
-            onPhoto = {
-                pickPhoto.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
-            },
-            onFile = { pickFile.launch(arrayOf(ANY_FILE)) }
-        )
-    }
+    if (state.attaching) AttachSheet(state, rememberPickers(state))
     if (state.writingPoll) {
         PollEditor(
             onSend = {
@@ -57,17 +40,52 @@ fun AttachSheets(state: ConversationState) {
     }
 }
 
+@Composable
+private fun rememberPickers(state: ConversationState): AttachPickers {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pickPhoto = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri -> uri?.let { scope.launch { state.addPhoto(context, it) } } }
+    val pickVideo = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri -> uri?.let { scope.launch { state.addVideo(context, it) } } }
+    val pickFile = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { scope.launch { state.addFile(context, it) } } }
+    return AttachPickers(
+        onPhoto = {
+            pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+        },
+        onVideo = {
+            pickVideo.launch(PickVisualMediaRequest(PickVisualMedia.VideoOnly))
+        },
+        onFile = { pickFile.launch(arrayOf(ANY_FILE)) }
+    )
+}
+
+/** What each option of the attach sheet opens. */
+private class AttachPickers(
+    val onPhoto: () -> Unit,
+    val onVideo: () -> Unit,
+    val onFile: () -> Unit
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AttachSheet(state: ConversationState, onPhoto: () -> Unit, onFile: () -> Unit) {
+private fun AttachSheet(state: ConversationState, pickers: AttachPickers) {
     ModalBottomSheet(onDismissRequest = { state.attaching = false }) {
         AttachOption(R.drawable.ic_image, R.string.media_photo) {
             state.attaching = false
-            onPhoto()
+            pickers.onPhoto()
+        }
+        AttachOption(R.drawable.ic_videocam, R.string.media_video) {
+            state.attaching = false
+            pickers.onVideo()
         }
         AttachOption(R.drawable.ic_description, R.string.media_file) {
             state.attaching = false
-            onFile()
+            pickers.onFile()
         }
         AttachOption(R.drawable.ic_ballot, R.string.media_poll) {
             state.attaching = false

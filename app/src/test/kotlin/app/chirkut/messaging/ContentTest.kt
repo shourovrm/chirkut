@@ -21,6 +21,7 @@ class ContentTest {
             PhotoBody("3", 12, file, caption = "tank"),
             FileBody("4", 13, file),
             VoiceBody("5", 14, file, seconds = 42, bars = listOf(0.5f, 1f)),
+            VideoBody("5v", 14, file, seconds = 90),
             PollBody("6", 15, "Friday?", listOf("Yes", "No")),
             VoteBody("7", 16, poll = "6", option = 1),
             ReadBody("8", 17, upTo = "7"),

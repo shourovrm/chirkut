@@ -151,7 +151,7 @@ fun LinkMessage(content: LinkContent) {
 
 // Sample photos, files and link thumbnails have no picture: a block with an icon.
 @Composable
-private fun ImageBlock(@DrawableRes icon: Int, height: Dp) {
+internal fun ImageBlock(@DrawableRes icon: Int, height: Dp) {
     Box(
         modifier = Modifier
             .fillMaxWidth()

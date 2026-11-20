@@ -8,6 +8,7 @@ import app.chirkut.R
 import app.chirkut.media.RecordedVoice
 import app.chirkut.media.StoredAttachment
 import app.chirkut.media.copyIntoApp
+import app.chirkut.media.prepareVideo
 import app.chirkut.media.saveCopy
 import java.io.File
 import java.io.IOException
@@ -27,6 +28,21 @@ suspend fun ConversationState.addPhoto(context: Context, uri: Uri) {
 suspend fun ConversationState.addFile(context: Context, uri: Uri) {
     val stored = copyOrNotify(context, uri) ?: return
     deliver(OutFile(stored.file, fileDetails(context, stored.file.name, stored.bytes)))
+}
+
+/** Makes a picked video ready, then sends it. A long video is cut, and the sender is told. */
+suspend fun ConversationState.addVideo(context: Context, uri: Uri) {
+    preparingVideo = true
+    try {
+        val video = withContext(Dispatchers.IO) { prepareVideo(context, uri) }
+        keptMinutes = video.keptMinutes
+        deliver(OutVideo(video.file, video.seconds))
+    } catch (e: IOException) {
+        Log.w(TAG, "cannot prepare $uri", e)
+        notice = R.string.media_add_failed
+    } finally {
+        preparingVideo = false
+    }
 }
 
 fun ConversationState.sendPhoto(caption: String) {

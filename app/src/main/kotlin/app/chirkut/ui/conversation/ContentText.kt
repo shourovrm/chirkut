@@ -10,11 +10,13 @@ import app.chirkut.messaging.PhotoBody
 import app.chirkut.messaging.PollBody
 import app.chirkut.messaging.TextBody
 import app.chirkut.messaging.UnknownBody
+import app.chirkut.messaging.VideoBody
 import app.chirkut.messaging.VoiceBody
 
 /** One plain line for a content, for a quote or the last line of a chat. */
 fun Content.plainText(context: Context): String = when (this) {
     is PhotoBody -> caption ?: context.getString(R.string.media_photo)
+    is VideoBody -> context.getString(R.string.media_video)
     is UnknownBody -> context.getString(R.string.media_unknown_message)
     else -> shortText()
 }

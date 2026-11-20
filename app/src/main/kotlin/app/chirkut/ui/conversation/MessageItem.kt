@@ -135,12 +135,22 @@ private fun MessageBody(message: ChatMessage, state: ConversationState) {
     when (val content = message.content) {
         is TextContent -> TextMessage(content, openLink)
         is ReplyContent -> ReplyMessage(content, openLink)
-        is PhotoContent -> PhotoMessage(content, state)
-        is FileContent -> FileMessage(content, state)
-        is VoiceContent -> VoiceMessage(content, state)
+        is PhotoContent, is FileContent, is VoiceContent, is VideoContent ->
+            MediaMessage(content, state)
         is PollContent -> PollMessage(content, voteHandler(message.id, state))
         is LinkContent -> LinkMessage(content)
         is UnknownContent -> UnknownMessage()
+    }
+}
+
+@Composable
+private fun MediaMessage(content: MessageContent, state: ConversationState) {
+    when (content) {
+        is PhotoContent -> PhotoMessage(content, state)
+        is FileContent -> FileMessage(content, state)
+        is VoiceContent -> VoiceMessage(content, state)
+        is VideoContent -> VideoMessage(content, state)
+        else -> Unit
     }
 }
 

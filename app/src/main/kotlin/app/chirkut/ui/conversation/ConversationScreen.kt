@@ -57,6 +57,7 @@ fun ConversationScreen(opened: OpenChat, disappearAfter: DisappearAfter, actions
         ) {
             DisappearNotice(disappearAfter)
             MessageList(state, Modifier.weight(1f))
+            if (state.preparingVideo) PreparingVideo()
             Composer(state)
         }
     }
@@ -127,4 +128,16 @@ private fun MessageList(state: ConversationState, modifier: Modifier) {
     ) {
         items(state.messages, key = { it.id }) { message -> MessageItem(message, state) }
     }
+}
+
+@Composable
+private fun PreparingVideo() {
+    Text(
+        text = stringResource(R.string.media_preparing_video),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(Spacing.dp8),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }

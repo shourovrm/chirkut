@@ -10,7 +10,7 @@ fun encodeContent(content: Content): ByteArray {
         .put("at", content.at)
         .put("kind", content.kind)
     when (content) {
-        is TextBody, is PhotoBody, is FileBody, is VoiceBody, is PollBody ->
+        is TextBody, is PhotoBody, is FileBody, is VoiceBody, is VideoBody, is PollBody ->
             json.putMessage(content)
         is VoteBody, is ReadBody, is NoticeBody -> json.putChange(content)
         is CallBody, is ChatInfoBody -> json.putSignal(content)
@@ -25,6 +25,7 @@ private fun JSONObject.putMessage(content: Content): JSONObject = when (content)
     is PhotoBody -> putFile(content.file).putIfPresent("caption", content.caption)
     is FileBody -> putFile(content.file)
     is VoiceBody -> putFile(content.file).putVoice(content)
+    is VideoBody -> putFile(content.file).put("seconds", content.seconds)
     is PollBody -> put("question", content.question).put("options", content.options.array())
     else -> this
 }

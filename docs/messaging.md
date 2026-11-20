@@ -54,7 +54,7 @@ milliseconds) and `"kind"`:
 | kind | fields |
 |---|---|
 | `text` | `text`, optional `replyTo` (an id) |
-| `photo`, `file`, `voice` | `fileId`, `fileKey`, `name`, `size`, `mime`; `caption` for a photo; `seconds` and `bars` for a voice note |
+| `photo`, `file`, `voice`, `video` | `fileId`, `fileKey`, `name`, `size`, `mime`; `caption` for a photo; `seconds` and `bars` for a voice note; `seconds` for a video |
 | `poll` | `question`, `options` |
 | `vote` | `poll` (an id), `option` (an index) |
 | `read` | `upTo` (an id) |

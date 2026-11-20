@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import app.chirkut.R
 import kotlinx.coroutines.delay
 
 private const val PROGRESS_INTERVAL_MS = 100L
@@ -17,6 +18,11 @@ fun MediaEffects(state: ConversationState, snackbar: SnackbarHostState) {
         val notice = state.notice ?: return@LaunchedEffect
         state.notice = null
         snackbar.showSnackbar(context.getString(notice))
+    }
+    LaunchedEffect(state.keptMinutes) {
+        val minutes = state.keptMinutes ?: return@LaunchedEffect
+        state.keptMinutes = null
+        snackbar.showSnackbar(context.getString(R.string.media_video_cut, minutes))
     }
     LaunchedEffect(state.player.playing) {
         while (state.player.playing) {

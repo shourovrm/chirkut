@@ -28,6 +28,12 @@ class ConversationState(
     var attaching by mutableStateOf(false)
     var writingPoll by mutableStateOf(false)
 
+    /** True while a picked video is being made ready to send. */
+    var preparingVideo by mutableStateOf(false)
+
+    /** Set when a video was cut to fit: how many minutes were kept. The screen shows it once. */
+    var keptMinutes by mutableStateOf<Int?>(null)
+
     /** A line for the snackbar, as a string resource id. The screen shows it and clears it. */
     var notice by mutableStateOf<Int?>(null)
     val recorder = VoiceRecorder()

@@ -4,7 +4,7 @@ import app.chirkut.media.RecordedVoice
 import app.chirkut.storage.StoredVote
 import java.io.File
 
-// The kinds of content a person can send. A photo, file or voice note is uploaded first, so
+// The kinds of content a person can send. A photo, file, video or voice note is uploaded first, so
 // a failed upload stores nothing and the exception reaches the screen: ServerException,
 // FileTooLargeException, java.io.IOException.
 
@@ -35,6 +35,11 @@ suspend fun ChatService.sendFile(chatId: String, file: File) {
 suspend fun ChatService.sendVoice(chatId: String, voice: RecordedVoice) {
     val sealed = vault.upload(voice.file)
     send(chatId, VoiceBody(newId(), now(), sealed, voice.seconds, voice.bars))
+}
+
+suspend fun ChatService.sendVideo(chatId: String, video: File, seconds: Int) {
+    val sealed = vault.upload(video)
+    send(chatId, VideoBody(newId(), now(), sealed, seconds))
 }
 
 /** Posts a notice in the announcements chat, which an admin starts on the first notice. */

@@ -29,4 +29,10 @@
   <string name="media_too_large">The file is too large. The limit is 30 MB.</string>
   <string name="chats_start_failed">Could not start the chat. Try again.</string>
   <string name="notice_failed">Could not post. Try again.</string>
+  <string name="media_video">Video</string>
+  <string name="media_preparing_video">Preparing video</string>
+  <string name="media_video_cut">Video cut. Kept the first %1$d min.</string>
+  <string name="media_play">Play</string>
+  <string name="media_saved">Saved to gallery</string>
+  <string name="conversation_save_to_gallery">Save to gallery</string>
 </resources>

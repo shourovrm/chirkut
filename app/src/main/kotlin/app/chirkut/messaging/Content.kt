@@ -49,6 +49,15 @@ data class VoiceBody(
     override val kind: String get() = KIND_VOICE
 }
 
+data class VideoBody(
+    override val id: String,
+    override val at: Long,
+    val file: SealedFile,
+    val seconds: Int
+) : Content {
+    override val kind: String get() = KIND_VIDEO
+}
+
 data class PollBody(
     override val id: String,
     override val at: Long,
@@ -121,6 +130,7 @@ const val KIND_TEXT = "text"
 const val KIND_PHOTO = "photo"
 const val KIND_FILE = "file"
 const val KIND_VOICE = "voice"
+const val KIND_VIDEO = "video"
 const val KIND_POLL = "poll"
 const val KIND_VOTE = "vote"
 const val KIND_READ = "read"

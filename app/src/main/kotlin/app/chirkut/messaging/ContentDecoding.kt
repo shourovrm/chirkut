@@ -26,6 +26,7 @@ private val decoders: Map<String, Decoder> = mapOf(
     KIND_PHOTO to ::decodePhoto,
     KIND_FILE to ::decodeFile,
     KIND_VOICE to ::decodeVoice,
+    KIND_VIDEO to ::decodeVideo,
     KIND_POLL to ::decodePoll,
     KIND_VOTE to ::decodeVote,
     KIND_READ to ::decodeRead,

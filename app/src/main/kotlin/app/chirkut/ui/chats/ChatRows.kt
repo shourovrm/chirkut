@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import app.chirkut.R
 import app.chirkut.messaging.Content
 import app.chirkut.messaging.PhotoBody
+import app.chirkut.messaging.VideoBody
 import app.chirkut.messaging.VoiceBody
 import app.chirkut.messaging.decodeContent
 import app.chirkut.sample.ChatSummary
@@ -32,6 +33,7 @@ fun ChatListRow.toSummary(context: Context): ChatSummary {
 private fun iconOf(content: Content): Int? = when (content) {
     is PhotoBody -> R.drawable.ic_image
     is VoiceBody -> R.drawable.ic_mic
+    is VideoBody -> R.drawable.ic_videocam
     else -> null
 }
 

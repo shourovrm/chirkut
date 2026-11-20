@@ -24,6 +24,8 @@ class OutFile(val file: File, val details: String) : Outgoing
 
 class OutVoice(val voice: RecordedVoice) : Outgoing
 
+class OutVideo(val file: File, val seconds: Int) : Outgoing
+
 class OutPoll(val poll: PollContent) : Outgoing
 
 /**
@@ -77,5 +79,6 @@ private fun localContent(outgoing: Outgoing): MessageContent = when (outgoing) {
         outgoing.voice.bars,
         outgoing.voice.file
     )
+    is OutVideo -> VideoContent(formatDuration(outgoing.seconds), outgoing.file)
     is OutPoll -> outgoing.poll
 }

@@ -87,6 +87,7 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
     implementation(libs.webrtc)
+    implementation(libs.media3.transformer)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     ksp(libs.room.compiler)

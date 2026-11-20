@@ -11,7 +11,7 @@ import app.chirkut.messaging.NoticeBody
 import app.chirkut.messaging.PhotoBody
 import app.chirkut.messaging.PollBody
 import app.chirkut.messaging.TextBody
-import app.chirkut.messaging.UnknownBody
+import app.chirkut.messaging.VideoBody
 import app.chirkut.messaging.VoiceBody
 import app.chirkut.messaging.decodeContent
 import app.chirkut.messaging.nameOf
@@ -57,6 +57,13 @@ class ConversationMapper(
 
     private fun content(item: ShownMessage): MessageContent = when (val body = item.content) {
         is TextBody -> text(body)
+        is PollBody -> poll(body)
+        is NoticeBody -> TextContent(body.title)
+        else -> media(body) ?: UnknownContent(body.kind)
+    }
+
+    // The contents that carry a file; null for any other kind.
+    private fun media(body: Content): MessageContent? = when (body) {
         is PhotoBody -> PhotoContent(body.caption, remote = body.file)
         is FileBody -> FileContent(
             name = body.file.name,
@@ -64,10 +71,8 @@ class ConversationMapper(
             remote = body.file
         )
         is VoiceBody -> VoiceContent(formatDuration(body.seconds), body.bars, remote = body.file)
-        is PollBody -> poll(body)
-        is NoticeBody -> TextContent(body.title)
-        is UnknownBody -> UnknownContent(body.kind)
-        else -> UnknownContent(body.kind)
+        is VideoBody -> VideoContent(formatDuration(body.seconds), remote = body.file)
+        else -> null
     }
 
     // A reply whose original is gone is shown as plain text.

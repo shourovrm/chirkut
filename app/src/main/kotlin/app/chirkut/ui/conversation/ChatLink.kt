@@ -8,6 +8,7 @@ import app.chirkut.messaging.sendFile
 import app.chirkut.messaging.sendPhoto
 import app.chirkut.messaging.sendPoll
 import app.chirkut.messaging.sendText
+import app.chirkut.messaging.sendVideo
 import app.chirkut.messaging.sendVoice
 import app.chirkut.sample.ChatSummary
 import java.io.File
@@ -28,6 +29,7 @@ class ChatLink(val service: ChatService, val chatId: String) {
             is OutPhoto -> service.sendPhoto(chatId, outgoing.file, outgoing.caption)
             is OutFile -> service.sendFile(chatId, outgoing.file)
             is OutVoice -> service.sendVoice(chatId, outgoing.voice)
+            is OutVideo -> service.sendVideo(chatId, outgoing.file, outgoing.seconds)
             is OutPoll -> service.sendPoll(chatId, outgoing.poll.question, outgoing.optionTexts())
         }
     }

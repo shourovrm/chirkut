@@ -24,6 +24,13 @@ data class PhotoContent(
     val remote: SealedFile? = null
 ) : MessageContent
 
+/** A video. file and remote are as in PhotoContent; duration is the text shown on it. */
+data class VideoContent(
+    val duration: String,
+    val file: File? = null,
+    val remote: SealedFile? = null
+) : MessageContent
+
 data class FileContent(
     val name: String,
     val details: String,
@@ -67,10 +74,9 @@ fun MessageContent.copyText(): String = when (this) {
     is ReplyContent -> text
     is PhotoContent -> caption.orEmpty()
     is FileContent -> name
-    is VoiceContent -> ""
     is PollContent -> question
     is LinkContent -> address
-    is UnknownContent -> ""
+    is VoiceContent, is VideoContent, is UnknownContent -> ""
 }
 
 /** The choices of the disappearing messages picker, in the order they are listed. */
