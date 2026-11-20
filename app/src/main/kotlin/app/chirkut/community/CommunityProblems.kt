@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 private const val NOT_REACHED = 0
 private const val FORBIDDEN = 403
 

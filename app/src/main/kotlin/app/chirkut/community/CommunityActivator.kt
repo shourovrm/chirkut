@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import app.chirkut.messaging.Messenger
 import app.chirkut.storage.CommunityRecord
 

@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import androidx.annotation.StringRes
 import app.chirkut.R
 

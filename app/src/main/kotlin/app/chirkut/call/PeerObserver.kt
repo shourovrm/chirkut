@@ -25,4 +25,5 @@ abstract class PeerObserver : PeerConnection.Observer {
 
     override fun onDataChannel(channel: DataChannel) = Unit
 
-    override fun onRenegotiationNeeded() = Unit}
+    override fun onRenegotiationNeeded() = Unit
+}

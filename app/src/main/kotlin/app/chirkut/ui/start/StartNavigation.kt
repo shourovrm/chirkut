@@ -1,6 +1,5 @@
 package app.chirkut.ui.start
 
-
 import android.net.Uri
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController

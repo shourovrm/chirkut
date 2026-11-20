@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test

@@ -5,6 +5,8 @@ import app.chirkut.encryption.GroupEncryption
 import app.chirkut.encryption.Identity
 import app.chirkut.encryption.OwnKeyPackage
 import app.chirkut.encryption.Received
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What one visit to the mailbox brought: the items read and the ids that could not be. */
 class Collected(val items: List<ChatItem>, val unreadable: List<String>)
@@ -18,15 +20,18 @@ class Messenger(
     private val server: Mailboxes,
     private val store: MessagingStore
 ) {
+    // Each call loads a chat's state, changes it and saves it, so calls must not overlap.
+    private val oneAtATime = Mutex()
+
     /** Publishes fresh one-use key packages, so others can start a chat with this phone. */
-    suspend fun publishKeyPackages(count: Int) {
+    suspend fun publishKeyPackages(count: Int) = oneAtATime.withLock {
         val fresh = List(count) { GroupEncryption.newKeyPackage(self.publicKey) }
         for (keyPackage in fresh) store.saveOwnKeyPackage(keyPackage)
         server.uploadKeyPackages(fresh.map { it.publicBytes })
     }
 
     /** Starts a chat with the given members, for two people or many. */
-    suspend fun startChat(chatId: String, memberKeys: List<ByteArray>) {
+    suspend fun startChat(chatId: String, memberKeys: List<ByteArray>) = oneAtATime.withLock {
         val keyPackages = memberKeys.map { key ->
             checkNotNull(server.takeKeyPackage(key)) { "a member has no key package left" }
         }
@@ -38,7 +43,7 @@ class Messenger(
         for (key in memberKeys) leave(key, welcome)
     }
 
-    suspend fun send(chatId: String, content: ByteArray) {
+    suspend fun send(chatId: String, content: ByteArray) = oneAtATime.withLock {
         val group = open(chatId)
         val sealed = Envelope(EnvelopeKind.Chat, chatId, group.encrypt(content)).encode()
         store.saveGroupState(chatId, group.save())
@@ -48,7 +53,7 @@ class Messenger(
     }
 
     /** Fetches what waits in the mailbox, stores what can be read and clears the mailbox. */
-    suspend fun collect(): Collected {
+    suspend fun collect(): Collected = oneAtATime.withLock {
         val waiting = server.waitingMessages()
         val unreadable = mutableListOf<String>()
         val items = mutableListOf<ChatItem>()
@@ -60,7 +65,7 @@ class Messenger(
         // An unreadable message would never become readable, so it is cleared too; the
         // caller reports it.
         if (waiting.isNotEmpty()) server.acknowledge(waiting.map { it.id })
-        return Collected(items, unreadable)
+        Collected(items, unreadable)
     }
 
     private suspend fun read(bytes: ByteArray, receivedAt: Long): ChatItem? {

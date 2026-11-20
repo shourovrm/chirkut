@@ -1,42 +1,23 @@
 package app.chirkut.messaging
 
-import android.util.Log
-import app.chirkut.community.ServerException
-import app.chirkut.community.Session
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private const val TAG = "ChatRefresh"
-private const val LOW_KEY_PACKAGES = 5
-private const val NEW_KEY_PACKAGES = 20
-
-/** One visit to the mailbox: fetch, apply, tidy up. Two visits never run at once. */
-class ChatRefresh(
-    private val storage: ChatStorage,
-    private val session: Session,
-    private val received: ReceivedItems
-) {
+/**
+ * Applies what the community loop read from the mailbox to the stored chats. The loop is the
+ * only code that visits the mailbox, so nothing here fetches.
+ */
+class ChatRefresh(private val storage: ChatStorage, private val received: ReceivedItems) {
     private val lock = Mutex()
 
-    suspend fun visit() = lock.withLock {
-        try {
-            val collected = session.messenger.collect()
-            if (collected.unreadable.isNotEmpty()) {
-                Log.w(TAG, collected.unreadable.size.toString() + " messages could not be read")
-            }
-            received.apply(collected.items)
-            received.nameNewChats()
-            storage.messages.deleteExpired(System.currentTimeMillis())
-            replenishKeyPackages()
-        } catch (e: ServerException) {
-            Log.w(TAG, "the mailbox could not be reached", e)
-        }
+    suspend fun apply(items: List<ChatItem>) = lock.withLock {
+        received.apply(items)
+        received.nameNewChats()
+        tidy()
     }
 
-    // docs/messaging.md: publish more when fewer than 5 remain.
-    private suspend fun replenishKeyPackages() {
-        if (storage.keyPackages.all().size < LOW_KEY_PACKAGES) {
-            session.messenger.publishKeyPackages(NEW_KEY_PACKAGES)
-        }
-    }
+    /** Deletes the messages whose disappear time has passed. */
+    suspend fun visit() = lock.withLock { tidy() }
+
+    private suspend fun tidy() = storage.messages.deleteExpired(System.currentTimeMillis())
 }

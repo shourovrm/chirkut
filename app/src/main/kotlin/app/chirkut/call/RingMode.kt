@@ -10,7 +10,8 @@ enum class RingMode { Full, Silent }
  * and during quiet hours when the person chose not to let calls ring then.
  */
 fun ringMode(settings: AppSettings, now: LocalTime): RingMode {
-    val quiet = settings.quietHours && !settings.ringInQuietHours &&
+    val quiet = settings.quietHours &&
+        !settings.ringInQuietHours &&
         isWithin(now, settings.quietFrom, settings.quietUntil)
     return if (quiet || !settings.notifyCalls) RingMode.Silent else RingMode.Full
 }

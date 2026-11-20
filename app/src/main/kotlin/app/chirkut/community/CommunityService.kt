@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import app.chirkut.ChirkutApplication
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.MessagingStore

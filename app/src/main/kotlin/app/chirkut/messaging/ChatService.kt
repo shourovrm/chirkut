@@ -23,11 +23,7 @@ class ChatService(
 ) {
     val ownKey: String = session.self.publicKey.toHex()
     private val outbox = ChatOutbox(storage.messages, session.messenger, ownKey)
-    private val mailbox = ChatRefresh(
-        storage,
-        session,
-        ReceivedItems(storage, ownKey, members, onCall)
-    )
+    private val mailbox = ChatRefresh(storage, ReceivedItems(storage, ownKey, members, onCall))
 
     fun chatList(): Flow<List<ChatListRow>> = storage.chats.observeList()
 
@@ -70,6 +66,9 @@ class ChatService(
     suspend fun deleteMessage(messageId: String) = storage.messages.delete(messageId)
 
     suspend fun refresh() = mailbox.visit()
+
+    /** Stores what the community loop read from the mailbox. */
+    suspend fun received(items: List<ChatItem>) = mailbox.apply(items)
 
     suspend fun nameOf(memberKey: String): String? = members.contact(memberKey.hexToBytes())?.name
 

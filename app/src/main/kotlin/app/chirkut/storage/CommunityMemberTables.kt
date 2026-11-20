@@ -1,6 +1,5 @@
 package app.chirkut.storage
 
-
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Entity

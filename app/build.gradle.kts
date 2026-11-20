@@ -88,4 +88,6 @@ dependencies {
     implementation(libs.webrtc)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
+    // Android's org.json is an empty stub in unit tests; this is the real one, for tests only.
+    testImplementation(libs.json)
 }

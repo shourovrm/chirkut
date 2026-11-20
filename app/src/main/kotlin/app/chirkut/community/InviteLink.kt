@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 private val invitePattern =
     Regex("""^https://([^/\s#?]+)/c/([\w-]{22})#invite=([\w-]+)&key=([\w-]{43})$""")
 private const val HTTPS = "https://"
@@ -19,8 +18,7 @@ class InviteLink(
         require(origin.startsWith(HTTPS)) { "A community address starts with $HTTPS" }
     }
 
-    fun text(): String =
-        "$origin/c/$community#invite=$code&key=${secret.toBase64Url()}"
+    fun text(): String = "$origin/c/$community#invite=$code&key=${secret.toBase64Url()}"
 
     companion object {
         /** Throws IllegalArgumentException when [text] is not an invite link. */

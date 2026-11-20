@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import app.chirkut.encryption.Identity
 
 /** One request to the community server, before it is sent. */

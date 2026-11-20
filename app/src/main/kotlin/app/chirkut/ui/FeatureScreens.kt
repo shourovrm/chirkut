@@ -3,6 +3,7 @@ package app.chirkut.ui
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
+import app.chirkut.call.CallCenter
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.announcementsScreens
 import app.chirkut.ui.call.TEST_CALL_ROUTE
@@ -31,10 +32,10 @@ import app.chirkut.ui.start.videoCallRoute
 private const val OWN_MEMBER_ID = 0
 
 /** The screens each area of the app brings with it. */
-internal fun NavGraphBuilder.featureScreens(navController: NavHostController) {
+internal fun NavGraphBuilder.featureScreens(navController: NavHostController, center: CallCenter?) {
     conversationScreens(navController)
     chatsScreens(navController)
-    callEngineScreens(navController)
+    callEngineScreens(navController, center)
     announcementsScreens(navController, isAdmin = true)
     peopleScreens(navController, memberLinks(navController))
     startAndCallScreens(navController)

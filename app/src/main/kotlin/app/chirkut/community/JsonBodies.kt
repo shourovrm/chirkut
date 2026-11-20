@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import org.json.JSONArray
 import org.json.JSONObject
 

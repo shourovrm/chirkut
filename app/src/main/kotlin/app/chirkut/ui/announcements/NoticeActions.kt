@@ -49,15 +49,13 @@ class NoticeActions(
     }
 
     // True when it worked. A person can retry both failures.
-    private suspend fun attempt(work: suspend () -> Unit): Boolean {
-        return try {
-            work()
-            true
-        } catch (e: ServerException) {
-            failed(e)
-        } catch (e: IllegalStateException) {
-            failed(e)
-        }
+    private suspend fun attempt(work: suspend () -> Unit): Boolean = try {
+        work()
+        true
+    } catch (e: ServerException) {
+        failed(e)
+    } catch (e: IllegalStateException) {
+        failed(e)
     }
 
     private fun failed(cause: Exception): Boolean {

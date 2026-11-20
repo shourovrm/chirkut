@@ -1,15 +1,61 @@
 package app.chirkut
 
 import android.app.Application
+import app.chirkut.call.CallCenter
+import app.chirkut.community.CommunityService
 import app.chirkut.community.Session
+import app.chirkut.messaging.ChatItem
+import app.chirkut.messaging.ChatService
+import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.chatStorage
+import app.chirkut.messaging.chatVault
+import app.chirkut.messaging.roomMessagingStore
 import app.chirkut.storage.ChirkutDatabase
+import app.chirkut.storage.CommunityContacts
 import app.chirkut.storage.openChirkutDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class ChirkutApplication : Application() {
-    // Opened on first use, off the main thread, by whichever screen needs it first.
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // Opened on first use by whichever part needs it first.
     val database: ChirkutDatabase by lazy { openChirkutDatabase(this) }
 
-    // Set when the person joins or the app finds a saved community at start.
+    /** The member in their community. Null until the person has joined and been let in. */
     @Volatile
     var session: Session? = null
+        set(value) {
+            field = value
+            ChatServices.current = value?.let { chatServiceFor(it) }
+        }
+
+    val community: CommunityService by lazy {
+        val contacts = CommunityContacts(database.communityMembers())
+        val store = database.roomMessagingStore { key -> contacts.contact(key) }
+        CommunityService(this, store).also { it.onItems = ::deliver }
+    }
+
+    // Test reports are sent from here once the relay that collects them is deployed.
+    val callCenter: CallCenter by lazy {
+        CallCenter(this, AppCallServices(this), database.callHistory()) { }
+    }
+
+    private fun chatServiceFor(session: Session) = ChatService(
+        database.chatStorage(),
+        session,
+        StoredMembers(database.communityMembers(), session.self.publicKey),
+        chatVault(filesDir, session)
+    )
+
+    // What the community loop read from the mailbox: call steps ring or steer a call,
+    // everything else is stored in its chat.
+    private fun deliver(items: List<ChatItem>) {
+        for (item in items.filter { it.isCallStep() }) {
+            callCenter.onCallContent(item.senderKey, item.content)
+        }
+        background.launch { ChatServices.current?.received(items) }
+    }
 }

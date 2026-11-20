@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 private const val PREFIX = "chirkut://contact?"
 
 /**

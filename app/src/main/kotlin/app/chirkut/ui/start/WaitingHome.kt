@@ -1,6 +1,5 @@
 package app.chirkut.ui.start
 
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer

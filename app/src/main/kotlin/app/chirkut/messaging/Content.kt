@@ -34,11 +34,8 @@ data class PhotoBody(
     override val kind: String get() = KIND_PHOTO
 }
 
-data class FileBody(
-    override val id: String,
-    override val at: Long,
-    val file: SealedFile
-) : Content {
+data class FileBody(override val id: String, override val at: Long, val file: SealedFile) :
+    Content {
     override val kind: String get() = KIND_FILE
 }
 

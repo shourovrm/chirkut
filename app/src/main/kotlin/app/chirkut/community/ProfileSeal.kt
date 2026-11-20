@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import javax.crypto.Cipher

@@ -1,6 +1,5 @@
 package app.chirkut.ui.people
 
-
 import androidx.compose.runtime.mutableStateListOf
 import app.chirkut.sample.Member
 

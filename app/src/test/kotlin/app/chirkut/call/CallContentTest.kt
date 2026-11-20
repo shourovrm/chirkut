@@ -31,7 +31,11 @@ class CallContentTest {
 
     @Test
     fun aCandidateKeepsItsParts() {
-        val candidate = SignalMessage.Candidate("0", 1, "candidate:1 1 udp 2122 10.0.0.2 5 typ host")
+        val candidate = SignalMessage.Candidate(
+            "0",
+            1,
+            "candidate:1 1 udp 2122 10.0.0.2 5 typ host"
+        )
 
         assertEquals(candidate, roundTrip(candidate).signal)
     }

@@ -1,6 +1,5 @@
 package app.chirkut.ui.people
 
-
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue

@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import app.chirkut.encryption.Identity
 
 /** What the one-time setup of a server needs besides the new admin's key. */

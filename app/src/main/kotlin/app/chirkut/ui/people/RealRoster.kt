@@ -1,6 +1,5 @@
 package app.chirkut.ui.people
 
-
 import app.chirkut.community.CommunityService
 import app.chirkut.community.Role
 import app.chirkut.community.Standing

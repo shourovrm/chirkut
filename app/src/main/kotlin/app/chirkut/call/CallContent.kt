@@ -20,16 +20,15 @@ fun newCallId(): String {
     return bytes.toHexString()
 }
 
-fun encodeCallContent(content: CallContent): ByteArray =
-    JSONObject()
-        .put("id", newCallId())
-        .put("at", content.sentAtMillis)
-        .put("kind", KIND_CALL)
-        .put("call", content.callId)
-        .put("step", stepName(content.signal))
-        .put("data", stepData(content.signal))
-        .toString()
-        .encodeToByteArray()
+fun encodeCallContent(content: CallContent): ByteArray = JSONObject()
+    .put("id", newCallId())
+    .put("at", content.sentAtMillis)
+    .put("kind", KIND_CALL)
+    .put("call", content.callId)
+    .put("step", stepName(content.signal))
+    .put("data", stepData(content.signal))
+    .toString()
+    .encodeToByteArray()
 
 /** Reads a content of kind call. It throws when the bytes are not one. */
 fun decodeCallContent(bytes: ByteArray): CallContent {
@@ -51,16 +50,15 @@ fun decodeCallContent(bytes: ByteArray): CallContent {
  * Reads what another phone sent. What arrives from outside is not trusted: a content that
  * cannot be read is logged and left out, and never stops the app.
  */
-fun readCallContent(bytes: ByteArray): CallContent? =
-    try {
-        decodeCallContent(bytes)
-    } catch (failure: JSONException) {
-        Log.w(TAG, "A call content could not be read", failure)
-        null
-    } catch (failure: IllegalArgumentException) {
-        Log.w(TAG, "A call content could not be read", failure)
-        null
-    }
+fun readCallContent(bytes: ByteArray): CallContent? = try {
+    decodeCallContent(bytes)
+} catch (failure: JSONException) {
+    Log.w(TAG, "A call content could not be read", failure)
+    null
+} catch (failure: IllegalArgumentException) {
+    Log.w(TAG, "A call content could not be read", failure)
+    null
+}
 
 private fun stepName(signal: SignalMessage) = when (signal) {
     is SignalMessage.Offer -> "offer"
@@ -77,12 +75,11 @@ private fun stepData(signal: SignalMessage): String = when (signal) {
     SignalMessage.HangUp, SignalMessage.Decline -> ""
 }
 
-private fun candidateText(candidate: SignalMessage.Candidate): String =
-    JSONObject()
-        .put("mid", candidate.sdpMid ?: JSONObject.NULL)
-        .put("index", candidate.sdpMLineIndex)
-        .put("sdp", candidate.sdp)
-        .toString()
+private fun candidateText(candidate: SignalMessage.Candidate): String = JSONObject()
+    .put("mid", candidate.sdpMid ?: JSONObject.NULL)
+    .put("index", candidate.sdpMLineIndex)
+    .put("sdp", candidate.sdp)
+    .toString()
 
 private fun candidateOf(data: String): SignalMessage.Candidate {
     val json = JSONObject(data)

@@ -32,8 +32,7 @@ import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.call.toParty
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.people.BackTopBar
-import app.chirkut.ui.people.CommunityRoster
-import app.chirkut.ui.people.PeopleSample
+import app.chirkut.ui.people.SampleRoster
 import app.chirkut.ui.theme.Spacing
 
 /**
@@ -56,8 +55,8 @@ fun NewCallScreen(onBack: () -> Unit, onCall: (Int) -> Unit, onVideo: (Int) -> U
 @Composable
 private fun SampleMembers(padding: PaddingValues, onCall: (Int) -> Unit, onVideo: (Int) -> Unit) {
     LazyColumn(Modifier.padding(padding)) {
-        items(CommunityRoster.members) { id ->
-            val member = PeopleSample.everyone[id]
+        items(SampleRoster.members) { id ->
+            val member = SampleRoster.member(id)
             val party = CallParty(member.name, member.initials, member.colorIndex)
             MemberCallRow(party, onCall = { onCall(id) }, onVideo = { onVideo(id) })
         }

@@ -1,6 +1,5 @@
 package app.chirkut.ui.start
 
-
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

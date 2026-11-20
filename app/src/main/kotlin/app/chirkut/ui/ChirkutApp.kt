@@ -30,6 +30,8 @@ import app.chirkut.R
 import app.chirkut.sample.CallRecord
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
+import app.chirkut.ui.call.LocalCallCenter
+import app.chirkut.ui.call.NavigateOnCall
 import app.chirkut.ui.calls.CallsScreen
 import app.chirkut.ui.calls.ROUTE_NEW_CALL
 import app.chirkut.ui.chats.ChatsActions
@@ -100,6 +102,7 @@ fun ChirkutApp() {
     val startRoute = start ?: return
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
+    val center = LocalCallCenter.current
     NavHost(
         navController = navController,
         startDestination = startRoute,
@@ -125,8 +128,9 @@ fun ChirkutApp() {
         for (tab in Tab.entries) {
             composable(tab.route) { TabScreen(tab, navController) }
         }
-        featureScreens(navController)
+        featureScreens(navController, center)
     }
+    if (center != null) NavigateOnCall(navController, center)
 }
 
 @Composable

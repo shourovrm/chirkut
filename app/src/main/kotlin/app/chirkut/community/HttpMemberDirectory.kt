@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import org.json.JSONObject
 
 class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirectory {

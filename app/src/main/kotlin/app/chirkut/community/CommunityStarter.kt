@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import app.chirkut.storage.CommunityKeys
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.OwnProfile

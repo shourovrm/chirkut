@@ -20,11 +20,10 @@ fun formatChatTime(context: Context, millis: Long): String {
 }
 
 /** The date and time of a notice, for example Today, 9:12. */
-fun formatNoticeTime(context: Context, millis: Long): String =
-    DateUtils.getRelativeDateTimeString(
-        context,
-        millis,
-        DateUtils.MINUTE_IN_MILLIS,
-        DateUtils.WEEK_IN_MILLIS,
-        0
-    ).toString()
+fun formatNoticeTime(context: Context, millis: Long): String = DateUtils.getRelativeDateTimeString(
+    context,
+    millis,
+    DateUtils.MINUTE_IN_MILLIS,
+    DateUtils.WEEK_IN_MILLIS,
+    0
+).toString()

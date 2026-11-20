@@ -1,6 +1,5 @@
 package app.chirkut.ui.people
 
-
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

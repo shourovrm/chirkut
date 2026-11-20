@@ -92,10 +92,7 @@ class ConversationMapper(
 }
 
 /** The shown messages of the conversation, with the names of their senders looked up. */
-suspend fun Conversation.toChatMessages(
-    service: ChatService,
-    context: Context
-): List<ChatMessage> {
+suspend fun Conversation.toChatMessages(service: ChatService, context: Context): List<ChatMessage> {
     val items = messages.mapNotNull { stored -> shown(stored) }
     val keys = items.map { it.stored.senderKey }.distinct()
     val names = keys.mapNotNull { key -> service.nameOf(key)?.let { key to it } }.toMap()

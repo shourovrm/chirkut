@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import android.util.Log
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord

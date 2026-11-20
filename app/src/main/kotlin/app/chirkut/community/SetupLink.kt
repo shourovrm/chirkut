@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 private const val PREFIX = "chirkut://setup?"
 
 /** The link a new server shows on its setup page: its address and the one-time code. */

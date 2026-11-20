@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import org.json.JSONArray
 
 private const val NOT_FOUND = 404

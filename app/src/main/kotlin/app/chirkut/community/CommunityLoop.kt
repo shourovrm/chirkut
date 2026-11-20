@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-
 import android.util.Log
 import app.chirkut.messaging.ChatItem
 import app.chirkut.storage.CommunityRecord
