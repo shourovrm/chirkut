@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="notice_new">নতুন নোটিশ</string>
+  <string name="notice_post">পোস্ট করুন</string>
+  <string name="notice_close">বন্ধ করুন</string>
+  <string name="notice_ok">ঠিক আছে</string>
+  <string name="notice_cancel">বাতিল</string>
+  <string name="notice_field_title">শিরোনাম</string>
+  <string name="notice_field_details">বিবরণ</string>
+  <string name="notice_add_poll">পোল</string>
+  <string name="notice_add_event">অনুষ্ঠান</string>
+  <string name="notice_add_photo">ছবি</string>
+  <string name="notice_poll_question">প্রশ্ন</string>
+  <string name="notice_poll_option">বিকল্প %1$d</string>
+  <string name="notice_poll_add_option">বিকল্প যোগ করুন</string>
+  <string name="notice_poll_remove_option">বিকল্প %1$d সরান</string>
+  <string name="notice_event_date">তারিখ</string>
+  <string name="notice_event_time">সময়</string>
+  <string name="notice_event_place">জায়গা</string>
+  <string name="notice_pick_date">তারিখ বাছুন</string>
+  <string name="notice_pick_time">সময় বাছুন</string>
+  <string name="notice_going">যাব</string>
+  <string name="notice_going_count">%1$d জন যাবেন</string>
+  <string name="notice_voted_count">%1$d জন ভোট দিয়েছেন</string>
+  <string name="notice_report">অ্যাডমিনদের জানান</string>
+  <string name="notice_report_title">নোটিশ জানান</string>
+  <string name="notice_report_text">অ্যাডমিনরা এই নোটিশ এবং যিনি পোস্ট করেছেন তাঁকে দেখতে পাবেন।</string>
+  <string name="notice_report_confirm">জানান</string>
+</resources>
