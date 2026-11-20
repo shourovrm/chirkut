@@ -14,12 +14,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function decode(part: string) {
+  return JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
+}
+
 async function wake(address = ADDRESS) {
   const { secret } = await makeServiceAccount();
   return { secret, response: await postJson("/wake", { pushAddress: address }, { FCM_SERVICE_ACCOUNT: secret }) };
 }
 
-describe("POST /wake", () => {
+describe("POST /wake request", () => {
   it("sends one empty high-priority message with a signed token", async () => {
     const google = mockGoogle();
     const { secret, publicKey } = await makeServiceAccount();
@@ -34,7 +38,6 @@ describe("POST /wake", () => {
     const form = await google.tokenRequests[0].formData();
     expect(form.get("grant_type")).toBe("urn:ietf:params:oauth:grant-type:jwt-bearer");
     const [header, claims, signature] = (form.get("assertion") as string).split(".");
-    const decode = (part: string) => JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/")));
     expect(decode(header)).toEqual({ alg: "RS256", typ: "JWT" });
     expect(decode(claims)).toMatchObject({
       iss: "relay@demo.iam.gserviceaccount.com",
@@ -51,6 +54,9 @@ describe("POST /wake", () => {
     expect(valid).toBe(true);
   });
 
+});
+
+describe("POST /wake access token", () => {
   it("reuses the access token until shortly before it expires", async () => {
     vi.setSystemTime(new Date("2026-11-20T10:00:00Z"));
     const google = mockGoogle({ expiresIn: 3600 });
@@ -67,6 +73,14 @@ describe("POST /wake", () => {
     expect(google.messageRequests[2].request.headers.get("Authorization")).toBe("Bearer token-2");
   });
 
+  it("answers 502 when the token exchange fails", async () => {
+    mockGoogle({ tokenStatus: 500 });
+    const { response } = await wake();
+    expect(response.status).toBe(502);
+  });
+});
+
+describe("POST /wake relay secret", () => {
   it("answers 503 when the secret is missing", async () => {
     const google = mockGoogle();
     const response = await postJson("/wake", { pushAddress: ADDRESS }, { FCM_SERVICE_ACCOUNT: undefined });
@@ -87,6 +101,9 @@ describe("POST /wake", () => {
     expect((await wake()).response.status).toBe(200);
   });
 
+});
+
+describe("POST /wake input", () => {
   it.each([
     ["no address", {}],
     ["a number", { pushAddress: 5 }],
@@ -115,6 +132,9 @@ describe("POST /wake", () => {
     expect((await call("/elsewhere")).status).toBe(404);
   });
 
+});
+
+describe("POST /wake push service", () => {
   it("answers 410 when the push service says the address is gone", async () => {
     mockGoogle({
       messageStatus: 404,
@@ -129,12 +149,6 @@ describe("POST /wake", () => {
     const { response } = await wake();
     expect(response.status).toBe(502);
     expect(JSON.stringify(await response.json())).not.toContain("project missing");
-  });
-
-  it("answers 502 when the token exchange fails", async () => {
-    mockGoogle({ tokenStatus: 500 });
-    const { response } = await wake();
-    expect(response.status).toBe(502);
   });
 });
 

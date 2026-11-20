@@ -51,6 +51,9 @@ describe("POST /reports", () => {
     expect(await response.json()).toEqual({ error: expect.stringContaining(key) });
   });
 
+});
+
+describe("POST /reports rejections", () => {
   it("stores nothing when a report is rejected", async () => {
     await postJson("/reports", { ...GOOD_REPORT, userId: "x" });
     const list = await call("/reports", { headers: readHeaders }, readEnv);
