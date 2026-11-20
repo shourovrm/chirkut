@@ -5,9 +5,6 @@ object SampleNotices {
     private val shahida = NoticeAuthor(name = "Shahida Begum", initials = "S", colorIndex = 4)
     private val anwar = NoticeAuthor(name = "আনোয়ার হোসেন", initials = "আ", colorIndex = 2)
 
-    /** The reader, who posts new notices. */
-    val poster = shahida
-
     val notices = listOf(
         Notice(
             author = shahida,

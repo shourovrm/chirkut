@@ -36,12 +36,13 @@ import app.chirkut.ui.theme.Spacing
 @Composable
 fun NewNoticeScreen(onClose: () -> Unit, onPost: (Notice) -> Unit) {
     var draft by rememberSaveable { mutableStateOf(NoticeDraft()) }
+    val poster by rememberPoster()
     Scaffold(
         topBar = {
             NewNoticeTopBar(
-                canPost = draft.canPost,
+                canPost = draft.canPost && poster != null,
                 onClose = onClose,
-                onPost = { onPost(draft.toNotice(SampleNotices.poster, currentTime())) }
+                onPost = { poster?.let { onPost(draft.toNotice(it, currentTime())) } }
             )
         }
     ) { padding ->
