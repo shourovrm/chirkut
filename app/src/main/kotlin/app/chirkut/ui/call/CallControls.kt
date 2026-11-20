@@ -1,0 +1,124 @@
+package app.chirkut.ui.call
+
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import app.chirkut.R
+import app.chirkut.ui.theme.EndCallColor
+import app.chirkut.ui.theme.StartCallsSizes
+import app.chirkut.ui.theme.callColors
+
+// How much of the text colour tints a control that is off.
+private const val RESTING_ALPHA = 0.16f
+
+private data class ControlLook(@DrawableRes val icon: Int, @StringRes val label: Int)
+
+/** Mute, Speaker, Video and End in one row. */
+@Composable
+fun CallControls(videoOn: Boolean, actions: CallActions) {
+    var muted by remember { mutableStateOf(false) }
+    var speaker by remember { mutableStateOf(false) }
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        val micIcon = if (muted) R.drawable.ic_mic_off else R.drawable.ic_mic
+        ToggleControl(ControlLook(micIcon, R.string.call_mute), muted) { muted = it }
+        val speakerLook = ControlLook(R.drawable.ic_volume_up, R.string.call_speaker)
+        ToggleControl(speakerLook, speaker) { speaker = it }
+        val videoLook = ControlLook(R.drawable.ic_videocam, R.string.call_video)
+        ToggleControl(videoLook, videoOn) { actions.onVideo() }
+        EndControl(label = R.string.call_end, onClick = actions.onEnd)
+    }
+}
+
+/** Decline and Answer in one row. */
+@Composable
+fun IncomingControls(actions: IncomingActions) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        EndControl(label = R.string.call_decline, onClick = actions.onDecline)
+        val answerColors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        )
+        ActionControl(
+            look = ControlLook(R.drawable.ic_call, R.string.call_answer),
+            colors = answerColors,
+            onClick = actions.onAnswer
+        )
+    }
+}
+
+@Composable
+private fun EndControl(@StringRes label: Int, onClick: () -> Unit) {
+    val colors = IconButtonDefaults.filledIconButtonColors(
+        containerColor = EndCallColor,
+        contentColor = Color.White
+    )
+    ActionControl(ControlLook(R.drawable.ic_call_end, label), colors, onClick)
+}
+
+@Composable
+private fun ToggleControl(look: ControlLook, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = IconButtonDefaults.filledIconToggleButtonColors(
+        containerColor = callColors().content.copy(alpha = RESTING_ALPHA),
+        contentColor = callColors().content,
+        checkedContainerColor = MaterialTheme.colorScheme.primary,
+        checkedContentColor = MaterialTheme.colorScheme.onPrimary
+    )
+    LabelledControl(look.label) {
+        FilledIconToggleButton(
+            checked = checked,
+            onCheckedChange = onChange,
+            modifier = Modifier.size(StartCallsSizes.callButton),
+            shape = MaterialTheme.shapes.large,
+            colors = colors
+        ) {
+            Icon(painter = painterResource(look.icon), contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun ActionControl(look: ControlLook, colors: IconButtonColors, onClick: () -> Unit) {
+    LabelledControl(look.label) {
+        FilledIconButton(
+            onClick = onClick,
+            modifier = Modifier.size(StartCallsSizes.callButton),
+            shape = MaterialTheme.shapes.large,
+            colors = colors
+        ) {
+            Icon(painter = painterResource(look.icon), contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun LabelledControl(@StringRes label: Int, button: @Composable () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        button()
+        Text(
+            text = stringResource(label),
+            style = MaterialTheme.typography.labelMedium,
+            color = callColors().contentVariant
+        )
+    }
+}

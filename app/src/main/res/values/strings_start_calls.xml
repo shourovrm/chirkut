@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="start_skip">Skip</string>
+  <string name="start_language">বাংলা</string>
+  <string name="start_step_number">%1$d</string>
+  <string name="empty_home_title">No community yet</string>
+  <string name="start_action_start">Start a community</string>
+  <string name="start_action_how_it_works">How it works</string>
+  <string name="join_step_ask">Ask an admin for an invite</string>
+  <string name="join_step_scan">Scan the code or open the link</string>
+  <string name="join_step_wait">Wait for the admin to let you in</string>
+  <string name="join_action_scan">Scan code</string>
+  <string name="join_action_paste">Paste a link</string>
+  <string name="join_link_title">Invite link</string>
+  <string name="join_link_action">Join</string>
+  <string name="start_step_account">Open a free Cloudflare account</string>
+  <string name="start_step_home">Set up its home</string>
+  <string name="start_step_name">Come back and name it</string>
+  <string name="start_step_invite">Invite people</string>
+  <string name="start_action_begin">Begin</string>
+  <string name="name_title">Name your community</string>
+  <string name="name_action_add_photo">Add photo</string>
+  <string name="name_action_create">Create</string>
+  <string name="how_line_community">A community is the people of one lane or building.</string>
+  <string name="how_line_home">Each community runs on its own home.</string>
+  <string name="how_line_admin">An admin sets the home up and lets people in.</string>
+  <string name="how_line_private">Messages and calls are end-to-end encrypted.</string>
+  <string name="call_mute">Mute</string>
+  <string name="call_speaker">Speaker</string>
+  <string name="call_video">Video</string>
+  <string name="call_end">End</string>
+  <string name="call_decline">Decline</string>
+  <string name="call_answer">Answer</string>
+  <string name="call_voice">Voice call</string>
+  <string name="call_state_low_data">%1$s · Low data</string>
+  <string name="call_switch_camera">Switch camera</string>
+  <string name="rating_title">How was the call?</string>
+  <string name="rating_ended">Call ended, %1$s</string>
+  <string name="rating_good">Good</string>
+  <string name="rating_bad">Bad</string>
+  <string name="rating_voice_cut_out">Voice cut out</string>
+  <string name="rating_delay">Delay</string>
+  <string name="rating_echo">Echo</string>
+  <string name="rating_could_not_hear">Could not hear</string>
+  <string name="rating_dropped">Call dropped</string>
+  <string name="rating_done">Done</string>
+</resources>

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,8 +22,15 @@ import app.chirkut.R
 import app.chirkut.ui.theme.Spacing
 import app.chirkut.ui.theme.WelcomeLogoSize
 
+/** What the buttons of the first screen do. */
+data class WelcomeActions(
+    val onJoin: () -> Unit,
+    val onSkip: () -> Unit,
+    val onLanguage: () -> Unit
+)
+
 @Composable
-fun WelcomeScreen(onJoin: () -> Unit) {
+fun WelcomeScreen(actions: WelcomeActions) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -47,12 +55,23 @@ fun WelcomeScreen(onJoin: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.weight(1f))
-        Button(
-            onClick = onJoin,
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.medium
-        ) {
-            Text(stringResource(R.string.action_join_community))
-        }
+        WelcomeButtons(actions)
+    }
+}
+
+@Composable
+private fun WelcomeButtons(actions: WelcomeActions) {
+    Button(
+        onClick = actions.onJoin,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Text(stringResource(R.string.action_join_community))
+    }
+    TextButton(onClick = actions.onSkip, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.start_skip))
+    }
+    TextButton(onClick = actions.onLanguage, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.start_language))
     }
 }
