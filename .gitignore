@@ -1,0 +1,24 @@
+# Local Claude Code state (settings.json is shared and committed)
+/.claude/*
+!/.claude/settings.json
+
+# Secrets: signing keys and environment files
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# Gradle and Android build outputs
+.gradle/
+build/
+.kotlin/
+local.properties
+captures/
+*.apk
+*.aab
+
+# IDEs and OS files
+.idea/
+*.iml
+.DS_Store

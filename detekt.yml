@@ -1,0 +1,36 @@
+complexity:
+  LongMethod:
+    active: true
+    threshold: 40
+  CyclomaticComplexMethod:
+    active: true
+    threshold: 10
+  LongParameterList:
+    active: true
+    functionThreshold: 4
+    constructorThreshold: 6
+  NestedBlockDepth:
+    active: true
+    threshold: 3
+  LargeClass:
+    active: true
+    threshold: 300
+  TooManyFunctions:
+    active: true
+    thresholdInFiles: 12
+    thresholdInClasses: 12
+
+naming:
+  FunctionNaming:
+    # Composable functions are PascalCase by Compose convention.
+    ignoreAnnotated: ['Composable']
+
+style:
+  ForbiddenComment:
+    active: true
+  MaxLineLength:
+    active: true
+    maxLineLength: 100
+
+formatting:
+  active: false   # ktlint handles formatting

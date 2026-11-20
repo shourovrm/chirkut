@@ -1,0 +1,30 @@
+# Chirkut
+
+A messenger for local communities (chat, voice, video) on Android, with a small server each community runs itself.
+
+## Stack
+android; profile copied from `~/.claude/stacks/android` (configs in repo root; do not edit)
+House style: Kotlin, Compose only, no XML layouts; coroutines, no RxJava
+
+## Commands (always use these, not raw tools)
+- `just check`              lint + types + dead code + tests; once before commit
+- `just slice-check <arg>`  the fastest check for one slice; what a worker runs
+- `just build`              production build
+- `just dev`                local run
+
+## Layout (where things go)
+app/     the Android app (package `app.chirkut`)
+gradle/  version catalog (`libs.versions.toml`) and the Gradle wrapper
+hooks/   the hook that protects lint configs and the justfile
+A new file goes in the directory whose role matches; a new directory is asked for.
+
+## Project facts
+- README.md holds the settled design and the open decisions. Read it before proposing architecture.
+- The repo is a scaffold: one placeholder screen, no messaging, calling or server code.
+- The community server has no directory yet. It gets one, with its own stack profile, once the server platform is decided.
+- Boundaries: the server never receives plaintext messages, keys or media. No hand-written cryptography.
+- Dependencies: Compose (UI toolkit of the chosen stack); detekt and ktlint (required by the android profile).
+- CI: none; not yet decided.
+
+## Notes
+- Decisions and anything longer live in `docs/`; read only when relevant.
