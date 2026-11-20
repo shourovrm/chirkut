@@ -32,13 +32,27 @@ class Messenger(
 
     /** Starts a chat with the given members, for two people or many. */
     suspend fun startChat(chatId: String, memberKeys: List<ByteArray>) = oneAtATime.withLock {
-        val keyPackages = memberKeys.map { key ->
-            checkNotNull(server.takeKeyPackage(key)) { "a member has no key package left" }
-        }
         val group = GroupEncryption.create(self)
-        val added = group.add(memberKeys, keyPackages)
+        val added = group.add(memberKeys, server.takeKeyPackages(memberKeys))
         store.saveGroupState(chatId, group.save())
         store.saveChatMembers(chatId, group.members())
+        val welcome = Envelope(EnvelopeKind.Welcome, chatId, added.welcome).encode()
+        for (key in memberKeys) leave(key, welcome)
+    }
+
+    /**
+     * Adds members to a chat that exists: the commit goes to the members it had and the
+     * welcome to the new ones. Throws IllegalStateException when a new member has no key
+     * package left.
+     */
+    suspend fun addMembers(chatId: String, memberKeys: List<ByteArray>) = oneAtATime.withLock {
+        val group = open(chatId)
+        val oldMembers = group.members().filterNot { it.contentEquals(self.publicKey) }
+        val added = group.add(memberKeys, server.takeKeyPackages(memberKeys))
+        store.saveGroupState(chatId, group.save())
+        store.saveChatMembers(chatId, group.members())
+        val commit = Envelope(EnvelopeKind.Chat, chatId, added.commit).encode()
+        for (key in oldMembers) leave(key, commit)
         val welcome = Envelope(EnvelopeKind.Welcome, chatId, added.welcome).encode()
         for (key in memberKeys) leave(key, welcome)
     }
@@ -119,3 +133,8 @@ class Messenger(
         server.leaveMessage(memberKey, contact.deliveryToken, sealed)
     }
 }
+
+private suspend fun Mailboxes.takeKeyPackages(memberKeys: List<ByteArray>): List<ByteArray> =
+    memberKeys.map { key ->
+        checkNotNull(takeKeyPackage(key)) { "a member has no key package left" }
+    }

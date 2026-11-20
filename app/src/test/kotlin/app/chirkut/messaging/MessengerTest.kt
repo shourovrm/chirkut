@@ -167,4 +167,22 @@ class MessengerTest {
         assertEquals(1, collected.unreadable.size)
         assertFalse(bob.messenger.collect().unreadable.isNotEmpty())
     }
+
+    @Test
+    fun aPersonAddedLaterReadsWhatIsSentAfterwardsAndSoDoTheOldMembers() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        carol.messenger.publishKeyPackages(count = 1)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+
+        alice.messenger.addMembers("chat-1", listOf(carol.identity.publicKey))
+        bob.messenger.collect()
+        carol.messenger.collect()
+        alice.messenger.send("chat-1", hello)
+
+        assertArrayEquals(hello, bob.messenger.collect().items.single().content)
+        assertArrayEquals(hello, carol.messenger.collect().items.single().content)
+        assertEquals(3, alice.store.chatMembers("chat-1").size)
+        assertEquals(3, carol.store.chatMembers("chat-1").size)
+    }
 }

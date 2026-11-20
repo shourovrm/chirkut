@@ -1,9 +1,12 @@
 package app.chirkut.messaging
 
+import android.util.Log
+import app.chirkut.community.ServerException
 import app.chirkut.storage.ChatKind
 
 // A name for the announcements chat that is stored but never shown: the screens use their own
 // words for it.
+private const val TAG = "ChatStarting"
 private const val ANNOUNCEMENTS_TITLE = "announcements"
 
 /** The chat with this person, started if there is none. */
@@ -17,3 +20,31 @@ suspend fun ChatService.startGroup(title: String, contacts: List<Contact>): Stri
 /** The announcements chat holds every member. Only an admin starts it. */
 suspend fun ChatService.startAnnouncements(): String =
     startChat(ANNOUNCEMENTS_TITLE, ChatKind.Announcements, members.everyone())
+
+/** Adds people to a chat that exists. Throws like [startChat]. */
+suspend fun ChatService.addPeople(chatId: String, contacts: List<Contact>) =
+    session.messenger.addMembers(chatId, contacts.map { it.key })
+
+/**
+ * Adds the members who are not in the announcements chat yet, such as people let in after it
+ * was started. Only an admin's phone does it.
+ */
+suspend fun ChatService.addNewMembersToAnnouncements() {
+    val chatId = storage.chats.announcementsId() ?: return
+    if (!isSelfAdmin()) return
+    val inChat = storage.members.keys(chatId).toSet()
+    for (member in members.everyone().filter { it.key.toHex() !in inChat }) {
+        addToAnnouncements(chatId, member)
+    }
+}
+
+// One at a time, so a member without a key package does not hold back the others.
+private suspend fun ChatService.addToAnnouncements(chatId: String, member: Contact) {
+    try {
+        addPeople(chatId, listOf(member))
+    } catch (e: ServerException) {
+        Log.w(TAG, "a member was not added to the announcements chat", e)
+    } catch (e: IllegalStateException) {
+        Log.w(TAG, "a member was not added to the announcements chat", e)
+    }
+}

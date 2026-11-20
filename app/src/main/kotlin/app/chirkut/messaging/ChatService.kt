@@ -18,7 +18,7 @@ private const val TYPE_ANNOUNCEMENTS = "announcements"
  */
 class ChatService(
     val storage: ChatStorage,
-    private val session: Session,
+    internal val session: Session,
     val members: CommunityMembers,
     val vault: FileVault,
     onCall: suspend (ByteArray, CallBody) -> Unit = { _, _ -> }
