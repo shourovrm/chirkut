@@ -94,6 +94,12 @@ class ConversationState(
         clearSelection()
     }
 
+    /** The photos and videos among the selected messages. */
+    fun selectedMedia(): List<MessageContent> = messages
+        .filter { it.id in selectedIds }
+        .map { it.content }
+        .filter { it is PhotoContent || it is VideoContent }
+
     fun selectedText(): String {
         val lines = mutableListOf<String>()
         for (message in messages) {

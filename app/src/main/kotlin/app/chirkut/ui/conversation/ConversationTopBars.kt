@@ -120,7 +120,12 @@ private fun ChatMenu(actions: ChatBarActions) {
 /** Replaces the chat bar while messages are selected. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectionTopBar(count: Int, actions: SelectionActions) {
+fun SelectionTopBar(
+    count: Int,
+    actions: SelectionActions,
+    // Null unless a photo or a video is selected.
+    onSaveToGallery: (() -> Unit)? = null
+) {
     TopAppBar(
         title = { Text(count.toString()) },
         navigationIcon = {
@@ -129,6 +134,9 @@ fun SelectionTopBar(count: Int, actions: SelectionActions) {
         actions = {
             BarIconButton(R.drawable.ic_reply, R.string.conversation_reply, actions.onReply)
             BarIconButton(R.drawable.ic_content_copy, R.string.conversation_copy, actions.onCopy)
+            onSaveToGallery?.let {
+                BarIconButton(R.drawable.ic_download, R.string.conversation_save_to_gallery, it)
+            }
             BarIconButton(R.drawable.ic_share, R.string.conversation_share, actions.onShare)
             IconButton(onClick = actions.onDelete) {
                 Icon(

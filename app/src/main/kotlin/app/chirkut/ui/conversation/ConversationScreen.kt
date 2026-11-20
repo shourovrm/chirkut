@@ -75,7 +75,12 @@ private fun ConversationTopBar(
         return
     }
     val context = LocalContext.current
-    SelectionTopBar(state.selectedIds.size, selectionActions(state, context))
+    val saveToGallery = rememberSaveToGallery(state)
+    SelectionTopBar(
+        count = state.selectedIds.size,
+        actions = selectionActions(state, context),
+        onSaveToGallery = saveToGallery.takeIf { state.selectedMedia().isNotEmpty() }
+    )
 }
 
 private fun selectionActions(state: ConversationState, context: Context) = SelectionActions(
