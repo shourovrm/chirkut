@@ -1,0 +1,104 @@
+import { HttpError, json } from "../lib/http";
+import { PROFILE_MAX_CHARS, PUSH_ADDRESS_MAX_CHARS } from "../lib/limits";
+import { base64urlField, keyField, parseObject, textField } from "../lib/validate";
+import type { Call, Member, Role } from "./call";
+
+export function roleOf(sql: SqlStorage, publicKey: string): Role | "pending" | null {
+  const rows = sql.exec<{ role: Role | "pending" }>("SELECT role FROM members WHERE public_key = ?", publicKey).toArray();
+  return rows[0]?.role ?? null;
+}
+
+function countAdmins(sql: SqlStorage): number {
+  return sql.exec<{ total: number }>("SELECT count(*) AS total FROM members WHERE role = 'admin'").one().total;
+}
+
+function requireAnotherAdmin(sql: SqlStorage): void {
+  if (countAdmins(sql) <= 1) {
+    throw new HttpError(409, "a community must keep at least one admin");
+  }
+}
+
+export function listMembers(call: Call, member: Member): Response {
+  const rows = call.sql
+    .exec<{ public_key: string; role: string; profile: string }>("SELECT public_key, role, profile FROM members ORDER BY rowid")
+    .toArray();
+  const members = rows
+    .filter((row) => row.role !== "pending")
+    .map((row) => ({ key: row.public_key, role: row.role, profile: row.profile }));
+  if (member.role !== "admin") {
+    return json({ members });
+  }
+  const waiting = rows.filter((row) => row.role === "pending").map((row) => ({ key: row.public_key, profile: row.profile }));
+  return json({ members, waiting });
+}
+
+export function approveMember(call: Call): Response {
+  const approved = call.sql
+    .exec("UPDATE members SET role = 'member' WHERE public_key = ? AND role = 'pending' RETURNING public_key", call.params.key)
+    .toArray();
+  if (approved.length === 0) {
+    throw new HttpError(404, "nobody is waiting with that key");
+  }
+  return json({ ok: true });
+}
+
+export function removeMember(call: Call, member: Member): Response {
+  const target = call.params.key;
+  if (member.role !== "admin" && member.publicKey !== target) {
+    throw new HttpError(403, "only an admin can remove another member");
+  }
+  const role = roleOf(call.sql, target);
+  if (role === null) {
+    throw new HttpError(404, "no such member");
+  }
+  if (role === "admin") {
+    requireAnotherAdmin(call.sql);
+  }
+  call.sql.exec("DELETE FROM members WHERE public_key = ?", target);
+  call.sql.exec("DELETE FROM messages WHERE recipient = ?", target);
+  call.sql.exec("DELETE FROM mailbox_rate WHERE recipient = ?", target);
+  call.sql.exec("DELETE FROM key_packages WHERE owner = ?", target);
+  for (const socket of call.state.getWebSockets(target)) {
+    socket.close(1000, "removed");
+  }
+  return json({ ok: true });
+}
+
+export function setRole(call: Call): Response {
+  const target = call.params.key;
+  const role = parseObject(call.body).role;
+  if (role !== "admin" && role !== "member") {
+    throw new HttpError(400, "role must be 'admin' or 'member'");
+  }
+  const current = roleOf(call.sql, target);
+  if (current !== "admin" && current !== "member") {
+    throw new HttpError(404, "no such member");
+  }
+  if (current === "admin" && role === "member") {
+    requireAnotherAdmin(call.sql);
+  }
+  call.sql.exec("UPDATE members SET role = ? WHERE public_key = ?", role, target);
+  return json({ ok: true });
+}
+
+export function updateMe(call: Call, member: Member): Response {
+  const body = parseObject(call.body);
+  const changes = ["profile", "deliveryTokenHash", "pushAddress"].filter((name) => name in body);
+  if (changes.length === 0) {
+    throw new HttpError(400, "send at least one of profile, deliveryTokenHash, pushAddress");
+  }
+  // Validate everything before writing anything.
+  const profile = "profile" in body ? base64urlField(body, "profile", PROFILE_MAX_CHARS) : null;
+  const tokenHash = "deliveryTokenHash" in body ? keyField(body, "deliveryTokenHash") : null;
+  const pushAddress = "pushAddress" in body ? textField(body, "pushAddress", PUSH_ADDRESS_MAX_CHARS) : null;
+  if (profile !== null) {
+    call.sql.exec("UPDATE members SET profile = ? WHERE public_key = ?", profile, member.publicKey);
+  }
+  if (tokenHash !== null) {
+    call.sql.exec("UPDATE members SET token_hash = ? WHERE public_key = ?", tokenHash, member.publicKey);
+  }
+  if (pushAddress !== null) {
+    call.sql.exec("UPDATE members SET push_address = ? WHERE public_key = ?", pushAddress, member.publicKey);
+  }
+  return json({ ok: true });
+}

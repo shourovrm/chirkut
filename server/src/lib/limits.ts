@@ -1,0 +1,24 @@
+export const CLOCK_SKEW_SECONDS = 60;
+export const JSON_BODY_MAX_BYTES = 64 * 1024;
+
+export const MESSAGE_MAX_BYTES = 256 * 1024;
+// A message travels as base64url inside JSON, which is 4/3 as long.
+export const MESSAGE_REQUEST_MAX_BYTES = Math.ceil((MESSAGE_MAX_BYTES * 4) / 3) + 1024;
+export const MAILBOX_MESSAGES_PER_MINUTE = 120;
+export const MAILBOX_PAGE_SIZE = 50;
+export const ACK_MAX_IDS = 100;
+
+export const FILE_MAX_BYTES = 16 * 1024 * 1024;
+// Below the 2 MB limit of one SQLite value in a Durable Object.
+export const FILE_CHUNK_BYTES = 1024 * 1024;
+
+export const KEY_PACKAGE_MAX_CHARS = 8192;
+export const KEY_PACKAGES_MAX_STORED = 100;
+
+export const PROFILE_MAX_CHARS = 16 * 1024;
+export const NAME_MAX_CHARS = 100;
+export const PUSH_ADDRESS_MAX_CHARS = 1024;
+
+export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+export const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
+export const TURN_TTL_SECONDS = 4 * 60 * 60;

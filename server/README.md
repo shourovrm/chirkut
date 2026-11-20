@@ -1,0 +1,64 @@
+# Chirkut community server
+
+One Cloudflare Worker that holds many communities. Each community is one
+Durable Object (a small stateful unit with its own SQLite database), so all
+requests for a community meet in one place and need no locks. The server
+stores and forwards bytes it cannot read: no private key, no message in plain
+form, no sender name. The contract, request by request, is
+[docs/server.md](../docs/server.md).
+
+A second, tiny Durable Object (`Setup`) holds the one-time setup code.
+
+## Layout
+
+    src/index.ts            Worker entry: setup page, POST /setup, hands /c/{id}/... to the community
+    src/setup/              setup code, setup page, inline QR code encoder
+    src/community/          the community Durable Object: route table, one file per concept
+    src/lib/                bytes, JSON and HTTP helpers, input validation, limits
+    test/                   tests that run inside the Workers runtime (@cloudflare/vitest-plugin)
+
+## Run locally
+
+    npm install
+    npm run dev          # http://localhost:8787, state kept under .wrangler/
+    npm test             # tests in the Workers runtime
+    npm run typecheck
+
+Open http://localhost:8787 to see the setup page. The "Open in Chirkut" link
+and QR code carry the one-time setup code; `POST /setup` spends it.
+
+`npm run types` regenerates `worker-configuration.d.ts` after
+`wrangler.jsonc` changes.
+
+## Deploy
+
+    npm install
+    npx wrangler login
+    npm run deploy
+
+Wrangler prints the server's address (`https://chirkut-server.<account>.workers.dev`).
+Open it in a browser: the page shows the setup link and QR code. Use them
+from the Chirkut app to create the community. The code works once; after
+that the page only says the server is set up.
+
+### Optional settings
+
+| Setting | Where | Effect |
+|---|---|---|
+| `RELAY_URL` | `vars` in `wrangler.jsonc` | address of the push relay Worker; empty means no wake-up calls |
+| `TURN_KEY_ID` | `vars` in `wrangler.jsonc` | id of a Cloudflare Realtime TURN key (dashboard, Realtime, TURN) |
+| `TURN_KEY_API_TOKEN` | secret: `npx wrangler secret put TURN_KEY_API_TOKEN` | the TURN key's API token |
+
+With either TURN value missing, `GET /c/{c}/turn` answers with a STUN-only
+list, which works for calls between phones that can reach each other directly.
+
+## Things to know
+
+- A request is signed with the member's Ed25519 key; the signed text is
+  `{method}\n{path}\n{unixSeconds}\n{sha256 of the body, base64url}`. The time may
+  differ from the server clock by 60 seconds. A captured request can be
+  replayed inside that window, so run the server only over HTTPS (workers.dev
+  and custom domains are).
+- A message or file is deleted 30 days after it arrived. The clean-up alarm
+  runs once a day while a community holds any, so deletion can be up to a day late.
+- Request logs hold addresses (community id, member public keys) but no bodies.

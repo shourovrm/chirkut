@@ -1,0 +1,19 @@
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [
+    cloudflareTest({
+      wrangler: { configPath: "./wrangler.jsonc" },
+      // Set so the tests can exercise the push relay and the TURN service
+      // (both are mocked; nothing leaves the machine).
+      miniflare: {
+        bindings: {
+          RELAY_URL: "https://relay.test",
+          TURN_KEY_ID: "turn-key-id",
+          TURN_KEY_API_TOKEN: "turn-token",
+        },
+      },
+    }),
+  ],
+});
