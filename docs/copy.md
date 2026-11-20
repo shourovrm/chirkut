@@ -43,6 +43,8 @@ allowed technical phrase.
   capitals.
 - Numbers a person cannot act on stay out of the main screens.
 - Times are short: 9:12, Yesterday, Mon, 12 Nov.
+- In a settings row the second line is the current value and nothing else.
+  A row that needs a sentence to be understood gets a clearer label instead.
 
 ## Changed strings
 
