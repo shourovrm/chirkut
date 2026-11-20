@@ -76,13 +76,20 @@ moving to a new phone.
 - Sharing a message or attachment to another app through the Android share
   sheet.
 - Previews in a chat: a photo, the first page of a PDF, and a card for a
-  link. The sender's phone makes the link card, so the receiver's phone
+  link with the page title, the site name and a thumbnail. The sender's
+  phone makes the link card, so the receiver's phone
   contacts no website until the person opens the link.
 - Opening: a tapped link shows its full address and asks before it opens
   in the phone's browser. A file can be opened with another app, saved or
   shared. The app has no browser of its own.
 - Invites: an admin shows a QR code in person, or sends the invite link
   through any app with the Android share sheet.
+- Test reports, temporary. While the app is being tuned, test builds
+  record call and delivery quality and ask "How was the call?" after each
+  call. With the tester's agreement the report goes to an address the
+  developer runs. It holds no names, message content, keys, internet
+  addresses or who called whom. Public builds do not send reports. The
+  whole feature is removed once the quality is settled.
 - Profiles: a photo, a name and an about line. Only members of the community
   see a profile, and the server stores it in a form it cannot read.
 

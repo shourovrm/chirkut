@@ -82,6 +82,17 @@ mute or leave a community. An admin also has these.
 | Disappearing messages in groups | Each group decides, or one fixed time | Each group decides |
 | Admins | add or remove an admin | the founder |
 
+## Test reports
+
+Only in test builds, and removed with the feature.
+
+| Setting | Choices | Default |
+|---|---|---|
+| Send reports | on, off | asked once at first start |
+| Ask after each call | on, off | on |
+| What is sent | shows the last report in full | |
+| Send a report now | an action | |
+
 ## Storage, phone and about
 
 Storage shows the space used and can delete downloaded photos and files
