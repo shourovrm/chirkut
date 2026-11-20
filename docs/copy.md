@@ -46,5 +46,4 @@ allowed technical phrase.
 
 ## Changed strings
 
-None yet. The scaffold has one placeholder screen. The copy test is added
-with the first real screen and scans for the words listed above.
+None yet. `CopyTest` scans the string files for the words listed above.

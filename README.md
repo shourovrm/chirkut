@@ -5,8 +5,8 @@ calls on Android. A chirkut is a small handwritten note.
 
 ## Status
 
-The repository holds a scaffold only. The app builds and shows a placeholder
-screen. No messaging, calling or server code exists yet.
+The app builds and shows a welcome screen with the final theme, launcher icon
+and splash screen. No messaging, calling or server code exists yet.
 
 ## Design
 

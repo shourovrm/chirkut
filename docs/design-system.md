@@ -97,4 +97,4 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 A test fails on a size, colour or text literal outside `ui/theme` and
 `res/values/strings.xml`. Allowed raw dp values are 2, 4, 6 and 10. Allowed
 radii are 8, 12, 16 and full. Allowed type sizes are the Material 3 roles.
-The gate is added with the first real screen.
+`DesignGateTest` runs these checks in `just check`.
