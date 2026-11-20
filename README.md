@@ -28,6 +28,12 @@ These points are settled.
   Two contacts confirm each other with a security code: they scan each
   other's QR code or compare a number. The number is computed from both
   keys, so both phones show the same one.
+- Sending is sealed. A message carries its sender's identity only inside
+  the encrypted part, and a phone sends without logging in, showing a token
+  that proves membership of the chat. The server learns which chat or
+  person a message is for, not who sent it. The server still sees the
+  internet address a message came from, and in a small chat the timing can
+  give the sender away.
 - The community server is a Cloudflare Worker written in TypeScript, and
   Cloudflare's relay carries calls that cannot connect directly. A community
   needs no machine of its own.
@@ -69,6 +75,12 @@ The look of the app is set in `docs/design-system.md`, its wording in
 - Group calls. Direct connections work for about four to six people. Larger
   calls need a media server, and the media must then be encrypted per frame
   on the phone so the server cannot decode it.
+- Contact codes. Proposed, not yet approved: a QR code or link holding a
+  person's public key, their server's address and a delivery token, so two
+  people in different communities can chat and call one to one.
+- People without a community. They have no server to receive on. The
+  choices are that one of them starts a community, or that the project
+  runs one default server. Running it makes the project a service operator.
 - Name. No messenger named Chirkut was found on the Play Store in November
   2026. The trademark register has not been searched.
 
