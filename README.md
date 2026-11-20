@@ -25,7 +25,9 @@ These points are settled.
   phone to phone when the networks allow it and goes through a relay
   (a TURN server) when they do not.
 - A user is a key pair generated on the phone, with no phone number.
-  Contacts verify each other by scanning a QR code.
+  Two contacts confirm each other with a security code: they scan each
+  other's QR code or compare a number. The number is computed from both
+  keys, so both phones show the same one.
 - The community server is a Cloudflare Worker written in TypeScript, and
   Cloudflare's relay carries calls that cannot connect directly. A community
   needs no machine of its own.

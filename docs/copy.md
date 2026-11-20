@@ -19,7 +19,8 @@ Bangla. Bangla strings are written as Bangla, not translated word for word.
 | poll | a question with choices |
 | event | a notice with a date and a place |
 | invite | the code or link that lets a person join |
-| verify | two people scanning each other's code |
+| security code | the QR code and number two people compare to confirm each other |
+| verified | the mark on a person whose security code was checked |
 | profile | a member's photo, name and about line |
 | low data | the mode that saves mobile data |
 
