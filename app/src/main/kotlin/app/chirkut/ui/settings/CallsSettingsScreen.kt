@@ -22,6 +22,8 @@ fun CallsSettingsScreen(access: SettingsAccess, nav: SettingsNav, actions: Phone
             access.change { it.copy(hideInternetAddress = on) }
         }
         RingingRows(access, actions)
+        // Temporary, with the test reports: hear your own voice back to judge the sound.
+        ValueRow(R.string.settings_test_call, "", actions.onTestCall)
     }
 }
 

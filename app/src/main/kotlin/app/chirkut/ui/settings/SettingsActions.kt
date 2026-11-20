@@ -20,7 +20,8 @@ data class PhoneActions(
     val onMoveToNewPhone: () -> Unit = {},
     val onPickRingtone: () -> Unit = {},
     val onPickNotificationSound: () -> Unit = {},
-    val onDeleteDownloads: (olderThan: CleanupAge) -> Unit = {}
+    val onDeleteDownloads: (olderThan: CleanupAge) -> Unit = {},
+    val onTestCall: () -> Unit = {}
 )
 
 data class AboutActions(val onOpenLicences: () -> Unit = {}, val onOpenSource: () -> Unit = {})

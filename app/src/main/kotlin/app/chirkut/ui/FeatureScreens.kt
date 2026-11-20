@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.announcementsScreens
+import app.chirkut.ui.call.TEST_CALL_ROUTE
 import app.chirkut.ui.call.callEngineScreens
 import app.chirkut.ui.chats.chatsScreens
 import app.chirkut.ui.conversation.conversationRoute
@@ -16,6 +17,7 @@ import app.chirkut.ui.people.ROUTE_EDIT_PROFILE
 import app.chirkut.ui.people.peopleScreens
 import app.chirkut.ui.people.securityCodeRoute
 import app.chirkut.ui.settings.CommunityActions
+import app.chirkut.ui.settings.PhoneActions
 import app.chirkut.ui.settings.SettingsActions
 import app.chirkut.ui.settings.settingsScreens
 import app.chirkut.ui.start.JOIN_GUIDE
@@ -44,6 +46,7 @@ internal fun NavGraphBuilder.featureScreens(navController: NavHostController) {
                 onOpenSecurityCode = { navController.navigate(securityCodeRoute(OWN_MEMBER_ID)) },
                 onOpenBlocked = { navController.navigate(ROUTE_BLOCKED) }
             ),
+            phone = PhoneActions(onTestCall = { navController.navigate(TEST_CALL_ROUTE) }),
             communities = CommunityActions(
                 onJoin = { navController.navigate(JOIN_GUIDE) },
                 onStart = { navController.navigate(START_GUIDE) }

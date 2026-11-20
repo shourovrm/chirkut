@@ -117,4 +117,5 @@
     <item quantity="one">%d day</item>
     <item quantity="other">%d days</item>
   </plurals>
+  <string name="settings_test_call">Test call</string>
 </resources>

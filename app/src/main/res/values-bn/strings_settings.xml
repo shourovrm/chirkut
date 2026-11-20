@@ -117,4 +117,5 @@
     <item quantity="one">%d দিন</item>
     <item quantity="other">%d দিন</item>
   </plurals>
+  <string name="settings_test_call">পরীক্ষামূলক কল</string>
 </resources>
