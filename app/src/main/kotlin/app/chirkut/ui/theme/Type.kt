@@ -4,21 +4,30 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import app.chirkut.R
 
-// Hind Siliguri is drawn for Bangla and Latin together, so both scripts share one face.
-private val HindSiliguri = FontFamily(
-    Font(R.font.hind_siliguri_regular, FontWeight.Normal),
-    Font(R.font.hind_siliguri_medium, FontWeight.Medium),
-    Font(R.font.hind_siliguri_semibold, FontWeight.SemiBold)
+// Inter has no Bangla letters, so Bangla text falls back to the phone's own Bangla
+// font, which is Noto Sans Bengali on stock Android.
+private val Inter = FontFamily(
+    interAt(FontWeight.Normal),
+    interAt(FontWeight.Medium),
+    interAt(FontWeight.SemiBold)
+)
+
+// inter.ttf is one variable font file; each weight is a setting of its weight axis.
+private fun interAt(weight: FontWeight) = Font(
+    resId = R.font.inter,
+    weight = weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight))
 )
 
 private val Material = Typography()
 
-private fun TextStyle.asText() = copy(fontFamily = HindSiliguri)
+private fun TextStyle.asText() = copy(fontFamily = Inter)
 
-private fun TextStyle.asTitle() = copy(fontFamily = HindSiliguri, fontWeight = FontWeight.SemiBold)
+private fun TextStyle.asTitle() = copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold)
 
 // Sizes and line heights stay Material 3. Only the face and the title weight change.
 internal val ChirkutTypography = Typography(

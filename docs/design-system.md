@@ -9,8 +9,8 @@ the mockups on 2026-11-20.
 
 ## Direction
 
-- Typeface: Hind Siliguri, weights 400, 500 and 600, for every type role in
-  English and Bangla. It is the wordmark typeface too.
+- Typeface: Inter, weights 400, 500 and 600, for every type role and for the
+  wordmark. Bangla text uses Noto Sans Bengali, the phone's own Bangla font.
 - Shape: messages 8dp. Buttons, text fields, avatars and icon containers 12dp.
   Floating action button and call buttons 16dp. Chips 8dp. Unread counts and
   the navigation indicator are fully round.
