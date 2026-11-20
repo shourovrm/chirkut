@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="people_message">বার্তা</string>
+  <string name="people_video">ভিডিও</string>
+  <string name="people_scanned_on">%1$s তারিখে স্ক্যান করা হয়েছে</string>
+  <string name="people_security_code">নিরাপত্তা কোড</string>
+  <string name="people_disappearing">অদৃশ্য হওয়া বার্তা</string>
+  <string name="people_notifications">বিজ্ঞপ্তি</string>
+  <string name="people_on">চালু</string>
+  <string name="people_off">বন্ধ</string>
+  <string name="people_block">ব্লক করুন</string>
+  <string name="people_report">অ্যাডমিনদের জানান</string>
+  <string name="people_make_admin">অ্যাডমিন বানান</string>
+  <string name="people_remove_admin">অ্যাডমিন থেকে সরান</string>
+  <string name="people_remove">কমিউনিটি থেকে সরান</string>
+  <string name="people_cancel">বাতিল</string>
+  <string name="people_block_title">%1$s-কে ব্লক করবেন?</string>
+  <string name="people_block_body">উনি আর আপনাকে বার্তা পাঠাতে বা কল করতে পারবেন না।</string>
+  <string name="people_report_title">%1$s-কে অ্যাডমিনদের কাছে জানাবেন?</string>
+  <string name="people_report_body">শুধু অ্যাডমিনরা আপনার জানানো কথা দেখতে পাবেন।</string>
+  <string name="people_make_admin_title">%1$s-কে অ্যাডমিন বানাবেন?</string>
+  <string name="people_make_admin_body">উনি নতুন সদস্যদের অনুমোদন দিতে ও নোটিশ দিতে পারবেন।</string>
+  <string name="people_remove_admin_title">%1$s-কে অ্যাডমিন থেকে সরাবেন?</string>
+  <string name="people_remove_admin_body">উনি কমিউনিটিতেই থাকবেন।</string>
+  <string name="people_remove_title">%1$s-কে কমিউনিটি থেকে সরাবেন?</string>
+  <string name="people_remove_body">নতুন আমন্ত্রণ পেলে উনি আবার যোগ দিতে পারবেন।</string>
+  <string name="people_security_hint">%1$s-এর কোড স্ক্যান করুন, অথবা নম্বর মিলিয়ে দেখুন।</string>
+  <string name="people_scan_code">কোড স্ক্যান করুন</string>
+  <string name="people_numbers_match">নম্বর মিলেছে</string>
+  <string name="people_qr_code">কিউআর কোড</string>
+  <string name="people_share_link">লিংক শেয়ার করুন</string>
+  <string name="people_copy_link">লিংক কপি করুন</string>
+  <string name="people_invite_text">চিরকুটে %1$s-এ যোগ দিন
+%2$s</string>
+  <string name="people_approve">অনুমোদন দিন</string>
+  <string name="people_decline">বাদ দিন</string>
+  <string name="people_nobody_waiting">কেউ অপেক্ষায় নেই।</string>
+  <string name="people_add_admin">অ্যাডমিন যোগ করুন</string>
+  <string name="people_founder">কমিউনিটি শুরু করেছেন</string>
+  <string name="people_add_photo">ছবি যোগ করুন</string>
+  <string name="people_save">সংরক্ষণ করুন</string>
+</resources>
