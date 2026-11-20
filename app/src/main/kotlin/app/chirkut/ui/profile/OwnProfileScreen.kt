@@ -80,7 +80,7 @@ private fun ProfileTopBar(onBack: () -> Unit) {
 }
 
 @Composable
-private fun ProfileField(value: String, onChange: (String) -> Unit, label: Int) {
+internal fun ProfileField(value: String, onChange: (String) -> Unit, label: Int) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,

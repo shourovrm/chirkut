@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="people_message">Message</string>
+  <string name="people_video">Video</string>
+  <string name="people_scanned_on">Scanned %1$s</string>
+  <string name="people_security_code">Security code</string>
+  <string name="people_disappearing">Disappearing messages</string>
+  <string name="people_notifications">Notifications</string>
+  <string name="people_on">On</string>
+  <string name="people_off">Off</string>
+  <string name="people_block">Block</string>
+  <string name="people_report">Report to admins</string>
+  <string name="people_make_admin">Make admin</string>
+  <string name="people_remove_admin">Remove as admin</string>
+  <string name="people_remove">Remove from community</string>
+  <string name="people_cancel">Cancel</string>
+  <string name="people_block_title">Block %1$s?</string>
+  <string name="people_block_body">They can no longer message or call you.</string>
+  <string name="people_report_title">Report %1$s to admins?</string>
+  <string name="people_report_body">Only admins see your report.</string>
+  <string name="people_make_admin_title">Make %1$s an admin?</string>
+  <string name="people_make_admin_body">They can approve people and post notices.</string>
+  <string name="people_remove_admin_title">Remove %1$s as admin?</string>
+  <string name="people_remove_admin_body">They stay in the community.</string>
+  <string name="people_remove_title">Remove %1$s from the community?</string>
+  <string name="people_remove_body">They can join again with a new invite.</string>
+  <string name="people_security_hint">Scan %1$s\'s code, or compare the numbers.</string>
+  <string name="people_scan_code">Scan code</string>
+  <string name="people_numbers_match">Numbers match</string>
+  <string name="people_qr_code">QR code</string>
+  <string name="people_share_link">Share link</string>
+  <string name="people_copy_link">Copy link</string>
+  <string name="people_invite_text">Join %1$s on Chirkut
+%2$s</string>
+  <string name="people_approve">Approve</string>
+  <string name="people_decline">Decline</string>
+  <string name="people_nobody_waiting">No one is waiting.</string>
+  <string name="people_add_admin">Add admin</string>
+  <string name="people_founder">Started the community</string>
+  <string name="people_add_photo">Add photo</string>
+  <string name="people_save">Save</string>
+</resources>
