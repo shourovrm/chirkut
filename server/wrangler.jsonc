@@ -12,5 +12,5 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Community", "Setup"] }],
   // An empty value means "not set": no wake-up calls, STUN-only call servers.
   // TURN_KEY_API_TOKEN is a secret and is set with `wrangler secret put`.
-  "vars": { "RELAY_URL": "", "TURN_KEY_ID": "" }
+  "vars": { "RELAY_URL": "https://chirkut-push-relay.shourovrm.workers.dev", "TURN_KEY_ID": "" }
 }

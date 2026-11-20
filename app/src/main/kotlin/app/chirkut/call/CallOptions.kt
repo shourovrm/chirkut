@@ -5,7 +5,7 @@ import app.chirkut.settings.LowData
 enum class CallRole { Caller, Callee }
 
 /** One relay address of the community: where a call goes when two phones cannot meet directly. */
-data class RelayAddress(val host: String, val username: String, val password: String)
+data class RelayAddress(val url: String, val username: String, val password: String)
 
 /** Everything about one call that the person's settings and the community decide. */
 data class CallOptions(

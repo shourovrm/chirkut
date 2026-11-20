@@ -2,21 +2,12 @@ package app.chirkut.call
 
 import org.webrtc.PeerConnection
 
-private const val STANDARD_PORT = 3478
-
-// Restrictive networks often let only encrypted traffic on port 443 through.
-private const val RESTRICTIVE_PORT = 443
-
+// The community server hands out complete addresses (stun:, turn: and turns: on port 443
+// for restrictive networks), each with the short-lived name and password it needs.
 private fun RelayAddress.iceServer(): PeerConnection.IceServer {
-    val addresses = listOf(
-        "stun:$host:$STANDARD_PORT",
-        "turn:$host:$STANDARD_PORT?transport=udp",
-        "turns:$host:$RESTRICTIVE_PORT?transport=tcp"
-    )
-    return PeerConnection.IceServer.builder(addresses)
-        .setUsername(username)
-        .setPassword(password)
-        .createIceServer()
+    val builder = PeerConnection.IceServer.builder(url)
+    if (username.isNotEmpty()) builder.setUsername(username).setPassword(password)
+    return builder.createIceServer()
 }
 
 /** How a phone looks for a route to the other phone, and keeps looking while the call runs. */
