@@ -29,28 +29,36 @@ function open(method: string, path: string, handler: OpenHandler, maxBody = JSON
   return { method, path: new RegExp(`^${path}$`), who: "anyone", handler, maxBody };
 }
 
-function signed(method: string, path: string, who: "member" | "admin", handler: MemberHandler, maxBody = JSON_BODY_MAX_BYTES): Route {
+interface SignedRoute {
+  method: string;
+  path: string;
+  who: "member" | "admin";
+  handler: MemberHandler;
+  maxBody?: number;
+}
+
+function signed({ method, path, who, handler, maxBody = JSON_BODY_MAX_BYTES }: SignedRoute): Route {
   return { method, path: new RegExp(`^${path}$`), who, handler, maxBody };
 }
 
-export const routes: Route[] = [
+const routes: Route[] = [
   open("GET", "/", describeCommunity),
-  signed("POST", "/invites", "admin", createInvite),
+  signed({ method: "POST", path: "/invites", who: "admin", handler: createInvite }),
   open("POST", "/join", join),
-  signed("GET", "/members", "member", listMembers),
-  signed("POST", `/members/${KEY}/approve`, "admin", approveMember),
-  signed("POST", `/members/${KEY}/remove`, "member", removeMember),
-  signed("POST", `/members/${KEY}/role`, "admin", setRole),
-  signed("PUT", "/me", "member", updateMe),
-  signed("POST", "/key-packages", "member", uploadKeyPackages),
+  signed({ method: "GET", path: "/members", who: "member", handler: listMembers }),
+  signed({ method: "POST", path: `/members/${KEY}/approve`, who: "admin", handler: approveMember }),
+  signed({ method: "POST", path: `/members/${KEY}/remove`, who: "member", handler: removeMember }),
+  signed({ method: "POST", path: `/members/${KEY}/role`, who: "admin", handler: setRole }),
+  signed({ method: "PUT", path: "/me", who: "member", handler: updateMe }),
+  signed({ method: "POST", path: "/key-packages", who: "member", handler: uploadKeyPackages }),
   open("POST", `/members/${KEY}/key-package`, takeKeyPackage),
   open("POST", `/mailboxes/${KEY}`, deliver, MESSAGE_REQUEST_MAX_BYTES),
-  signed("GET", "/mailbox", "member", listMessages),
-  signed("POST", "/mailbox/ack", "member", acknowledge),
-  signed("GET", "/live", "member", openLive),
-  signed("POST", "/files", "member", uploadFile, FILE_MAX_BYTES),
+  signed({ method: "GET", path: "/mailbox", who: "member", handler: listMessages }),
+  signed({ method: "POST", path: "/mailbox/ack", who: "member", handler: acknowledge }),
+  signed({ method: "GET", path: "/live", who: "member", handler: openLive }),
+  signed({ method: "POST", path: "/files", who: "member", handler: uploadFile, maxBody: FILE_MAX_BYTES }),
   open("GET", "/files/(?<id>[\\w-]{22})", downloadFile),
-  signed("GET", "/turn", "member", (call) => callServers(call.env)),
+  signed({ method: "GET", path: "/turn", who: "member", handler: (call) => callServers(call.env) }),
 ];
 
 export function findRoute(method: string, path: string): { route: Route; params: Record<string, string> } {
