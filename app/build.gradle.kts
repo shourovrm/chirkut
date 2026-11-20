@@ -80,6 +80,7 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     implementation(libs.sqlcipher)
+    implementation(libs.mls)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
 }

@@ -2,6 +2,9 @@ package app.chirkut.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -50,6 +53,9 @@ import app.chirkut.ui.start.callRoute
 import app.chirkut.ui.start.videoCallRoute
 import kotlinx.coroutines.launch
 
+// Material 3's "short 2" duration. The library's default fade is seven times longer.
+private const val SCREEN_FADE_MILLIS = 100
+
 private const val WELCOME = "welcome"
 private const val OWN_PROFILE = "own_profile"
 private const val NO_COMMUNITY = "no_community"
@@ -92,7 +98,15 @@ fun ChirkutApp() {
     val startRoute = start ?: return
     val navController = rememberNavController()
     val scope = rememberCoroutineScope()
-    NavHost(navController, startDestination = startRoute) {
+    NavHost(
+        navController = navController,
+        startDestination = startRoute,
+        // One quick cross-fade for every move between screens, forwards and back.
+        enterTransition = { fadeIn(tween(SCREEN_FADE_MILLIS)) },
+        exitTransition = { fadeOut(tween(SCREEN_FADE_MILLIS)) },
+        popEnterTransition = { fadeIn(tween(SCREEN_FADE_MILLIS)) },
+        popExitTransition = { fadeOut(tween(SCREEN_FADE_MILLIS)) }
+    ) {
         composable(WELCOME) {
             WelcomeScreen(
                 WelcomeActions(
