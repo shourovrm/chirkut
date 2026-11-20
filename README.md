@@ -54,6 +54,11 @@ moving to a new phone.
 - Polls and event notices.
 - Sharing a message or attachment to another app through the Android share
   sheet.
+- Profiles: a photo, a name and an about line. Only members of the community
+  see a profile, and the server stores it in a form it cannot read.
+
+The look of the app is set in `docs/design-system.md`, and its wording in
+`docs/copy.md`.
 
 ## Open decisions
 
