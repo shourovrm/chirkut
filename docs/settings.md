@@ -20,6 +20,8 @@ setting wherever a person could reasonably want a choice.
 | Disappearing messages in one chat | the same list, set from the chat | the value above |
 | Read marks | on, off | on |
 | Send with Enter | on, off | off |
+| Link previews | on, off | on |
+| Ask before opening a link | on, off | on |
 | Download photos | Always, On Wi-Fi only, Never | On Wi-Fi only |
 | Download files and videos | Always, On Wi-Fi only, Ask each time | Ask each time |
 | Photo quality when sending | Smaller, Original | Smaller |
@@ -68,7 +70,7 @@ setting wherever a person could reasonably want a choice.
 ## Community
 
 The Communities screen lists a person's communities and offers Join a
-community and Start a community. First launch offers only Join. A member can
+community and Start a community. A member can
 mute or leave a community. An admin also has these.
 
 | Setting | Choices | Default |

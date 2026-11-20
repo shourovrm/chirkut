@@ -42,8 +42,11 @@ These points are settled.
   opening the link on the same phone, or scanning the code from another
   screen, makes that person the first admin. One server can hold many
   communities, and it updates itself.
-- Starting a community is offered in Settings, not at first launch. First
-  launch offers only joining.
+- First launch offers Join a community and Skip. A person with no
+  community sees Join a community and Start a community on the home screen,
+  each with a short guide, and both are in Settings too.
+- A community has its own server. The person who starts it is its first
+  admin, and any admin can make another member an admin.
 - The community server is a Cloudflare Worker written in TypeScript, and
   Cloudflare's relay carries calls that cannot connect directly. A community
   needs no machine of its own.
@@ -72,6 +75,14 @@ moving to a new phone.
 - Polls and event notices.
 - Sharing a message or attachment to another app through the Android share
   sheet.
+- Previews in a chat: a photo, the first page of a PDF, and a card for a
+  link. The sender's phone makes the link card, so the receiver's phone
+  contacts no website until the person opens the link.
+- Opening: a tapped link shows its full address and asks before it opens
+  in the phone's browser. A file can be opened with another app, saved or
+  shared. The app has no browser of its own.
+- Invites: an admin shows a QR code in person, or sends the invite link
+  through any app with the Android share sheet.
 - Profiles: a photo, a name and an about line. Only members of the community
   see a profile, and the server stores it in a form it cannot read.
 
