@@ -15,41 +15,34 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.sample.Member
-import app.chirkut.sample.SampleData
 import app.chirkut.ui.components.Avatar
 
 /** The admins, as member ids, and a picker that adds one more. */
 @Composable
 fun AdminsScreen(onBack: () -> Unit) {
-    val adminIds = remember {
-        SampleData.members.indices.filter { SampleData.members[it].admin }.toMutableStateList()
-    }
     var picking by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.section_admins)) },
         floatingActionButton = { AddAdminButton(onClick = { picking = true }) }
     ) { padding ->
         LazyColumn(Modifier.padding(padding)) {
-            items(adminIds) { id ->
-                AdminRow(SampleData.members[id], isFounder = id == PeopleSample.FOUNDER_ID)
+            items(CommunityRoster.admins) { id ->
+                AdminRow(PeopleSample.everyone[id], isFounder = id == PeopleSample.FOUNDER_ID)
             }
         }
     }
     if (picking) {
-        val candidates = SampleData.members.indices.filterNot { it in adminIds }
         AdminPicker(
-            candidates,
+            candidates = CommunityRoster.members.filterNot { CommunityRoster.isAdmin(it) },
             onPick = { id ->
-                adminIds.add(id)
+                CommunityRoster.makeAdmin(id)
                 picking = false
             },
             onDismiss = { picking = false }
@@ -88,7 +81,7 @@ private fun AdminPicker(candidates: List<Int>, onPick: (Int) -> Unit, onDismiss:
     ModalBottomSheet(onDismissRequest = onDismiss) {
         LazyColumn {
             items(candidates) { id ->
-                val member = SampleData.members[id]
+                val member = PeopleSample.everyone[id]
                 ListItem(
                     headlineContent = { Text(member.name) },
                     modifier = Modifier.clickable { onPick(id) },

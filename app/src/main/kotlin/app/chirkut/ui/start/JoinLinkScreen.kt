@@ -9,10 +9,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.chirkut.R
 
-/** One field for the invite link. */
+/** One field for the invite link, filled with [initialLink] when a code was scanned. */
 @Composable
-fun JoinLinkScreen(onBack: () -> Unit, onJoin: (String) -> Unit) {
-    var link by rememberSaveable { mutableStateOf("") }
+fun JoinLinkScreen(onBack: () -> Unit, onJoin: (String) -> Unit, initialLink: String = "") {
+    var link by rememberSaveable { mutableStateOf(initialLink) }
     StartScaffold(title = R.string.join_link_title, onBack = onBack) {
         StartField(link, onChange = { link = it }, label = R.string.join_link_title)
         Spacer(Modifier.weight(1f))

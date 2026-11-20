@@ -33,7 +33,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.sample.Member
-import app.chirkut.sample.SampleData
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
@@ -47,7 +46,7 @@ private data class RowContent(
 /** A member's profile. onChange runs after the person confirmed one of the steps. */
 @Composable
 fun MemberProfileScreen(memberId: Int, actions: MemberActions, onChange: (MemberChange) -> Unit) {
-    val member = SampleData.members[memberId]
+    val member = PeopleSample.everyone[memberId]
     var asking by rememberSaveable { mutableStateOf<MemberChange?>(null) }
     Scaffold(topBar = { BackTopBar(actions.onBack) }) { padding ->
         Column(
@@ -119,7 +118,6 @@ private fun ProfileButton(@DrawableRes icon: Int, @StringRes label: Int, onClick
 
 @Composable
 private fun MemberRows(memberId: Int, onSecurityCode: () -> Unit, onAsk: (MemberChange) -> Unit) {
-    val member = SampleData.members[memberId]
     SecurityRow(PeopleSample.details[memberId].verifiedOn, onSecurityCode)
     val off = stringResource(R.string.people_off)
     InfoRow(RowContent(R.drawable.ic_timer, R.string.people_disappearing, off), onClick = {})
@@ -127,7 +125,8 @@ private fun MemberRows(memberId: Int, onSecurityCode: () -> Unit, onAsk: (Member
     ChangeRow(MemberChange.Block, onAsk)
     ChangeRow(MemberChange.Report, onAsk)
     if (PeopleSample.VIEWER_IS_ADMIN) {
-        val adminChange = if (member.admin) MemberChange.RemoveAdmin else MemberChange.MakeAdmin
+        val isAdmin = CommunityRoster.isAdmin(memberId)
+        val adminChange = if (isAdmin) MemberChange.RemoveAdmin else MemberChange.MakeAdmin
         ChangeRow(adminChange, onAsk)
         ChangeRow(MemberChange.RemoveFromCommunity, onAsk)
     }

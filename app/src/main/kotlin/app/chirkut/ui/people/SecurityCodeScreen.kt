@@ -24,7 +24,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import app.chirkut.R
-import app.chirkut.sample.SampleData
+import app.chirkut.qr.QrCode
+import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
 
 private const val GROUP_SIZE = 5
@@ -38,8 +39,8 @@ data class SecurityCodeActions(
 )
 
 @Composable
-fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions) {
-    val name = SampleData.members[memberId].name
+fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions, scanFailed: Boolean = false) {
+    val name = PeopleSample.everyone[memberId].name
     Scaffold(
         topBar = { BackTopBar(actions.onBack, stringResource(R.string.people_security_code)) }
     ) { padding ->
@@ -49,7 +50,7 @@ fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions) {
                 .padding(padding)
                 .padding(Spacing.dp16)
         ) {
-            CodeAndNumbers(name, Modifier.weight(1f))
+            CodeAndNumbers(name, scanFailed, Modifier.weight(1f))
             Button(
                 onClick = actions.onScan,
                 modifier = Modifier.fillMaxWidth(),
@@ -70,20 +71,36 @@ fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions) {
 }
 
 @Composable
-private fun CodeAndNumbers(name: String, modifier: Modifier) {
+private fun CodeAndNumbers(name: String, scanFailed: Boolean, modifier: Modifier) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.dp24)
     ) {
-        QrBlock()
+        QrCode(PeopleSample.SECURITY_NUMBER, Modifier.size(PeopleSizes.qrBlock))
         SecurityNumber(PeopleSample.SECURITY_NUMBER)
+        if (scanFailed) ScanFailed()
         Text(
             text = stringResource(R.string.people_security_hint, name),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun ScanFailed() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_info),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error
+        )
+        Text(stringResource(R.string.phone_code_mismatch))
     }
 }
 

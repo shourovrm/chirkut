@@ -16,22 +16,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
 import app.chirkut.sample.Member
-import app.chirkut.sample.SampleData
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.theme.Spacing
 
 @Composable
 fun PeopleScreen(modifier: Modifier = Modifier, actions: PeopleActions = PeopleActions()) {
-    val admins = SampleData.members.filter { it.admin }
-    val others = SampleData.members.filterNot { it.admin }
-    val open = { member: Member -> actions.onOpenMember(PeopleSample.memberId(member)) }
+    val waiting = CommunityRoster.waiting.size
+    val (admins, others) = CommunityRoster.members.partition { CommunityRoster.isAdmin(it) }
     LazyColumn(modifier) {
-        item { WaitingRow(SampleData.WAITING_FOR_APPROVAL, actions.onOpenApprovals) }
+        if (waiting > 0) item { WaitingRow(waiting, actions.onOpenApprovals) }
         item { SectionHeader(stringResource(R.string.section_admins)) }
-        items(admins) { member -> MemberRow(member, onClick = { open(member) }) }
+        items(admins) { id -> MemberRow(id, actions.onOpenMember) }
         item { SectionHeader(stringResource(R.string.section_members, others.size)) }
-        items(others) { member -> MemberRow(member, onClick = { open(member) }) }
+        items(others) { id -> MemberRow(id, actions.onOpenMember) }
     }
 }
 
@@ -63,10 +61,11 @@ private fun SectionHeader(title: String) {
 }
 
 @Composable
-private fun MemberRow(member: Member, onClick: () -> Unit) {
+private fun MemberRow(id: Int, onOpenMember: (Int) -> Unit) {
+    val member: Member = PeopleSample.everyone[id]
     ListItem(
         headlineContent = { Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable { onOpenMember(id) },
         leadingContent = { Avatar(member.initials, member.colorIndex) },
         trailingContent = {
             if (member.verified) {

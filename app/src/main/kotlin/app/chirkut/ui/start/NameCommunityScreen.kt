@@ -17,25 +17,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.profile.COMMUNITY_PHOTO_FILE
+import app.chirkut.ui.profile.PhotoAvatar
+import app.chirkut.ui.profile.rememberPhotoChoice
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
-private const val AVATAR_COLOR = 0
-
 /** The community's photo and name, asked for before it is created. */
 @Composable
-fun NameCommunityScreen(onBack: () -> Unit, onAddPhoto: () -> Unit, onCreate: (String) -> Unit) {
+fun NameCommunityScreen(onBack: () -> Unit, onCreate: (String) -> Unit) {
+    val photo = rememberPhotoChoice(COMMUNITY_PHOTO_FILE)
     var name by rememberSaveable { mutableStateOf("") }
     StartScaffold(title = R.string.name_title, onBack = onBack) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Avatar(
-                initials = name.trim().take(1).uppercase(),
-                colorIndex = AVATAR_COLOR,
-                size = Sizes.largeAvatar
-            )
+            PhotoAvatar(photo.image, name.trim().take(1).uppercase(), Sizes.largeAvatar)
         }
-        TextButton(onClick = onAddPhoto, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(
+            onClick = photo.choose,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        ) {
             Icon(painter = painterResource(R.drawable.ic_photo_camera), contentDescription = null)
             Spacer(Modifier.width(Spacing.dp8))
             Text(stringResource(R.string.name_action_add_photo))

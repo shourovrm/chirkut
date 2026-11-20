@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="phone_unlock">Unlock</string>
+  <string name="phone_camera_needed">Scanning needs the camera.</string>
+  <string name="phone_allow_camera">Allow camera</string>
+  <string name="phone_unblock">Unblock</string>
+  <string name="phone_nobody_blocked">No one is blocked.</string>
+  <string name="phone_code_mismatch">That code does not match.</string>
+  <string name="phone_photo_failed">Could not use that picture. Choose another.</string>
+</resources>

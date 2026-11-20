@@ -7,7 +7,7 @@ import app.chirkut.sample.SampleData
 data class MemberDetail(val about: String, val verifiedOn: String? = null)
 
 // Stand-in content for the people screens until the community server exists.
-// A member's id is its position in SampleData.members; details follow the same order.
+// A member's id is its position in everyone; details follow the same order.
 object PeopleSample {
     const val VIEWER_IS_ADMIN = true
     const val FOUNDER_ID = 0
@@ -23,13 +23,20 @@ object PeopleSample {
         MemberDetail("Caretaker, Building 14"),
         MemberDetail("ফ্ল্যাট ২বি", verifiedOn = "8 Nov"),
         MemberDetail("Flat 2A, Building 14"),
-        MemberDetail("Flat 4B, Building 14. Pharmacist.", verifiedOn = "3 Nov")
+        MemberDetail("Flat 4B, Building 14. Pharmacist.", verifiedOn = "3 Nov"),
+        MemberDetail("Flat 5A, Building 14"),
+        MemberDetail("বাড়ি ৫, লেন ৩")
     )
 
-    val waiting = listOf(
+    private val waiting = listOf(
         Member(name = "Mahmud Hasan", initials = "M", colorIndex = 1),
         Member(name = "সুমি আক্তার", initials = "সু", colorIndex = 3)
     )
 
-    fun memberId(member: Member): Int = SampleData.members.indexOf(member)
+    /** Members first, then the people waiting for approval, so each keeps one id. */
+    val everyone = SampleData.members + waiting
+
+    val waitingIds = SampleData.members.size until everyone.size
+
+    fun memberId(member: Member): Int = everyone.indexOf(member)
 }

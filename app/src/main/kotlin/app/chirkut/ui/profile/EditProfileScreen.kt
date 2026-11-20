@@ -26,7 +26,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.storage.OwnProfile
-import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.people.BackTopBar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
@@ -47,7 +46,7 @@ fun EditProfileScreen(profile: OwnProfile, onBack: () -> Unit, onSave: (OwnProfi
                 .padding(Spacing.dp16),
             verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
         ) {
-            PhotoPicker(name.trim().take(1).uppercase())
+            PhotoSection(name.trim().take(1).uppercase(), rememberPhotoChoice())
             ProfileField(name, onChange = { name = it }, label = R.string.field_name)
             ProfileField(about, onChange = { about = it }, label = R.string.field_about)
             Spacer(Modifier.weight(1f))
@@ -63,15 +62,14 @@ fun EditProfileScreen(profile: OwnProfile, onBack: () -> Unit, onSave: (OwnProfi
     }
 }
 
-// Choosing a photo is not built yet, so the button does nothing.
 @Composable
-private fun PhotoPicker(initials: String) {
+private fun PhotoSection(initials: String, photo: PhotoChoice) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Avatar(initials, colorIndex = 0, size = Sizes.largeAvatar)
-        TextButton(onClick = {}) {
+        PhotoAvatar(photo.image, initials, Sizes.largeAvatar)
+        TextButton(onClick = photo.choose) {
             Icon(
                 painter = painterResource(R.drawable.ic_add_a_photo),
                 contentDescription = null,
