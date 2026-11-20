@@ -81,6 +81,11 @@ dependencies {
     implementation(libs.room.ktx)
     implementation(libs.sqlcipher)
     implementation(libs.mls)
+    implementation(libs.zxing.core)
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.view)
+    implementation(libs.webrtc)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
 }

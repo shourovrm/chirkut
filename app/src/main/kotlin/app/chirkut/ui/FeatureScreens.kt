@@ -5,10 +5,13 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.announcementsScreens
+import app.chirkut.ui.call.callEngineScreens
+import app.chirkut.ui.chats.chatsScreens
 import app.chirkut.ui.conversation.conversationRoute
 import app.chirkut.ui.conversation.conversationScreens
 import app.chirkut.ui.people.MemberLinks
 import app.chirkut.ui.people.PeopleActions
+import app.chirkut.ui.people.ROUTE_BLOCKED
 import app.chirkut.ui.people.ROUTE_EDIT_PROFILE
 import app.chirkut.ui.people.peopleScreens
 import app.chirkut.ui.people.securityCodeRoute
@@ -28,6 +31,8 @@ private const val OWN_MEMBER_ID = 0
 /** The screens each area of the app brings with it. */
 internal fun NavGraphBuilder.featureScreens(navController: NavHostController) {
     conversationScreens(navController)
+    chatsScreens(navController)
+    callEngineScreens(navController)
     announcementsScreens(navController, isAdmin = true)
     peopleScreens(navController, memberLinks(navController))
     startAndCallScreens(navController)
@@ -36,7 +41,8 @@ internal fun NavGraphBuilder.featureScreens(navController: NavHostController) {
         SettingsActions(
             people = app.chirkut.ui.settings.PeopleActions(
                 onOpenProfile = { navController.navigate(ROUTE_EDIT_PROFILE) },
-                onOpenSecurityCode = { navController.navigate(securityCodeRoute(OWN_MEMBER_ID)) }
+                onOpenSecurityCode = { navController.navigate(securityCodeRoute(OWN_MEMBER_ID)) },
+                onOpenBlocked = { navController.navigate(ROUTE_BLOCKED) }
             ),
             communities = CommunityActions(
                 onJoin = { navController.navigate(JOIN_GUIDE) },

@@ -31,8 +31,10 @@ import app.chirkut.sample.CallRecord
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
 import app.chirkut.ui.calls.CallsScreen
+import app.chirkut.ui.calls.ROUTE_NEW_CALL
 import app.chirkut.ui.chats.ChatsActions
 import app.chirkut.ui.chats.ChatsScreen
+import app.chirkut.ui.chats.NEW_CHAT_ROUTE
 import app.chirkut.ui.components.CommunityTopBar
 import app.chirkut.ui.conversation.conversationRoute
 import app.chirkut.ui.people.PeopleActions
@@ -107,15 +109,7 @@ fun ChirkutApp() {
         popEnterTransition = { fadeIn(tween(SCREEN_FADE_MILLIS)) },
         popExitTransition = { fadeOut(tween(SCREEN_FADE_MILLIS)) }
     ) {
-        composable(WELCOME) {
-            WelcomeScreen(
-                WelcomeActions(
-                    onJoin = { navController.navigate(OWN_PROFILE) },
-                    onSkip = { navController.navigate(NO_COMMUNITY) },
-                    onLanguage = { navController.navigate(LANGUAGE_ROUTE) }
-                )
-            )
-        }
+        composable(WELCOME) { WelcomeDestination(navController) }
         composable(OWN_PROFILE) {
             OwnProfileScreen(
                 onBack = { navController.popBackStack() },
@@ -133,6 +127,17 @@ fun ChirkutApp() {
         }
         featureScreens(navController)
     }
+}
+
+@Composable
+private fun WelcomeDestination(navController: NavHostController) {
+    WelcomeScreen(
+        WelcomeActions(
+            onJoin = { navController.navigate(OWN_PROFILE) },
+            onSkip = { navController.navigate(NO_COMMUNITY) },
+            onLanguage = { navController.navigate(LANGUAGE_ROUTE) }
+        )
+    )
 }
 
 private fun NavHostController.leaveWelcome() {
@@ -223,27 +228,32 @@ private fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
     }
 }
 
-// The one primary action of each tab. New chat and New call have no screen yet.
+private data class PrimaryAction(
+    @DrawableRes val icon: Int,
+    @StringRes val label: Int,
+    val route: String
+)
+
+// The one primary action of each tab.
 @Composable
 private fun TabAction(tab: Tab, navController: NavHostController) {
-    val icon = when (tab) {
-        Tab.Chats -> R.drawable.ic_edit_square
-        Tab.Calls -> R.drawable.ic_add_call
-        Tab.People -> R.drawable.ic_person_add
-    }
-    val label = when (tab) {
-        Tab.Chats -> R.string.action_new_chat
-        Tab.Calls -> R.string.action_new_call
-        Tab.People -> R.string.action_invite
+    val action = when (tab) {
+        Tab.Chats -> PrimaryAction(
+            R.drawable.ic_edit_square,
+            R.string.action_new_chat,
+            NEW_CHAT_ROUTE
+        )
+        Tab.Calls -> PrimaryAction(R.drawable.ic_add_call, R.string.action_new_call, ROUTE_NEW_CALL)
+        Tab.People -> PrimaryAction(R.drawable.ic_person_add, R.string.action_invite, ROUTE_INVITE)
     }
     FloatingActionButton(
-        onClick = { if (tab == Tab.People) navController.navigate(ROUTE_INVITE) },
+        onClick = { navController.navigate(action.route) },
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary
     ) {
         Icon(
-            painter = painterResource(icon),
-            contentDescription = stringResource(label)
+            painter = painterResource(action.icon),
+            contentDescription = stringResource(action.label)
         )
     }
 }
