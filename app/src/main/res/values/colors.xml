@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The logo's three colours. They appear only in the logo. -->
+  <color name="logo_teal">#03918D</color>
+  <color name="logo_yellow">#FDE504</color>
+  <color name="logo_pink">#FB046B</color>
+  <color name="icon_background">#F3EFE8</color>
+  <!-- Shown behind the logo while the app starts. -->
+  <color name="window_background">#F3EFE8</color>
+</resources>
