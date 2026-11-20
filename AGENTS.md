@@ -24,7 +24,8 @@ A new file goes in the directory whose role matches; a new directory is asked fo
 - The community server has no directory yet. It gets one, with its own stack profile, once the server platform is decided.
 - Boundaries: the server never receives plaintext messages, keys or media. No hand-written cryptography.
 - Dependencies: Compose (UI toolkit of the chosen stack); detekt and ktlint (required by the android profile).
-- CI: none; not yet decided.
+- CI: none. The owner declined it on 2026-11-20; do not offer it again unasked.
+- Licence: MIT, kept by the owner on 2026-11-20. An AGPL dependency such as libsignal conflicts with it.
 
 ## Notes
 - Decisions and anything longer live in `docs/`; read only when relevant.

@@ -33,8 +33,9 @@ These points are settled.
   TypeScript, with Cloudflare's relay for calls. The alternative is a
   self-hosted server.
 - Encryption library. The candidates are libsignal and MLS, the IETF
-  standard for group encryption. libsignal is licensed AGPL-3.0, so using
-  it means this repository's licence changes from MIT.
+  standard for group encryption. This repository stays MIT-licensed, and
+  libsignal is licensed AGPL-3.0, so choosing libsignal reopens the
+  licence decision.
 - Group calls. Direct connections work for about four to six people. Larger
   calls need a media server, and the media must then be encrypted per frame
   on the phone so the server cannot decode it.
