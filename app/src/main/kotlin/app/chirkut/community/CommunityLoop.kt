@@ -2,6 +2,8 @@ package app.chirkut.community
 
 import android.util.Log
 import app.chirkut.messaging.ChatItem
+import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.addNewMembersToAnnouncements
 import app.chirkut.storage.CommunityRecord
 import kotlinx.coroutines.delay
 
@@ -61,6 +63,9 @@ class CommunityLoop(
         if (context.store.ownKeyPackages().size < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
-        if (visits++ % VISITS_PER_MEMBER_REFRESH == 0) members.refresh()
+        if (visits++ % VISITS_PER_MEMBER_REFRESH == 0) {
+            members.refresh()
+            ChatServices.current?.addNewMembersToAnnouncements()
+        }
     }
 }
