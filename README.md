@@ -50,6 +50,13 @@ These points are settled.
 - The community server is a Cloudflare Worker written in TypeScript, and
   Cloudflare's relay carries calls that cannot connect directly. A community
   needs no machine of its own.
+- The MLS library is mls-kmp 1.3.0, reached only through one file of our
+  own so it can be replaced. It is one month old and unaudited. It is
+  accepted for testing with known communities and must be audited or
+  replaced before a public release.
+- A push relay run by the project holds the app's Google push key. A
+  community server asks it to wake a phone; it sees a push address, the
+  time and which server asked.
 - Chat encryption uses MLS, the IETF standard for group encryption. It is
   an open standard, so the project does not depend on libsignal and its AGPL
   licence, and one-to-one and group chat share the same code.
@@ -101,13 +108,6 @@ The look of the app is set in `docs/design-system.md`, its wording in
 - Group calls. Direct connections work for about four to six people. Larger
   calls need a media server, and the media must then be encrypted per frame
   on the phone so the server cannot decode it.
-- Push relay. Google's push service accepts wake-up requests only from
-  the holder of the app's own Google credentials, which cannot be handed
-  to every community server. A small relay run by the project would pass
-  on empty wake-up requests. It is not designed or approved yet.
-- Encryption library. mls-kmp was chosen on 2026-11-20 and is not added
-  yet: its repository is one month old and its later versions leave Maven
-  Central. The owner has to confirm the choice knowing that.
 - Hosts for people who cannot set up a server. A server can hold many
   communities, so one host can serve others. Who the first hosts are is not
   decided. The project running one would make it a service operator.
