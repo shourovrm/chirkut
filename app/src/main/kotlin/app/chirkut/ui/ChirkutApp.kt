@@ -124,6 +124,7 @@ fun ChirkutApp() {
         featureScreens(navController, center)
     }
     if (center != null) NavigateOnCall(navController, center)
+    LinksOpenedWhileRunning(navController)
 }
 
 @Composable

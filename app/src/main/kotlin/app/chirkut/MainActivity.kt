@@ -1,6 +1,5 @@
 package app.chirkut
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -49,12 +48,5 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-    }
-
-    // A setup link opened while the app is running: start again so navigation reads it.
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        if (intent.data != null) recreate()
     }
 }

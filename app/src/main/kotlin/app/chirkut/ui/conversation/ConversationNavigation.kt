@@ -76,7 +76,7 @@ private fun LiveDestination(
     LaunchedEffect(picked) {
         picked?.let { link.service.setDisappear(link.chatId, DisappearAfter.valueOf(it).millis) }
     }
-    val actions = chatBarActions(navController) {
+    val actions = chatBarActions(navController, rememberChatCall(link)) {
         entry.savedStateHandle[DISAPPEAR_AFTER] = stored.name
         navController.navigate(DISAPPEARING_ROUTE)
     }
@@ -84,13 +84,17 @@ private fun LiveDestination(
     ConversationScreen(OpenChat(row.toSummary(context), count, link), stored, actions)
 }
 
-private fun chatBarActions(navController: NavHostController, onDisappearing: () -> Unit) =
-    ChatBarActions(
-        onBack = { navController.popBackStack() },
-        onVideoCall = {},
-        onCall = {},
-        onDisappearing = onDisappearing
-    )
+// call takes whether video is wanted. The sample chats have nobody to call.
+private fun chatBarActions(
+    navController: NavHostController,
+    call: (Boolean) -> Unit = {},
+    onDisappearing: () -> Unit
+) = ChatBarActions(
+    onBack = { navController.popBackStack() },
+    onVideoCall = { call(true) },
+    onCall = { call(false) },
+    onDisappearing = onDisappearing
+)
 
 @Composable
 private fun DisappearingDestination(navController: NavHostController) {

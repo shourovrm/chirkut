@@ -8,7 +8,7 @@ import kotlinx.coroutines.delay
 private const val LOG_TAG = "CommunityLoop"
 private const val POLL_MILLIS = 5_000L
 private const val FORBIDDEN = 403
-private const val VISITS_PER_MEMBER_REFRESH = 12
+private const val VISITS_PER_MEMBER_REFRESH = 2
 private const val MIN_KEY_PACKAGES = 5
 private const val KEY_PACKAGES_TOP_UP = 20
 
