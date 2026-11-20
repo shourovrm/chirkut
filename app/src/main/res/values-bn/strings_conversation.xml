@@ -34,4 +34,6 @@
     <item quantity="one">%1$dটি ভোট</item>
     <item quantity="other">%1$dটি ভোট</item>
   </plurals>
+  <string name="message_channel">বার্তা</string>
+  <string name="message_new">নতুন বার্তা</string>
 </resources>

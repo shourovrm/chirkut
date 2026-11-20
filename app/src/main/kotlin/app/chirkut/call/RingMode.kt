@@ -17,5 +17,5 @@ fun ringMode(settings: AppSettings, now: LocalTime): RingMode {
 }
 
 // Quiet hours may run past midnight, such as 23:00 to 07:00.
-private fun isWithin(now: LocalTime, from: LocalTime, until: LocalTime): Boolean =
+internal fun isWithin(now: LocalTime, from: LocalTime, until: LocalTime): Boolean =
     if (from <= until) now >= from && now < until else now >= from || now < until

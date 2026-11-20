@@ -34,4 +34,6 @@
     <item quantity="one">%1$d vote</item>
     <item quantity="other">%1$d votes</item>
   </plurals>
+  <string name="message_channel">Messages</string>
+  <string name="message_new">New message</string>
 </resources>

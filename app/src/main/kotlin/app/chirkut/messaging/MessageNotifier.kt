@@ -1,0 +1,118 @@
+package app.chirkut.messaging
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import app.chirkut.MainActivity
+import app.chirkut.R
+import app.chirkut.settings.AppSettings
+import app.chirkut.settings.NotificationContent
+import app.chirkut.storage.ChatDao
+import app.chirkut.storage.ChatKind
+import app.chirkut.storage.StoredChat
+import java.time.LocalTime
+import org.json.JSONException
+
+private const val TAG = "MessageNotifier"
+private const val CHANNEL_ID = "messages"
+
+/** A message that arrived, with the chat it belongs to and the line that stands for it. */
+private class Arrival(
+    val id: String,
+    val chat: StoredChat,
+    val senderKey: ByteArray,
+    val preview: String
+)
+
+/**
+ * Shows a notification for each new message, as the saved notification settings allow.
+ * Tapping it opens the app.
+ */
+class MessageNotifier(
+    private val context: Context,
+    private val chats: ChatDao,
+    private val members: CommunityMembers
+) {
+    private val manager = context.getSystemService(NotificationManager::class.java)
+
+    suspend fun notify(items: List<ChatItem>, settings: AppSettings) {
+        for (item in items) {
+            val arrival = arrivalOf(item) ?: continue
+            val alert = alertFor(settings, arrival.chat, LocalTime.now())
+            if (alert != MessageAlert.None) show(arrival, settings, alert)
+        }
+    }
+
+    private suspend fun arrivalOf(item: ChatItem): Arrival? {
+        val content = contentOf(item)
+        val preview = content?.let(::previewOf)
+        val chat = chats.chat(item.chatId)
+        if (content == null || preview == null || chat == null) return null
+        return Arrival(content.id, chat, item.senderKey, preview)
+    }
+
+    private fun contentOf(item: ChatItem): Content? = try {
+        decodeContent(item.content)
+    } catch (unreadable: JSONException) {
+        Log.w(TAG, "an item of chat ${item.chatId} is not readable", unreadable)
+        null
+    }
+
+    private suspend fun show(arrival: Arrival, settings: AppSettings, alert: MessageAlert) {
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.message_channel),
+                NotificationManager.IMPORTANCE_HIGH
+            )
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_chat_filled)
+            .setContentTitle(titleFor(arrival.chat, settings))
+            .setContentText(textFor(arrival, settings))
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setSilent(alert == MessageAlert.Silent)
+            .setAutoCancel(true)
+            .setContentIntent(openApp())
+            .build()
+        manager.notify(arrival.id.hashCode(), notification)
+    }
+
+    private fun titleFor(chat: StoredChat, settings: AppSettings): String =
+        if (settings.notificationContent == NotificationContent.Nothing) {
+            context.getString(R.string.app_name)
+        } else {
+            chat.title
+        }
+
+    private suspend fun textFor(arrival: Arrival, settings: AppSettings): String = when {
+        settings.notificationContent != NotificationContent.NameAndMessage ->
+            context.getString(R.string.message_new)
+        arrival.chat.kind == ChatKind.Person -> arrival.preview
+        else -> senderPrefix(arrival.senderKey) + arrival.preview
+    }
+
+    private suspend fun senderPrefix(senderKey: ByteArray): String =
+        members.contact(senderKey)?.name?.let { "$it: " }.orEmpty()
+
+    // Only what is shown in a chat as a message makes a notification.
+    private fun previewOf(content: Content): String? = when (content) {
+        is TextBody -> content.text
+        is PhotoBody -> content.caption ?: context.getString(R.string.media_photo)
+        is FileBody -> content.file.name
+        is VoiceBody -> context.getString(R.string.conversation_voice_note)
+        is PollBody -> content.question
+        is NoticeBody -> content.title
+        else -> null
+    }
+
+    private fun openApp(): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+    }
+}

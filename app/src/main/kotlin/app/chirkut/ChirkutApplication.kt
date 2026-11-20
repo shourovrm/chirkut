@@ -9,15 +9,18 @@ import app.chirkut.community.publishPushAddress
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.MessageNotifier
 import app.chirkut.messaging.chatStorage
 import app.chirkut.messaging.chatVault
 import app.chirkut.messaging.roomMessagingStore
+import app.chirkut.settings.SettingsRepository
 import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.storage.CommunityContacts
 import app.chirkut.storage.openChirkutDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class ChirkutApplication : Application() {
@@ -41,6 +44,10 @@ class ChirkutApplication : Application() {
         CommunityService(this, store).also { it.onItems = ::deliver }
     }
 
+    /** True while MainActivity is on screen; a message that arrives then needs no notification. */
+    @Volatile
+    var onScreen = false
+
     // Test reports are sent from here once the relay that collects them is deployed.
     val callCenter: CallCenter by lazy {
         CallCenter(this, AppCallServices(this), database.callHistory()) { }
@@ -49,6 +56,11 @@ class ChirkutApplication : Application() {
     // Runs at each session start; the server keeps the latest address.
     private fun publishOwnPushAddress(session: Session) = fetchPushAddress { address ->
         background.launch { publishPushAddress(session, address) }
+    }
+
+    private suspend fun notifyMessages(chats: ChatService, items: List<ChatItem>) {
+        val settings = SettingsRepository(database.settings()).settings.first()
+        MessageNotifier(this, database.chatDao(), chats.members).notify(items, settings)
     }
 
     private fun chatServiceFor(session: Session) = ChatService(
@@ -64,6 +76,10 @@ class ChirkutApplication : Application() {
         for (item in items.filter { it.isCallStep() }) {
             callCenter.onCallContent(item.senderKey, item.content)
         }
-        background.launch { ChatServices.current?.received(items) }
+        background.launch {
+            val chats = ChatServices.current ?: return@launch
+            chats.received(items)
+            if (!onScreen) notifyMessages(chats, items)
+        }
     }
 }

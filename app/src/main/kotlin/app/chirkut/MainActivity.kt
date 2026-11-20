@@ -1,9 +1,13 @@
 package app.chirkut
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -22,10 +26,27 @@ import app.chirkut.ui.call.LocalCallCenter
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    // Without the permission messages arrive silently in the app; nothing else needs to change.
+    private val askToNotify = registerForActivityResult(RequestPermission()) {}
+
+    private val app get() = application as ChirkutApplication
+
+    override fun onStart() {
+        super.onStart()
+        app.onScreen = true
+    }
+
+    override fun onStop() {
+        app.onScreen = false
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val app = application as ChirkutApplication
+        if (needsNotificationPermission()) {
+            askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         lifecycleScope.launch {
             app.community.resume()
             // Messages are fetched for as long as the app is on screen.
@@ -50,3 +71,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private fun MainActivity.needsNotificationPermission() =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
