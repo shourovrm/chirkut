@@ -17,38 +17,38 @@ private val tareq = Sender(name = "Tareq Hasan", colorIndex = 3)
 
 val sampleMessages = listOf(
     ChatMessage(
-        id = 1,
+        id = "1",
         sender = kamal,
         time = "8:41",
         content = PhotoContent(caption = "Tank is full again.")
     ),
     ChatMessage(
-        id = 2,
+        id = "2",
         sender = rina,
         time = "8:47",
         content = TextContent("লিফট আবার চালু হয়েছে।")
     ),
     ChatMessage(
-        id = 3,
+        id = "3",
         sender = kamal,
         time = "8:52",
         content = FileContent("Generator bill Nov.pdf", "PDF, 240 KB")
     ),
     ChatMessage(
-        id = 4,
+        id = "4",
         sender = null,
         time = "8:55",
         content = TextContent("Thanks. I'll pay my share tonight."),
         delivery = Delivery.Read
     ),
     ChatMessage(
-        id = 5,
+        id = "5",
         sender = tareq,
         time = "9:01",
         content = VoiceContent("0:42", sampleWaveform())
     ),
     ChatMessage(
-        id = 6,
+        id = "6",
         sender = rina,
         time = "9:03",
         content = PollContent(
@@ -60,7 +60,7 @@ val sampleMessages = listOf(
         )
     ),
     ChatMessage(
-        id = 7,
+        id = "7",
         sender = null,
         time = "9:10",
         content = LinkContent(

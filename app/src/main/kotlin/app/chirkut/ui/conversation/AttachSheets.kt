@@ -49,7 +49,7 @@ fun AttachSheets(state: ConversationState) {
     if (state.writingPoll) {
         PollEditor(
             onSend = {
-                state.append(it)
+                state.deliver(OutPoll(it))
                 state.writingPoll = false
             },
             onDismiss = { state.writingPoll = false }

@@ -22,4 +22,11 @@
   <string name="chats_new_group">নতুন গ্রুপ</string>
   <string name="chats_group_name">গ্রুপের নাম</string>
   <string name="chats_create_group">তৈরি করুন</string>
+  <string name="media_unknown_message">এই বার্তাটি দেখানো যাচ্ছে না</string>
+  <string name="media_sending">পাঠানো হচ্ছে</string>
+  <string name="media_failed">পাঠানো হয়নি</string>
+  <string name="media_send_failed">পাঠানো যায়নি। আবার চেষ্টা করুন।</string>
+  <string name="media_too_large">ফাইলটি অনেক বড়। সীমা ১৬ এমবি।</string>
+  <string name="chats_start_failed">চ্যাট শুরু করা যায়নি। আবার চেষ্টা করুন।</string>
+  <string name="notice_failed">পোস্ট করা যায়নি। আবার চেষ্টা করুন।</string>
 </resources>

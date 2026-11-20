@@ -7,18 +7,18 @@ import androidx.compose.runtime.toMutableStateList
 import app.chirkut.media.StoredAttachment
 import app.chirkut.media.VoicePlayer
 import app.chirkut.media.VoiceRecorder
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-
-private val TimeFormat = DateTimeFormatter.ofPattern("H:mm")
-
-/** The time of day as shown on a message. */
-fun currentTime(): String = LocalTime.now().format(TimeFormat)
+import app.chirkut.messaging.newId
+import app.chirkut.ui.chats.formatClock
+import kotlinx.coroutines.CoroutineScope
 
 /** Everything the conversation screen changes while it is open. */
-class ConversationState(initialMessages: List<ChatMessage>) {
+class ConversationState(
+    initialMessages: List<ChatMessage>,
+    val scope: CoroutineScope,
+    val link: ChatLink? = null
+) {
     val messages = initialMessages.toMutableStateList()
-    var selectedIds by mutableStateOf(emptySet<Int>())
+    var selectedIds by mutableStateOf(emptySet<String>())
         private set
     var linkToOpen by mutableStateOf<String?>(null)
     var fileToOpen by mutableStateOf<FileContent?>(null)
@@ -47,7 +47,7 @@ class ConversationState(initialMessages: List<ChatMessage>) {
         }
     }
 
-    fun toggle(id: Int) {
+    fun toggle(id: String) {
         selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id
     }
 
@@ -56,35 +56,42 @@ class ConversationState(initialMessages: List<ChatMessage>) {
     }
 
     fun send(text: String) {
-        val quote = replyingTo
-        if (quote == null) {
-            append(TextContent(text))
-            return
-        }
-        append(ReplyContent(quote, text))
+        deliver(OutText(text, replyingTo))
         replyingTo = null
     }
 
+    /** Adds a message to a sample chat. A real chat shows what its ChatService stores. */
     fun append(content: MessageContent) {
-        val id = (messages.maxOfOrNull { it.id } ?: 0) + 1
-        messages += ChatMessage(id, null, currentTime(), content)
+        messages += ChatMessage(newId(), null, formatClock(System.currentTimeMillis()), content)
+    }
+
+    /** Replaces the list with what the ChatService stores. */
+    fun showMessages(shown: List<ChatMessage>) {
+        messages.clear()
+        messages.addAll(shown)
     }
 
     fun replyToSelected() {
         val message = messages.firstOrNull { it.id in selectedIds } ?: return
-        replyingTo = Quote(message.sender?.name, textOf(message.content))
+        replyingTo = Quote(message.sender?.name, message.content.copyText(), message.id)
         clearSelection()
     }
 
     fun deleteSelected() {
-        messages.removeAll { it.id in selectedIds }
+        val ids = selectedIds
+        val live = link
+        if (live == null) {
+            messages.removeAll { it.id in ids }
+        } else {
+            guarded { for (id in ids) live.service.deleteMessage(id) }
+        }
         clearSelection()
     }
 
     fun selectedText(): String {
         val lines = mutableListOf<String>()
         for (message in messages) {
-            if (message.id in selectedIds) lines += textOf(message.content)
+            if (message.id in selectedIds) lines += message.content.copyText()
         }
         return lines.filter { it.isNotEmpty() }.joinToString(separator = "\n")
     }
@@ -94,14 +101,4 @@ class ConversationState(initialMessages: List<ChatMessage>) {
         recorder.cancel()
         player.stop()
     }
-}
-
-private fun textOf(content: MessageContent): String = when (content) {
-    is TextContent -> content.text
-    is ReplyContent -> content.text
-    is PhotoContent -> content.caption.orEmpty()
-    is FileContent -> content.name
-    is VoiceContent -> ""
-    is PollContent -> content.question
-    is LinkContent -> content.address
 }

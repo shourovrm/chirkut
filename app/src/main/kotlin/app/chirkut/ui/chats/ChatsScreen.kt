@@ -13,14 +13,15 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
+import app.chirkut.messaging.ChatServices
 import app.chirkut.sample.ChatSummary
-import app.chirkut.sample.SampleData
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.theme.Sizes
@@ -28,22 +29,25 @@ import app.chirkut.ui.theme.Spacing
 
 @Composable
 fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
+    val service = remember { ChatServices.current }
+    RefreshWhileShown(service)
+    val content = rememberChatListContent(service)
     LazyColumn(modifier) {
-        item { AnnouncementsRow(actions.onOpenAnnouncements) }
-        items(ChatList.all) { chat ->
-            ChatRow(chat, onClick = { actions.onOpenChat(chat.name) })
+        item { AnnouncementsRow(content.announcements, actions.onOpenAnnouncements) }
+        items(content.chats) { item ->
+            ChatRow(item.summary, onClick = { actions.onOpenChat(item.openId) })
         }
     }
 }
 
 @Composable
-private fun AnnouncementsRow(onClick: () -> Unit) {
+private fun AnnouncementsRow(line: AnnouncementsLine, onClick: () -> Unit) {
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
         headlineContent = { Text(stringResource(R.string.announcements)) },
-        supportingContent = { Text(SampleData.LATEST_NOTICE, maxLines = 1) },
+        supportingContent = { Text(line.lastLine, maxLines = 1) },
         leadingContent = { IconBlock(R.drawable.ic_campaign) },
-        trailingContent = { TimeAndUnread(SampleData.LATEST_NOTICE_TIME, unread = 1) }
+        trailingContent = { TimeAndUnread(line.time, line.unread) }
     )
 }
 

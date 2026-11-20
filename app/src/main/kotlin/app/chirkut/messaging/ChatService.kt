@@ -1,0 +1,79 @@
+package app.chirkut.messaging
+
+import app.chirkut.community.Session
+import app.chirkut.media.FileVault
+import app.chirkut.storage.ChatKind
+import app.chirkut.storage.ChatListRow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+
+private const val TYPE_GROUP = "group"
+private const val TYPE_ANNOUNCEMENTS = "announcements"
+
+/**
+ * The chats of this member: lists them, starts them, sends and receives. The screens use
+ * this and never the Messenger or the tables directly. onCall gets the call setup items.
+ */
+class ChatService(
+    val storage: ChatStorage,
+    private val session: Session,
+    val members: CommunityMembers,
+    val vault: FileVault,
+    onCall: suspend (ByteArray, CallBody) -> Unit = { _, _ -> }
+) {
+    val ownKey: String = session.self.publicKey.toHex()
+    private val outbox = ChatOutbox(storage.messages, session.messenger, ownKey)
+    private val mailbox = ChatRefresh(
+        storage,
+        session,
+        ReceivedItems(storage, ownKey, members, onCall)
+    )
+
+    fun chatList(): Flow<List<ChatListRow>> = storage.chats.observeList()
+
+    fun conversation(chatId: String): Flow<Conversation> {
+        val messages = storage.messages.observe(chatId)
+        val votes = storage.votes.observe(chatId)
+        return combine(messages, votes) { shown, cast -> Conversation(shown, cast) }
+    }
+
+    suspend fun send(chatId: String, content: Content) = outbox.send(chatId, content)
+
+    /**
+     * Starts an encrypted chat with the contacts and names it for them. Throws
+     * IllegalStateException when a member has no key package left, and ServerException
+     * when the server cannot be reached.
+     */
+    suspend fun startChat(title: String, kind: ChatKind, contacts: List<Contact>): String {
+        val chatId = newId()
+        session.messenger.startChat(chatId, contacts.map { it.key })
+        storage.chats.setInfo(chatId, title, kind)
+        if (kind != ChatKind.Person) {
+            val type = if (kind == ChatKind.Announcements) TYPE_ANNOUNCEMENTS else TYPE_GROUP
+            send(chatId, ChatInfoBody(newId(), System.currentTimeMillis(), title, type))
+        }
+        return chatId
+    }
+
+    /** Tells the others that everything up to the latest message of theirs has been read. */
+    suspend fun markRead(chatId: String) {
+        val latest = storage.messages.latestFromOthers(chatId, ownKey) ?: return
+        if (storage.chats.chat(chatId)?.settings?.lastReadId == latest.id) return
+        storage.chats.setLastRead(chatId, latest.id)
+        send(chatId, ReadBody(newId(), System.currentTimeMillis(), latest.id))
+    }
+
+    suspend fun setDisappear(chatId: String, millis: Long) =
+        storage.chats.setDisappear(chatId, millis)
+
+    /** Deletes a message on this phone only. */
+    suspend fun deleteMessage(messageId: String) = storage.messages.delete(messageId)
+
+    suspend fun refresh() = mailbox.visit()
+
+    suspend fun nameOf(memberKey: String): String? = members.contact(memberKey.hexToBytes())?.name
+
+    suspend fun isSelfAdmin(): Boolean = members.isAdmin(session.self.publicKey)
+
+    suspend fun announcementsChatId(): String? = storage.chats.announcementsId()
+}

@@ -14,10 +14,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.messaging.ChatService
+import app.chirkut.messaging.ChatServices
+import app.chirkut.ui.chats.RefreshWhileShown
 import app.chirkut.ui.theme.Spacing
 
 // Keeps the last notice clear of the floating button.
@@ -26,11 +32,14 @@ private val ButtonClearance = Spacing.dp64 + Spacing.dp16
 /** The notices of the community, newest first. Only an admin gets the New notice button. */
 @Composable
 fun AnnouncementsScreen(isAdmin: Boolean, onBack: () -> Unit, onNewNotice: () -> Unit) {
+    val service = remember { ChatServices.current }
+    RefreshWhileShown(service)
+    val actions = rememberNoticeActions(service)
     Scaffold(
         topBar = { AnnouncementsTopBar(onBack) },
         floatingActionButton = { if (isAdmin) NewNoticeButton(onNewNotice) }
     ) { padding ->
-        NoticeList(Modifier.padding(padding))
+        NoticeList(rememberNoticeEntries(service), actions, Modifier.padding(padding))
     }
 }
 
@@ -67,15 +76,22 @@ private fun NewNoticeButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun NoticeList(modifier: Modifier) {
+private fun NoticeList(entries: List<NoticeEntry>, actions: NoticeActions, modifier: Modifier) {
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = ButtonClearance)) {
-        itemsIndexed(NoticeBoard.notices) { index, notice ->
+        itemsIndexed(entries) { index, entry ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             NoticeCard(
-                notice = notice,
-                onChange = { NoticeBoard.replace(index, it) },
+                notice = entry.notice,
+                onChange = { actions.change(entry, it) },
                 onReport = {}
             )
         }
     }
+}
+
+@Composable
+internal fun rememberNoticeActions(service: ChatService?): NoticeActions {
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    return remember { NoticeActions(service, scope, context) }
 }

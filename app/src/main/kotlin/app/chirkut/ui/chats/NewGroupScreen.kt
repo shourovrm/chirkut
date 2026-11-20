@@ -23,17 +23,17 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.sample.Member
-import app.chirkut.sample.SampleData
 import app.chirkut.ui.conversation.InputField
 import app.chirkut.ui.theme.Spacing
 
+class NewGroupActions(val onBack: () -> Unit, val onCreate: (String, List<Person>) -> Unit)
+
 /** Tick the members, name the group and create it. */
 @Composable
-fun NewGroupScreen(onBack: () -> Unit, onCreate: (String, List<Member>) -> Unit) {
+fun NewGroupScreen(people: List<Person>, actions: NewGroupActions) {
     var name by rememberSaveable { mutableStateOf("") }
-    val picked = remember { emptyList<Member>().toMutableStateList() }
-    Scaffold(topBar = { ChatsTopBar(R.string.chats_new_group, onBack) }) { padding ->
+    val picked = remember { emptyList<Person>().toMutableStateList() }
+    Scaffold(topBar = { ChatsTopBar(R.string.chats_new_group, actions.onBack) }) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -44,10 +44,10 @@ fun NewGroupScreen(onBack: () -> Unit, onCreate: (String, List<Member>) -> Unit)
                 InputField(name, onChange = { name = it }, label = R.string.chats_group_name)
             }
             LazyColumn(modifier = Modifier.weight(1f)) {
-                items(SampleData.members) { member -> PickableMember(member, picked) }
+                items(people) { person -> PickableMember(person, picked) }
             }
             Button(
-                onClick = { onCreate(name.trim(), picked.toList()) },
+                onClick = { actions.onCreate(name.trim(), picked.toList()) },
                 enabled = name.isNotBlank() && picked.isNotEmpty(),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -61,11 +61,11 @@ fun NewGroupScreen(onBack: () -> Unit, onCreate: (String, List<Member>) -> Unit)
 }
 
 @Composable
-private fun PickableMember(member: Member, picked: SnapshotStateList<Member>) {
-    val toggle = { if (member in picked) picked.remove(member) else picked.add(member) }
+private fun PickableMember(person: Person, picked: SnapshotStateList<Person>) {
+    val toggle = { if (person in picked) picked.remove(person) else picked.add(person) }
     MemberRow(
-        member = member,
+        member = person.member,
         onClick = { toggle() },
-        trailing = { Checkbox(checked = member in picked, onCheckedChange = { toggle() }) }
+        trailing = { Checkbox(checked = person in picked, onCheckedChange = { toggle() }) }
     )
 }

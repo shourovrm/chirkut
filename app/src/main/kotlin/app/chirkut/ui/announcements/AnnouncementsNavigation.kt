@@ -1,8 +1,12 @@
 package app.chirkut.ui.announcements
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import app.chirkut.messaging.ChatServices
 
 const val ANNOUNCEMENTS_ROUTE = "announcements"
 const val NEW_NOTICE_ROUTE = "announcements/new"
@@ -14,18 +18,27 @@ fun NavGraphBuilder.announcementsScreens(
 ) {
     composable(ANNOUNCEMENTS_ROUTE) {
         AnnouncementsScreen(
-            isAdmin = isAdmin,
+            isAdmin = rememberIsAdmin(isAdmin),
             onBack = { navController.popBackStack() },
             onNewNotice = { navController.navigate(NEW_NOTICE_ROUTE) }
         )
     }
     composable(NEW_NOTICE_ROUTE) {
+        val actions = rememberNoticeActions(ChatServices.current)
         NewNoticeScreen(
             onClose = { navController.popBackStack() },
-            onPost = {
-                NoticeBoard.post(it)
-                navController.popBackStack()
-            }
+            onPost = { notice -> actions.post(notice) { navController.popBackStack() } }
         )
     }
+}
+
+// With a ChatService the reader is an admin when the member list says so; without one the
+// caller's flag stands, so the sample screens stay as they were.
+@Composable
+private fun rememberIsAdmin(sampleIsAdmin: Boolean): Boolean {
+    val service = remember { ChatServices.current }
+    val admin = produceState(sampleIsAdmin, service) {
+        if (service != null) value = service.isSelfAdmin()
+    }
+    return admin.value
 }
