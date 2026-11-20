@@ -12,6 +12,11 @@ import kotlinx.coroutines.launch
 /** Joins the community of the typed or scanned link, then calls [onJoined]. */
 @Composable
 fun JoinLinkRoute(initialLink: String, onBack: () -> Unit, onJoined: () -> Unit) {
+    ProfileFirst(onBack) { JoinWithLink(initialLink, onBack, onJoined) }
+}
+
+@Composable
+private fun JoinWithLink(initialLink: String, onBack: () -> Unit, onJoined: () -> Unit) {
     val service = rememberCommunityService()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(FormState()) }
@@ -31,6 +36,11 @@ fun JoinLinkRoute(initialLink: String, onBack: () -> Unit, onJoined: () -> Unit)
 /** Starts the community with the setup link of the server, then calls [onCreated]. */
 @Composable
 fun NameCommunityRoute(setup: SetupLink?, onBack: () -> Unit, onCreated: () -> Unit) {
+    ProfileFirst(onBack) { NameCommunityForm(setup, onBack, onCreated) }
+}
+
+@Composable
+private fun NameCommunityForm(setup: SetupLink?, onBack: () -> Unit, onCreated: () -> Unit) {
     val service = rememberCommunityService()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(FormState()) }
