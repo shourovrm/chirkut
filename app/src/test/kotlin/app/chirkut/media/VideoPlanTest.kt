@@ -12,7 +12,7 @@ private const val SECOND = 1000L
 class VideoPlanTest {
     @Test
     fun aVideoThatFitsIsLeftAlone() {
-        assertNull(planVideo(SEND_LIMIT_BYTES, 500 * SECOND))
+        assertNull(planVideo(MAX_FILE_BYTES, 500 * SECOND))
     }
 
     @Test

@@ -31,7 +31,7 @@ class VideoPlan(val size: VideoSize, val keptMillis: Long, val cut: Boolean) {
  * bitrate before encoding.
  */
 fun planVideo(bytes: Long, durationMillis: Long): VideoPlan? {
-    if (bytes <= SEND_LIMIT_BYTES) return null
+    if (bytes <= MAX_FILE_BYTES) return null
     val size = if (durationMillis <= SHORT_VIDEO_MILLIS) VideoSize.P720 else VideoSize.P480
     val bitsPerSecond = size.videoBitrate + AUDIO_BITRATE
     val fitMillis = CUT_TARGET_BYTES * BITS_PER_BYTE * MILLIS_PER_SECOND / bitsPerSecond

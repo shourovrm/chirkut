@@ -38,7 +38,7 @@ private suspend fun encodeWithin(context: Context, source: Uri, first: VideoPlan
     while (plan.keptMillis > 0) {
         output.delete()
         context.transcodeVideo(source, output, plan)
-        if (output.length() <= SEND_LIMIT_BYTES) {
+        if (output.length() <= MAX_FILE_BYTES) {
             val minutes = (plan.keptMillis / MILLIS_PER_SECOND).toInt() / SECONDS_PER_MINUTE
             return PreparedVideo(output, seconds(plan.keptMillis), minutes.takeIf { plan.cut })
         }

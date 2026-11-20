@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 // The server keeps at most 30 MB per file; sealing adds the nonce and the tag.
-private const val MAX_FILE_BYTES = 30 * 1024 * 1024 - 28
+const val MAX_FILE_BYTES = 30 * 1024 * 1024 - 28L
 
 class FileTooLargeException(val bytes: Long) : Exception("a file of $bytes bytes is too large")
 

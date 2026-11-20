@@ -76,7 +76,7 @@ private val IDENTIFYING_TAGS = listOf(
 fun preparePhoto(context: Context, photo: File): StoredAttachment {
     val type = imageType(photo)
     val ready = when {
-        photo.length() > SEND_LIMIT_BYTES -> encodeToFit(context, photo)
+        photo.length() > MAX_FILE_BYTES -> encodeToFit(context, photo)
         type == JPEG_TYPE -> photo.also(::removeIdentifyingTags)
         type == GIF_TYPE -> photo
         else -> encodeJpeg(context, photo, sampleSize = 1)
@@ -102,7 +102,7 @@ private fun encodeToFit(context: Context, photo: File): File {
     var sampleSize = 1
     while (sampleSize <= LARGEST_SAMPLE_SIZE) {
         val encoded = encodeJpeg(context, photo, sampleSize)
-        if (encoded.length() <= SEND_LIMIT_BYTES) return encoded
+        if (encoded.length() <= MAX_FILE_BYTES) return encoded
         encoded.delete()
         sampleSize *= 2
     }
