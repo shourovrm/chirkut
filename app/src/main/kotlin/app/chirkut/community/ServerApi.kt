@@ -1,0 +1,81 @@
+package app.chirkut.community
+
+/** What a community tells anyone who has its address. */
+data class CommunityInfo(val name: String, val inviteRequired: Boolean)
+
+enum class Role { Admin, Member }
+
+/** A member as the server lists them. profile is sealed: see docs/messaging.md. */
+class ListedMember(val key: ByteArray, val role: Role, val profile: ByteArray)
+
+/** A person who asked to join and waits for an admin. */
+class WaitingPerson(val key: ByteArray, val profile: ByteArray)
+
+class MemberList(val members: List<ListedMember>, val waiting: List<WaitingPerson>)
+
+/** One sealed message waiting in the mailbox. */
+class WaitingMessage(val id: String, val message: ByteArray, val receivedAt: Long)
+
+class CallRelay(val address: String, val username: String?, val password: String?)
+
+/** What the member publishes about themselves. A null field is left unchanged. */
+class OwnRecord(
+    val profile: ByteArray? = null,
+    val deliveryTokenHash: ByteArray? = null,
+    val pushAddress: String? = null
+)
+
+/** Who is in the community, and this member's own record. */
+interface MemberDirectory {
+    suspend fun community(): CommunityInfo
+
+    suspend fun join(inviteCode: String, profile: ByteArray)
+
+    suspend fun members(): MemberList
+
+    suspend fun approve(memberKey: ByteArray)
+
+    suspend fun remove(memberKey: ByteArray)
+
+    suspend fun setRole(memberKey: ByteArray, role: Role)
+
+    suspend fun newInvite(): String
+
+    suspend fun updateOwnRecord(record: OwnRecord)
+}
+
+/** Sealed messages and the one-use key packages that start a chat. */
+interface Mailboxes {
+    suspend fun uploadKeyPackages(keyPackages: List<ByteArray>)
+
+    /** Takes one of that member's key packages. Null when they have none left. */
+    suspend fun takeKeyPackage(memberKey: ByteArray): ByteArray?
+
+    /** Sealed sending: carries the recipient's delivery token and no sign of the sender. */
+    suspend fun leaveMessage(recipientKey: ByteArray, deliveryToken: ByteArray, message: ByteArray)
+
+    suspend fun waitingMessages(): List<WaitingMessage>
+
+    suspend fun acknowledge(messageIds: List<String>)
+}
+
+/** Encrypted files, and the relay addresses a call may need. */
+interface FilesAndRelays {
+    suspend fun uploadFile(encrypted: ByteArray): String
+
+    suspend fun downloadFile(fileId: String): ByteArray
+
+    suspend fun callRelays(): List<CallRelay>
+}
+
+/**
+ * The requests of docs/server.md, for one community on one server. Every function
+ * throws ServerException when the server refuses or cannot be reached.
+ */
+interface ServerApi :
+    MemberDirectory,
+    Mailboxes,
+    FilesAndRelays
+
+class ServerException(val status: Int, message: String, cause: Throwable? = null) :
+    Exception(message, cause)

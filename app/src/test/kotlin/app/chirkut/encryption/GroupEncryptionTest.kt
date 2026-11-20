@@ -1,6 +1,7 @@
 package app.chirkut.encryption
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,9 +21,11 @@ class GroupEncryptionTest {
     fun aMemberAddedByKeyPackageReadsWhatTheOtherSends() {
         val (alice, bob) = aliceAndBob()
 
-        val received = bob.receive(alice.encrypt(hello))
+        val received = bob.receive(alice.encrypt(hello)) as Received.Message
 
-        assertArrayEquals(hello, (received as Received.Message).content)
+        assertArrayEquals(hello, received.content)
+        assertArrayEquals("alice".encodeToByteArray(), received.sender)
+        assertEquals(2, bob.members().size)
     }
 
     @Test

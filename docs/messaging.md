@@ -1,0 +1,75 @@
+# Messaging in the app
+
+How the app's parts talk to the community server (docs/server.md) and to each
+other. Code names are in `app.chirkut`.
+
+## Parts
+
+| Part | Does |
+|---|---|
+| `encryption.Identity` | the member's Ed25519 key pair; signs requests |
+| `encryption.GroupEncryption` | one encrypted chat; the only code that touches the MLS library |
+| `community.ServerApi` | the server's requests as Kotlin functions |
+| `messaging.Messenger` | starts chats, sends, and collects the mailbox |
+| `messaging.MessagingStore` | what the Messenger needs stored, kept in the encrypted database |
+| `community.Session` | the current member, server and Messenger, held by `ChirkutApplication` |
+
+## Joining
+
+An invite link is `https://{server}/c/{community}#invite={code}&key={secret}`.
+The part after `#` never reaches a server. `secret` is the community secret:
+32 random bytes made by the person who started the community, base64url.
+
+A phone that joins makes an Identity, a delivery token (32 random bytes) and
+a profile, then calls `join`. Once an admin approves, it calls
+`updateOwnRecord` with the SHA-256 of the delivery token and
+`Messenger.publishKeyPackages(20)`. It publishes more when fewer than 5
+remain.
+
+## Profiles
+
+A profile is the JSON `{"name", "about", "deliveryToken"}`, with the token as
+base64url. It is sealed with AES-256-GCM under the community secret, using the
+platform's `javax.crypto`: 12 random bytes of nonce, then the ciphertext.
+Every member can open every profile and so learns each member's delivery
+token. The server cannot. A removed member still knows the secret; changing
+it is not built yet.
+
+## Messages
+
+`Messenger.startChat(chatId, memberKeys)` makes a chat for two people or
+many; `chatId` is 16 random bytes as hex. `send(chatId, content)` encrypts
+once and leaves a copy in each member's mailbox. `collect()` fetches the
+mailbox, stores what it can read and returns the items.
+
+Until push and the live connection are wired, the app calls `collect()`
+every 5 seconds while it is on screen.
+
+## Content
+
+The content of a message is JSON, read and written with `org.json`. Every
+content has `"id"` (16 random bytes as hex), `"at"` (the sender's clock in
+milliseconds) and `"kind"`:
+
+| kind | fields |
+|---|---|
+| `text` | `text`, optional `replyTo` (an id) |
+| `photo`, `file`, `voice` | `fileId`, `fileKey`, `name`, `size`, `mime`; `caption` for a photo; `seconds` and `bars` for a voice note |
+| `poll` | `question`, `options` |
+| `vote` | `poll` (an id), `option` (an index) |
+| `read` | `upTo` (an id) |
+| `notice` | `title`, `details`, optional `event` or `poll` |
+| `call` | `call` (an id), `step` (offer, answer, candidate, hangup, decline), `data` |
+
+A content of kind `call` is handed to the call engine and not stored.
+
+## Files
+
+A file is sealed with AES-256-GCM under a fresh random 32-byte key before
+`uploadFile`. The key travels in the message as `fileKey`.
+
+## What the server can still see
+
+The chat id of each sealed message is readable by the server, as the group id
+inside the MLS bytes would be. So the server can tell which mailboxes belong
+to one chat. It cannot tell who sent a message or read it.

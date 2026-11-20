@@ -16,7 +16,8 @@ class OwnKeyPackage(val publicBytes: ByteArray, val privateBytes: ByteArray)
 class NewMembers(val commit: ByteArray, val welcome: ByteArray)
 
 sealed interface Received {
-    class Message(val content: ByteArray) : Received
+    /** sender is the identity the sending member joined with: their public key. */
+    class Message(val content: ByteArray, val sender: ByteArray) : Received
 
     data object MembershipChanged : Received
 }
@@ -32,9 +33,18 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
     fun encrypt(content: ByteArray): ByteArray = group.encrypt(content)
 
     fun receive(bytes: ByteArray): Received = when (val processed = group.processMessage(bytes)) {
-        is ProcessedMessage.Application -> Received.Message(processed.message.content)
+        is ProcessedMessage.Application -> Received.Message(
+            processed.message.content,
+            identityAt(processed.message.senderLeafIndex)
+        )
         else -> Received.MembershipChanged
     }
+
+    /** The identities of everyone in the chat, this member included. */
+    fun members(): List<ByteArray> = group.members().map { (leafIndex, _) -> identityAt(leafIndex) }
+
+    private fun identityAt(leafIndex: Int): ByteArray =
+        checkNotNull(group.memberIdentity(leafIndex)) { "member $leafIndex has no identity" }
 
     /** Holds every secret of this member in this chat. Store it only in the encrypted database. */
     fun save(): ByteArray = group.saveState().encodeTls()
