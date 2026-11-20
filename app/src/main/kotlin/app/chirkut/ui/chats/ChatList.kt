@@ -5,7 +5,6 @@ import app.chirkut.sample.ChatSummary
 import app.chirkut.sample.Member
 import app.chirkut.sample.SampleData
 import app.chirkut.ui.conversation.SAMPLE_MEMBER_COUNT
-import app.chirkut.ui.conversation.currentTime
 
 private class Group(val chat: ChatSummary, val memberCount: Int)
 
@@ -22,7 +21,7 @@ object ChatList {
             initials = name.take(1),
             colorIndex = groups.size,
             lastLine = members.joinToString { it.name },
-            time = currentTime()
+            time = formatClock(System.currentTimeMillis())
         )
         groups.add(0, Group(chat, members.size + 1))
     }

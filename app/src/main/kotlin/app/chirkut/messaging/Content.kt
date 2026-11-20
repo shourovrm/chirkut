@@ -1,0 +1,136 @@
+package app.chirkut.messaging
+
+/** What a message says. Every content has an id and the sender's clock; docs/messaging.md. */
+sealed interface Content {
+    val id: String
+    val at: Long
+    val kind: String
+}
+
+/** A file that was sealed and uploaded. fileKey is base64url without padding. */
+data class SealedFile(
+    val fileId: String,
+    val fileKey: String,
+    val name: String,
+    val size: Long,
+    val mime: String
+)
+
+data class TextBody(
+    override val id: String,
+    override val at: Long,
+    val text: String,
+    val replyTo: String? = null
+) : Content {
+    override val kind: String get() = KIND_TEXT
+}
+
+data class PhotoBody(
+    override val id: String,
+    override val at: Long,
+    val file: SealedFile,
+    val caption: String? = null
+) : Content {
+    override val kind: String get() = KIND_PHOTO
+}
+
+data class FileBody(
+    override val id: String,
+    override val at: Long,
+    val file: SealedFile
+) : Content {
+    override val kind: String get() = KIND_FILE
+}
+
+data class VoiceBody(
+    override val id: String,
+    override val at: Long,
+    val file: SealedFile,
+    val seconds: Int,
+    val bars: List<Float>
+) : Content {
+    override val kind: String get() = KIND_VOICE
+}
+
+data class PollBody(
+    override val id: String,
+    override val at: Long,
+    val question: String,
+    val options: List<String>
+) : Content {
+    override val kind: String get() = KIND_POLL
+}
+
+/** poll is the id of the poll message or of the notice that holds the poll. */
+data class VoteBody(
+    override val id: String,
+    override val at: Long,
+    val poll: String,
+    val option: Int
+) : Content {
+    override val kind: String get() = KIND_VOTE
+}
+
+data class ReadBody(override val id: String, override val at: Long, val upTo: String) : Content {
+    override val kind: String get() = KIND_READ
+}
+
+sealed interface NoticeAttachmentBody
+
+data class NoticeEventBody(val whenText: String, val place: String) : NoticeAttachmentBody
+
+data class NoticePollBody(val question: String, val options: List<String>) :
+    NoticeAttachmentBody
+
+data class NoticeBody(
+    override val id: String,
+    override val at: Long,
+    val title: String,
+    val details: String,
+    val attachment: NoticeAttachmentBody? = null
+) : Content {
+    override val kind: String get() = KIND_NOTICE
+}
+
+/** step is offer, answer, candidate, hangup or decline. A call is not stored. */
+data class CallBody(
+    override val id: String,
+    override val at: Long,
+    val call: String,
+    val step: String,
+    val data: String
+) : Content {
+    override val kind: String get() = KIND_CALL
+}
+
+/**
+ * Names a chat for the people added to it, because an encrypted chat carries no name of
+ * its own. type is "group" or "announcements". Not in docs/messaging.md's first table.
+ */
+data class ChatInfoBody(
+    override val id: String,
+    override val at: Long,
+    val title: String,
+    val type: String
+) : Content {
+    override val kind: String get() = KIND_CHAT
+}
+
+/** A kind this version does not know. The conversation shows it as one plain line. */
+data class UnknownBody(override val id: String, override val at: Long, override val kind: String) :
+    Content
+
+const val KIND_TEXT = "text"
+const val KIND_PHOTO = "photo"
+const val KIND_FILE = "file"
+const val KIND_VOICE = "voice"
+const val KIND_POLL = "poll"
+const val KIND_VOTE = "vote"
+const val KIND_READ = "read"
+const val KIND_NOTICE = "notice"
+const val KIND_CALL = "call"
+const val KIND_CHAT = "chat"
+
+/** True for contents that are shown as a message. The rest change something else. */
+val Content.isShown: Boolean
+    get() = this !is VoteBody && this !is ReadBody && this !is CallBody && this !is ChatInfoBody

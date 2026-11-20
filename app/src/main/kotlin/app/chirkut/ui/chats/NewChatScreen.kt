@@ -25,17 +25,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.sample.Member
-import app.chirkut.sample.SampleData
 import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.conversation.InputField
 import app.chirkut.ui.theme.Spacing
 
+class NewChatActions(
+    val onBack: () -> Unit,
+    val onOpen: (Person) -> Unit,
+    val onNewGroup: () -> Unit
+)
+
 /** Lists the community's members to start a chat with. New group comes first. */
 @Composable
-fun NewChatScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewGroup: () -> Unit) {
+fun NewChatScreen(people: List<Person>, actions: NewChatActions) {
     var query by rememberSaveable { mutableStateOf("") }
-    Scaffold(topBar = { ChatsTopBar(R.string.action_new_chat, onBack) }) { padding ->
+    Scaffold(topBar = { ChatsTopBar(R.string.action_new_chat, actions.onBack) }) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -45,17 +49,17 @@ fun NewChatScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onNewGroup: 
                 InputField(query, onChange = { query = it }, label = R.string.action_search)
             }
             LazyColumn {
-                if (query.isBlank()) item { NewGroupRow(onNewGroup) }
-                items(membersMatching(query)) { member ->
-                    MemberRow(member, onClick = { onOpenChat(member.name) })
+                if (query.isBlank()) item { NewGroupRow(actions.onNewGroup) }
+                items(peopleMatching(people, query)) { person ->
+                    MemberRow(person.member, onClick = { actions.onOpen(person) })
                 }
             }
         }
     }
 }
 
-private fun membersMatching(query: String): List<Member> =
-    SampleData.members.filter { it.name.contains(query.trim(), ignoreCase = true) }
+private fun peopleMatching(people: List<Person>, query: String): List<Person> =
+    people.filter { it.member.name.contains(query.trim(), ignoreCase = true) }
 
 @Composable
 private fun NewGroupRow(onClick: () -> Unit) {

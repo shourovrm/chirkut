@@ -23,26 +23,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.sample.ChatSummary
-import app.chirkut.ui.chats.ChatList
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
 /** One chat: the messages of the chat, a composer, and the actions on selected messages. */
 @Composable
-fun ConversationScreen(chat: ChatSummary, disappearAfter: DisappearAfter, actions: ChatBarActions) {
-    val state = remember { ConversationState(sampleMessagesFor(chat.name)) }
+fun ConversationScreen(opened: OpenChat, disappearAfter: DisappearAfter, actions: ChatBarActions) {
+    val scope = rememberCoroutineScope()
+    val state = remember(opened.link?.chatId) {
+        val sample = if (opened.link == null) sampleMessagesFor(opened.chat.name) else emptyList()
+        ConversationState(sample, scope, opened.link)
+    }
     val snackbar = remember { SnackbarHostState() }
     MediaEffects(state, snackbar)
+    LiveEffects(state)
     BackHandler(enabled = state.selecting, onBack = state::clearSelection)
     Scaffold(
-        topBar = { ConversationTopBar(chat, state, actions) },
+        topBar = { ConversationTopBar(opened, state, actions) },
         snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
         Column(
@@ -61,12 +65,12 @@ fun ConversationScreen(chat: ChatSummary, disappearAfter: DisappearAfter, action
 
 @Composable
 private fun ConversationTopBar(
-    chat: ChatSummary,
+    opened: OpenChat,
     state: ConversationState,
     actions: ChatBarActions
 ) {
     if (!state.selecting) {
-        ChatTopBar(chat, ChatList.memberCount(chat.name), actions)
+        ChatTopBar(opened.chat, opened.memberCount, actions)
         return
     }
     val context = LocalContext.current

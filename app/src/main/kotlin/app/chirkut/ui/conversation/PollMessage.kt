@@ -1,5 +1,6 @@
 package app.chirkut.ui.conversation
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,14 +21,16 @@ import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
 @Composable
-fun PollMessage(content: PollContent) {
+fun PollMessage(content: PollContent, onVote: ((Int) -> Unit)?) {
     val total = content.options.sumOf { it.votes }
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.dp8)
     ) {
         Text(text = content.question, style = MaterialTheme.typography.bodyLarge)
-        for (option in content.options) PollOptionRow(option, total)
+        content.options.forEachIndexed { index, option ->
+            PollOptionRow(option, total, onVote?.let { vote -> { vote(index) } })
+        }
         Text(
             text = pluralStringResource(R.plurals.conversation_votes, total, total),
             style = MaterialTheme.typography.labelSmall,
@@ -37,8 +40,9 @@ fun PollMessage(content: PollContent) {
 }
 
 @Composable
-private fun PollOptionRow(option: PollOption, total: Int) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.dp4)) {
+private fun PollOptionRow(option: PollOption, total: Int, onClick: (() -> Unit)?) {
+    val tappable = if (onClick == null) Modifier else Modifier.clickable(onClick = onClick)
+    Column(modifier = tappable, verticalArrangement = Arrangement.spacedBy(Spacing.dp4)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)

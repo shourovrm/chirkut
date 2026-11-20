@@ -44,9 +44,9 @@ fun ReplyMessage(content: ReplyContent, onLink: (String) -> Unit) {
 }
 
 @Composable
-fun PhotoMessage(content: PhotoContent) {
+fun PhotoMessage(content: PhotoContent, state: ConversationState) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.dp4)) {
-        PhotoPicture(content.file)
+        PhotoPicture(rememberOpenedFile(state, content.file, content.remote))
         content.caption?.let { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
     }
 }
@@ -76,9 +76,9 @@ private fun PhotoPicture(file: File?) {
 }
 
 @Composable
-fun FileMessage(content: FileContent) {
+fun FileMessage(content: FileContent, state: ConversationState) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
-        FilePreview(content.file)
+        FilePreview(pdfOrNull(content, state))
         Column {
             Text(text = content.name, style = MaterialTheme.typography.bodyMedium)
             Text(
@@ -88,6 +88,13 @@ fun FileMessage(content: FileContent) {
             )
         }
     }
+}
+
+// Only a PDF is fetched for its preview; any other received file waits until it is opened.
+@Composable
+private fun pdfOrNull(content: FileContent, state: ConversationState): File? {
+    val isPdf = content.name.endsWith(PDF_EXTENSION, ignoreCase = true)
+    return rememberOpenedFile(state, content.file, if (isPdf) content.remote else null)
 }
 
 // A PDF shows its first page. Other files, and sample files, show a block with an icon.
@@ -111,6 +118,15 @@ private fun FilePreview(file: File?) {
             .clip(MaterialTheme.shapes.small),
         contentScale = ContentScale.Crop,
         alignment = Alignment.TopCenter
+    )
+}
+
+@Composable
+fun UnknownMessage() {
+    Text(
+        text = stringResource(R.string.media_unknown_message),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
 }
 

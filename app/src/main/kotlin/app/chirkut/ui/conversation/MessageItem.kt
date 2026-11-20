@@ -65,7 +65,7 @@ private fun Bubble(message: ChatMessage, own: Boolean, state: ConversationState)
     ) {
         Column(modifier = Modifier.padding(Spacing.dp8)) {
             message.sender?.let { SenderName(it) }
-            MessageBody(message.content, state)
+            MessageBody(message, state)
             TimeAndTick(message, own)
         }
     }
@@ -87,17 +87,26 @@ private fun ColumnScope.TimeAndTick(message: ChatMessage, own: Boolean) {
     }
 }
 
-// One tick when the message is sent, two in the accent colour once it is read.
+// A clock while sending, one tick when sent, two in the accent colour once read, a mark on failure.
 @Composable
 private fun DeliveryTick(delivery: Delivery) {
-    val read = delivery == Delivery.Read
     val colors = MaterialTheme.colorScheme
-    val label = if (read) R.string.media_read else R.string.media_sent
+    val (icon, label) = when (delivery) {
+        Delivery.Sending -> R.drawable.ic_schedule to R.string.media_sending
+        Delivery.Sent -> R.drawable.ic_check to R.string.media_sent
+        Delivery.Read -> R.drawable.ic_done_all to R.string.media_read
+        Delivery.Failed -> R.drawable.ic_info to R.string.media_failed
+    }
+    val tint = when (delivery) {
+        Delivery.Read -> colors.primary
+        Delivery.Failed -> colors.error
+        else -> colors.onSurfaceVariant
+    }
     Icon(
-        painter = painterResource(if (read) R.drawable.ic_done_all else R.drawable.ic_check),
+        painter = painterResource(icon),
         contentDescription = stringResource(label),
         modifier = Modifier.size(Sizes.inlineIcon),
-        tint = if (read) colors.primary else colors.onSurfaceVariant
+        tint = tint
     )
 }
 
@@ -121,15 +130,22 @@ private fun SenderName(sender: Sender) {
 }
 
 @Composable
-private fun MessageBody(content: MessageContent, state: ConversationState) {
+private fun MessageBody(message: ChatMessage, state: ConversationState) {
     val openLink = { address: String -> state.linkToOpen = address }
-    when (content) {
+    when (val content = message.content) {
         is TextContent -> TextMessage(content, openLink)
         is ReplyContent -> ReplyMessage(content, openLink)
-        is PhotoContent -> PhotoMessage(content)
-        is FileContent -> FileMessage(content)
-        is VoiceContent -> VoiceMessage(content, state.player)
-        is PollContent -> PollMessage(content)
+        is PhotoContent -> PhotoMessage(content, state)
+        is FileContent -> FileMessage(content, state)
+        is VoiceContent -> VoiceMessage(content, state)
+        is PollContent -> PollMessage(content, voteHandler(message.id, state))
         is LinkContent -> LinkMessage(content)
+        is UnknownContent -> UnknownMessage()
     }
+}
+
+// Only a real chat has anyone to tell about a vote.
+private fun voteHandler(pollId: String, state: ConversationState): ((Int) -> Unit)? {
+    if (state.link == null) return null
+    return { option -> state.vote(pollId, option) }
 }

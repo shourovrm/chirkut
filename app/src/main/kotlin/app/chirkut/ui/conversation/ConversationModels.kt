@@ -2,6 +2,7 @@ package app.chirkut.ui.conversation
 
 import androidx.annotation.StringRes
 import app.chirkut.R
+import app.chirkut.messaging.SealedFile
 import java.io.File
 
 /** Who wrote a message. A message with no sender is the reader's own. */
@@ -13,45 +14,87 @@ sealed interface MessageContent
 
 data class TextContent(val text: String) : MessageContent
 
-/** A photo with an optional caption. file is null for sample photos, which have no picture. */
-data class PhotoContent(val caption: String?, val file: File? = null) : MessageContent
+/**
+ * A photo with an optional caption. file is a copy on this phone. remote is a sealed file
+ * of the community's server, opened on first use. Sample photos have neither.
+ */
+data class PhotoContent(
+    val caption: String?,
+    val file: File? = null,
+    val remote: SealedFile? = null
+) : MessageContent
 
-data class FileContent(val name: String, val details: String, val file: File? = null) :
-    MessageContent
+data class FileContent(
+    val name: String,
+    val details: String,
+    val file: File? = null,
+    val remote: SealedFile? = null
+) : MessageContent
 
-data class VoiceContent(val duration: String, val waveform: List<Float>, val file: File? = null) :
-    MessageContent
+data class VoiceContent(
+    val duration: String,
+    val waveform: List<Float>,
+    val file: File? = null,
+    val remote: SealedFile? = null
+) : MessageContent
+
+/** A message of a kind this version cannot show. It is shown as one plain line. */
+data class UnknownContent(val kind: String) : MessageContent
 
 data class PollContent(val question: String, val options: List<PollOption>) : MessageContent
 
 data class LinkContent(val title: String, val site: String, val address: String) : MessageContent
 
 /** The message that a reply answers. A null author is the reader. */
-data class Quote(val author: String?, val text: String)
+data class Quote(val author: String?, val text: String, val id: String = "")
 
 data class ReplyContent(val quote: Quote, val text: String) : MessageContent
 
-/** What a sender sees of an own message: one tick when sent, two when the other side read it. */
-enum class Delivery { Sent, Read }
+/** What a sender sees of an own message: a clock, one tick, two ticks once read, or a mark. */
+enum class Delivery { Sending, Sent, Read, Failed }
 
 data class ChatMessage(
-    val id: Int,
+    val id: String,
     val sender: Sender?,
     val time: String,
     val content: MessageContent,
     val delivery: Delivery = Delivery.Sent
 )
 
+/** The text of a message that Copy and Reply take from it. */
+fun MessageContent.copyText(): String = when (this) {
+    is TextContent -> text
+    is ReplyContent -> text
+    is PhotoContent -> caption.orEmpty()
+    is FileContent -> name
+    is VoiceContent -> ""
+    is PollContent -> question
+    is LinkContent -> address
+    is UnknownContent -> ""
+}
+
 /** The choices of the disappearing messages picker, in the order they are listed. */
-enum class DisappearAfter(@StringRes val label: Int) {
-    Off(R.string.conversation_after_off),
-    Hour(R.string.conversation_after_hour),
-    Day(R.string.conversation_after_day),
-    Week(R.string.conversation_after_week),
-    Month(R.string.conversation_after_month),
-    Quarter(R.string.conversation_after_quarter),
-    Other(R.string.conversation_after_other);
+enum class DisappearAfter(@StringRes val label: Int, val millis: Long) {
+    Off(R.string.conversation_after_off, 0),
+    Hour(R.string.conversation_after_hour, HOUR_MILLIS),
+    Day(R.string.conversation_after_day, DAY_MILLIS),
+    Week(R.string.conversation_after_week, WEEK_MILLIS),
+    Month(R.string.conversation_after_month, MONTH_MILLIS),
+    Quarter(R.string.conversation_after_quarter, QUARTER_MILLIS),
+    Other(R.string.conversation_after_other, 0);
 
     /** Off and Other name no time, so the chat shows no line about it. */
     val hasTime: Boolean get() = this != Off && this != Other
+
+    companion object {
+        /** The choice for a stored time. A time that is none of the listed ones is Other. */
+        fun fromMillis(millis: Long): DisappearAfter =
+            entries.firstOrNull { it.millis == millis } ?: Other
+    }
 }
+
+private const val HOUR_MILLIS = 3_600_000L
+private const val DAY_MILLIS = 24 * HOUR_MILLIS
+private const val WEEK_MILLIS = 7 * DAY_MILLIS
+private const val MONTH_MILLIS = 30 * DAY_MILLIS
+private const val QUARTER_MILLIS = 90 * DAY_MILLIS

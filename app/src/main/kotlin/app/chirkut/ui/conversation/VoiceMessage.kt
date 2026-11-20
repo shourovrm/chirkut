@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.media.VoicePlayer
 import app.chirkut.ui.theme.ConversationSizes
 import app.chirkut.ui.theme.Spacing
 
@@ -25,8 +24,9 @@ private const val UNPLAYED_ALPHA = 0.38f
 
 /** A voice note: a play or pause button, the waveform that fills as it plays, the length. */
 @Composable
-fun VoiceMessage(content: VoiceContent, player: VoicePlayer) {
-    val file = content.file
+fun VoiceMessage(content: VoiceContent, state: ConversationState) {
+    val player = state.player
+    val file = rememberOpenedFile(state, content.file, content.remote)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)

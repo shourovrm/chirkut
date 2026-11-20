@@ -50,5 +50,5 @@ fun saveCopy(context: Context, file: File, destination: Uri) {
 private fun contentUri(context: Context, file: File): Uri =
     FileProvider.getUriForFile(context, context.packageName + ".files", file)
 
-private fun mimeType(file: File): String =
+fun mimeType(file: File): String =
     MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase()) ?: ANY_TYPE

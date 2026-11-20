@@ -8,7 +8,6 @@ import app.chirkut.R
 import app.chirkut.media.RecordedVoice
 import app.chirkut.media.StoredAttachment
 import app.chirkut.media.copyIntoApp
-import app.chirkut.media.formatDuration
 import app.chirkut.media.saveCopy
 import java.io.File
 import java.io.IOException
@@ -27,18 +26,16 @@ suspend fun ConversationState.addPhoto(context: Context, uri: Uri) {
 /** Copies a picked file into the app and sends it. */
 suspend fun ConversationState.addFile(context: Context, uri: Uri) {
     val stored = copyOrNotify(context, uri) ?: return
-    append(FileContent(stored.file.name, fileDetails(context, stored), stored.file))
+    deliver(OutFile(stored.file, fileDetails(context, stored.file.name, stored.bytes)))
 }
 
 fun ConversationState.sendPhoto(caption: String) {
     val photo = draftPhoto ?: return
-    append(PhotoContent(caption.ifBlank { null }, photo.file))
+    deliver(OutPhoto(photo.file, caption.ifBlank { null }))
     draftPhoto = null
 }
 
-fun ConversationState.sendVoice(voice: RecordedVoice) {
-    append(VoiceContent(formatDuration(voice.seconds), voice.bars, voice.file))
-}
+fun ConversationState.sendVoice(voice: RecordedVoice) = deliver(OutVoice(voice))
 
 suspend fun ConversationState.saveFile(context: Context, file: File, destination: Uri) {
     try {
@@ -59,9 +56,10 @@ private suspend fun ConversationState.copyOrNotify(context: Context, uri: Uri): 
     }
 }
 
-private fun fileDetails(context: Context, stored: StoredAttachment): String {
-    val size = Formatter.formatShortFileSize(context, stored.bytes)
-    val type = stored.file.extension.uppercase()
+/** A file's type and size as shown under its name, for example PDF, 240 KB. */
+fun fileDetails(context: Context, name: String, bytes: Long): String {
+    val size = Formatter.formatShortFileSize(context, bytes)
+    val type = name.substringAfterLast('.', "").uppercase()
     if (type.isEmpty()) return size
     return context.getString(R.string.media_file_details, type, size)
 }

@@ -26,17 +26,21 @@ import kotlinx.coroutines.launch
 
 private const val ANY_TYPE = "*/*"
 
-/** The actions on a file in a chat. A sample file has no copy on the phone, so it has none. */
+/**
+ * The actions on a file in a chat. They appear once the file is on this phone: at once for
+ * a file this phone sent, after the download for a received one. A sample file has none.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FileSheet(content: FileContent, state: ConversationState) {
+    val file = rememberOpenedFile(state, content.file, content.remote)
     ModalBottomSheet(onDismissRequest = { state.fileToOpen = null }) {
         Text(
             text = content.name,
             modifier = Modifier.padding(horizontal = Spacing.dp16),
             style = MaterialTheme.typography.titleMedium
         )
-        content.file?.let { FileActions(it, state) }
+        file?.let { FileActions(it, state) }
     }
 }
 

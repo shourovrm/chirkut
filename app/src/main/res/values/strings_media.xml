@@ -22,4 +22,11 @@
   <string name="chats_new_group">New group</string>
   <string name="chats_group_name">Group name</string>
   <string name="chats_create_group">Create</string>
+  <string name="media_unknown_message">This message cannot be shown</string>
+  <string name="media_sending">Sending</string>
+  <string name="media_failed">Not sent</string>
+  <string name="media_send_failed">Could not send. Try again.</string>
+  <string name="media_too_large">The file is too large. The limit is 16 MB.</string>
+  <string name="chats_start_failed">Could not start the chat. Try again.</string>
+  <string name="notice_failed">Could not post. Try again.</string>
 </resources>
