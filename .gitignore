@@ -21,6 +21,9 @@ captures/
 # Design mockups, kept out of the repository
 .design-mockups/
 
+# The Firebase client file of this project. Not a secret, but each fork needs its own.
+app/google-services.json
+
 # Server tools and build output
 node_modules/
 .wrangler/
