@@ -39,7 +39,7 @@ fun VideoCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
         ) {
             VideoHeader(party, status, actions)
             Spacer(Modifier.weight(1f))
-            CallControls(videoOn = true, actions = actions)
+            CallControls(videoOn = true, status = status, actions = actions)
         }
     }
 }
@@ -54,7 +54,7 @@ private fun VideoHeader(party: CallParty, status: CallStatus, actions: CallActio
                 color = callColors().content
             )
             Text(
-                text = status.elapsed,
+                text = callStateLine(status),
                 style = MaterialTheme.typography.bodyLarge,
                 color = callColors().contentVariant
             )

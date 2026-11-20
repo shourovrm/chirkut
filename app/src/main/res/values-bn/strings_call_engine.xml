@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="call_state_calling">কল করা হচ্ছে</string>
+  <string name="call_state_connecting">সংযোগ হচ্ছে</string>
+  <string name="call_state_reconnecting">আবার সংযোগ হচ্ছে</string>
+  <string name="call_notification_channel">চলমান কল</string>
+  <string name="call_notification_title">কল চলছে</string>
+  <string name="test_call_title">পরীক্ষামূলক কল</string>
+  <string name="test_call_hint">ইয়ারপিসে নিজের কথা শুনতে পাবেন।</string>
+  <string name="test_call_start">পরীক্ষা শুরু করুন</string>
+  <string name="test_call_stop">পরীক্ষা বন্ধ করুন</string>
+  <string name="test_call_packets_lost">হারানো প্যাকেট</string>
+  <string name="test_call_jitter">জিটার</string>
+  <string name="test_call_round_trip">যাওয়া-আসার সময়</string>
+  <string name="test_call_bitrate">বিটরেট</string>
+  <string name="test_call_count">%1$d</string>
+  <string name="test_call_milliseconds">%1$d মি.সে.</string>
+  <string name="test_call_kbps">%1$d কেবিপিএস</string>
+  <string name="test_call_microphone_off">মাইক্রোফোনের অনুমতি বন্ধ আছে। ফোনের সেটিংসে গিয়ে চালু করুন।</string>
+</resources>

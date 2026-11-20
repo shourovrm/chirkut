@@ -34,16 +34,25 @@ private const val RESTING_ALPHA = 0.16f
 
 private data class ControlLook(@DrawableRes val icon: Int, @StringRes val label: Int)
 
-/** Mute, Speaker, Video and End in one row. */
+/**
+ * Mute, Speaker, Video and End in one row. The switches start from [status] and follow it
+ * when it changes, and answer a tap at once.
+ */
 @Composable
-fun CallControls(videoOn: Boolean, actions: CallActions) {
-    var muted by remember { mutableStateOf(false) }
-    var speaker by remember { mutableStateOf(false) }
+fun CallControls(videoOn: Boolean, status: CallStatus, actions: CallActions) {
+    var muted by remember(status.muted) { mutableStateOf(status.muted) }
+    var speaker by remember(status.speaker) { mutableStateOf(status.speaker) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         val micIcon = if (muted) R.drawable.ic_mic_off else R.drawable.ic_mic
-        ToggleControl(ControlLook(micIcon, R.string.call_mute), muted) { muted = it }
+        ToggleControl(ControlLook(micIcon, R.string.call_mute), muted) {
+            muted = it
+            actions.onMute(it)
+        }
         val speakerLook = ControlLook(R.drawable.ic_volume_up, R.string.call_speaker)
-        ToggleControl(speakerLook, speaker) { speaker = it }
+        ToggleControl(speakerLook, speaker) {
+            speaker = it
+            actions.onSpeaker(it)
+        }
         val videoLook = ControlLook(R.drawable.ic_videocam, R.string.call_video)
         ToggleControl(videoLook, videoOn) { actions.onVideo() }
         EndControl(label = R.string.call_end, onClick = actions.onEnd)

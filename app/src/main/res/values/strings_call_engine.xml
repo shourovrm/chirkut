@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="call_state_calling">Calling</string>
+  <string name="call_state_connecting">Connecting</string>
+  <string name="call_state_reconnecting">Reconnecting</string>
+  <string name="call_notification_channel">Calls in progress</string>
+  <string name="call_notification_title">Call in progress</string>
+  <string name="test_call_title">Test call</string>
+  <string name="test_call_hint">You hear yourself through the earpiece.</string>
+  <string name="test_call_start">Start test</string>
+  <string name="test_call_stop">Stop test</string>
+  <string name="test_call_packets_lost">Packets lost</string>
+  <string name="test_call_jitter">Jitter</string>
+  <string name="test_call_round_trip">Round trip</string>
+  <string name="test_call_bitrate">Bitrate</string>
+  <string name="test_call_count">%1$d</string>
+  <string name="test_call_milliseconds">%1$d ms</string>
+  <string name="test_call_kbps">%1$d kbps</string>
+  <string name="test_call_microphone_off">Microphone access is off. Allow it in the phone settings.</string>
+</resources>
