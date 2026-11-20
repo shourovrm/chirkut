@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="conversation_attach">Attach</string>
+  <string name="conversation_message_hint">Message</string>
+  <string name="conversation_send">Send</string>
+  <string name="conversation_voice_note">Voice note</string>
+  <string name="conversation_play">Play</string>
+  <string name="conversation_close">Close</string>
+  <string name="conversation_reply">Reply</string>
+  <string name="conversation_copy">Copy</string>
+  <string name="conversation_share">Share</string>
+  <string name="conversation_delete">Delete</string>
+  <string name="conversation_cancel">Cancel</string>
+  <string name="conversation_open">Open</string>
+  <string name="conversation_open_link">Open link</string>
+  <string name="conversation_delete_title">Delete messages</string>
+  <string name="conversation_open_with">Open with another app</string>
+  <string name="conversation_save_to_phone">Save to phone</string>
+  <string name="conversation_disappear_line">Messages disappear after %1$s</string>
+  <string name="conversation_disappearing_title">Disappearing messages</string>
+  <string name="conversation_after_off">Off</string>
+  <string name="conversation_after_hour">1 hour</string>
+  <string name="conversation_after_day">1 day</string>
+  <string name="conversation_after_week">7 days</string>
+  <string name="conversation_after_month">30 days</string>
+  <string name="conversation_after_quarter">90 days</string>
+  <string name="conversation_after_other">Other</string>
+  <string name="conversation_your_vote">Your vote</string>
+  <plurals name="conversation_members">
+    <item quantity="one">%1$d member</item>
+    <item quantity="other">%1$d members</item>
+  </plurals>
+  <plurals name="conversation_votes">
+    <item quantity="one">%1$d vote</item>
+    <item quantity="other">%1$d votes</item>
+  </plurals>
+</resources>

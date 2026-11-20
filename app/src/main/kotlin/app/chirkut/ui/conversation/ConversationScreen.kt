@@ -1,0 +1,118 @@
+package app.chirkut.ui.conversation
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import app.chirkut.R
+import app.chirkut.sample.ChatSummary
+import app.chirkut.ui.theme.Sizes
+import app.chirkut.ui.theme.Spacing
+
+/** One chat: the messages of the chat, a composer, and the actions on selected messages. */
+@Composable
+fun ConversationScreen(chat: ChatSummary, disappearAfter: DisappearAfter, actions: ChatBarActions) {
+    val state = remember { ConversationState(sampleMessages) }
+    BackHandler(enabled = state.selecting, onBack = state::clearSelection)
+    Scaffold(topBar = { ConversationTopBar(chat, state, actions) }) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .imePadding()
+        ) {
+            DisappearNotice(disappearAfter)
+            MessageList(state, Modifier.weight(1f))
+            Composer(onSend = state::send)
+        }
+    }
+    ConversationDialogs(state)
+}
+
+@Composable
+private fun ConversationTopBar(
+    chat: ChatSummary,
+    state: ConversationState,
+    actions: ChatBarActions
+) {
+    if (!state.selecting) {
+        ChatTopBar(chat, actions)
+        return
+    }
+    val context = LocalContext.current
+    SelectionTopBar(state.selectedIds.size, selectionActions(state, context))
+}
+
+private fun selectionActions(state: ConversationState, context: Context) = SelectionActions(
+    onClose = state::clearSelection,
+    onReply = {},
+    onCopy = {
+        copyToClipboard(context, state.selectedText())
+        state.clearSelection()
+    },
+    onShare = { shareText(context, state.selectedText()) },
+    onDelete = { state.confirmingDelete = true }
+)
+
+@Composable
+private fun DisappearNotice(option: DisappearAfter) {
+    if (!option.hasTime) return
+    val line = stringResource(R.string.conversation_disappear_line, stringResource(option.label))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(Spacing.dp8),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.dp4, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_timer),
+            contentDescription = null,
+            modifier = Modifier.size(Sizes.inlineIcon),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = line,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun MessageList(state: ConversationState, modifier: Modifier) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.messages.size) {
+        if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex)
+    }
+    LazyColumn(
+        modifier = modifier,
+        state = listState,
+        contentPadding = PaddingValues(vertical = Spacing.dp8),
+        verticalArrangement = Arrangement.spacedBy(Spacing.dp4, Alignment.Bottom)
+    ) {
+        items(state.messages, key = { it.id }) { message -> MessageItem(message, state) }
+    }
+}

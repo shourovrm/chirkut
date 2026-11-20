@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="conversation_attach">সংযুক্ত করুন</string>
+  <string name="conversation_message_hint">বার্তা</string>
+  <string name="conversation_send">পাঠান</string>
+  <string name="conversation_voice_note">ভয়েস নোট</string>
+  <string name="conversation_play">চালান</string>
+  <string name="conversation_close">বন্ধ করুন</string>
+  <string name="conversation_reply">উত্তর দিন</string>
+  <string name="conversation_copy">কপি</string>
+  <string name="conversation_share">শেয়ার</string>
+  <string name="conversation_delete">মুছুন</string>
+  <string name="conversation_cancel">বাতিল</string>
+  <string name="conversation_open">খুলুন</string>
+  <string name="conversation_open_link">লিংক খুলুন</string>
+  <string name="conversation_delete_title">বার্তা মুছুন</string>
+  <string name="conversation_open_with">অন্য অ্যাপে খুলুন</string>
+  <string name="conversation_save_to_phone">ফোনে সংরক্ষণ করুন</string>
+  <string name="conversation_disappear_line">বার্তা %1$s পরে মুছে যাবে</string>
+  <string name="conversation_disappearing_title">বার্তা মুছে যাওয়ার সময়</string>
+  <string name="conversation_after_off">বন্ধ</string>
+  <string name="conversation_after_hour">১ ঘণ্টা</string>
+  <string name="conversation_after_day">১ দিন</string>
+  <string name="conversation_after_week">৭ দিন</string>
+  <string name="conversation_after_month">৩০ দিন</string>
+  <string name="conversation_after_quarter">৯০ দিন</string>
+  <string name="conversation_after_other">অন্য</string>
+  <string name="conversation_your_vote">আপনার ভোট</string>
+  <plurals name="conversation_members">
+    <item quantity="one">%1$d জন সদস্য</item>
+    <item quantity="other">%1$d জন সদস্য</item>
+  </plurals>
+  <plurals name="conversation_votes">
+    <item quantity="one">%1$dটি ভোট</item>
+    <item quantity="other">%1$dটি ভোট</item>
+  </plurals>
+</resources>
