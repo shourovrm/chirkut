@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.text.format.Formatter
 import android.util.Log
-import androidx.core.content.FileProvider
 import app.chirkut.R
 import app.chirkut.media.RecordedVoice
 import app.chirkut.media.StoredAttachment
@@ -33,34 +32,6 @@ suspend fun ConversationState.addPhoto(context: Context, uri: Uri) {
         return
     }
 }
-
-/** An empty file in the cache where the camera writes a photo or video. */
-fun newCaptureFile(context: Context, extension: String): File {
-    val folder = File(context.cacheDir, "captures").apply { mkdirs() }
-    return File.createTempFile("capture", extension, folder)
-}
-
-/** Puts a photo the camera took in the composer, then removes the camera's file. */
-suspend fun ConversationState.addCapturedPhoto(context: Context, capture: File) {
-    try {
-        addPhoto(context, captureUri(context, capture))
-    } finally {
-        capture.delete()
-    }
-}
-
-/** Sends a video the camera recorded, then removes the camera's file. */
-suspend fun ConversationState.addCapturedVideo(context: Context, capture: File) {
-    try {
-        addVideo(context, captureUri(context, capture))
-    } finally {
-        capture.delete()
-    }
-}
-
-// The authority is the one the manifest gives the FileProvider: the application id and ".files".
-fun captureUri(context: Context, capture: File): Uri =
-    FileProvider.getUriForFile(context, context.packageName + ".files", capture)
 
 /** Copies a picked file into the app and sends it. */
 suspend fun ConversationState.addFile(context: Context, uri: Uri) {

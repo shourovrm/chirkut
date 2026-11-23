@@ -1,7 +1,5 @@
 package app.chirkut.ui.conversation
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,19 +14,13 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
 import app.chirkut.R
-import java.io.File
 import kotlinx.coroutines.launch
 
 private const val ANY_FILE = "*/*"
@@ -36,7 +28,11 @@ private const val ANY_FILE = "*/*"
 /** The attach sheet and the poll editor, when one is showing. */
 @Composable
 fun AttachSheets(state: ConversationState) {
-    if (state.attaching) AttachSheet(state, rememberPickers(state))
+    // Registered outside the sheet: the sheet closes before a picker or the camera answers,
+    // and an answer for a launcher that has left the screen is lost.
+    val pickers = rememberPickers(state)
+    val camera = rememberCamera(state)
+    if (state.attaching) AttachSheet(state, pickers, camera)
     if (state.writingPoll) {
         PollEditor(
             onSend = {
@@ -61,53 +57,7 @@ private fun rememberPickers(state: ConversationState): AttachPickers {
     val pickFile = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { scope.launch { state.addFile(context, it) } } }
-    // Saved by path: the activity can be recreated while the camera app is open.
-    var capturePath by rememberSaveable { mutableStateOf<String?>(null) }
-    val takePicture = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicture()
-    ) { taken ->
-        val file = capturePath?.let(::File) ?: return@rememberLauncherForActivityResult
-        if (taken) scope.launch { state.addCapturedPhoto(context, file) } else file.delete()
-    }
-    val captureVideo = rememberLauncherForActivityResult(
-        ActivityResultContracts.CaptureVideo()
-    ) { recorded ->
-        val file = capturePath?.let(::File) ?: return@rememberLauncherForActivityResult
-        if (recorded) scope.launch { state.addCapturedVideo(context, file) } else file.delete()
-    }
-    // The camera app fails without the permission, so it is asked first and the camera opens after.
-    fun withCameraPermission(open: () -> Unit): (Boolean) -> Unit = { granted ->
-        if (granted) open() else state.notice = R.string.media_camera_denied
-    }
-    val openCameraForPhoto = {
-        val file = newCaptureFile(context, ".jpg")
-        capturePath = file.path
-        takePicture.launch(captureUri(context, file))
-    }
-    val openCameraForVideo = {
-        val file = newCaptureFile(context, ".mp4")
-        capturePath = file.path
-        captureVideo.launch(captureUri(context, file))
-    }
-    val askCameraForPhoto = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-        withCameraPermission(openCameraForPhoto)
-    )
-    val askCameraForVideo = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-        withCameraPermission(openCameraForVideo)
-    )
-    val cameraAllowed = {
-        ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-            PackageManager.PERMISSION_GRANTED
-    }
     return AttachPickers(
-        onTakePhoto = {
-            if (cameraAllowed()) openCameraForPhoto() else askCameraForPhoto.launch(Manifest.permission.CAMERA)
-        },
-        onRecordVideo = {
-            if (cameraAllowed()) openCameraForVideo() else askCameraForVideo.launch(Manifest.permission.CAMERA)
-        },
         onPhoto = {
             pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
         },
@@ -120,8 +70,6 @@ private fun rememberPickers(state: ConversationState): AttachPickers {
 
 /** What each option of the attach sheet opens. */
 private class AttachPickers(
-    val onTakePhoto: () -> Unit,
-    val onRecordVideo: () -> Unit,
     val onPhoto: () -> Unit,
     val onVideo: () -> Unit,
     val onFile: () -> Unit
@@ -129,15 +77,15 @@ private class AttachPickers(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AttachSheet(state: ConversationState, pickers: AttachPickers) {
+private fun AttachSheet(state: ConversationState, pickers: AttachPickers, camera: CameraActions) {
     ModalBottomSheet(onDismissRequest = { state.attaching = false }) {
         AttachOption(R.drawable.ic_photo_camera, R.string.media_take_photo) {
             state.attaching = false
-            pickers.onTakePhoto()
+            camera.onTakePhoto()
         }
         AttachOption(R.drawable.ic_videocam, R.string.media_record_video) {
             state.attaching = false
-            pickers.onRecordVideo()
+            camera.onRecordVideo()
         }
         AttachOption(R.drawable.ic_image, R.string.media_photo) {
             state.attaching = false
