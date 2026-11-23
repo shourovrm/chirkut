@@ -31,7 +31,7 @@ private fun RunningCallScreen(party: CallParty, engine: CallEngine, state: CallS
     val status = state.toStatus(engine.lowData, videoFeeds(engine))
     val actions = CallActions(
         onEnd = engine::hangUp,
-        onVideo = rememberVideoToggle(engine, state.video),
+        onVideo = rememberVideoToggle(engine, ownCamera = status.feeds?.local?.track != null),
         onSwitchCamera = engine::switchCamera,
         onMute = engine::setMuted,
         onSpeaker = engine::setSpeaker
@@ -49,12 +49,13 @@ private fun videoFeeds(engine: CallEngine): VideoFeeds {
     )
 }
 
-// The Video control starts our picture, which needs the camera, or stops it.
+// The Video control starts our picture, which needs the camera, or stops it. It follows our
+// own camera, not whether the other person sends a picture.
 @Composable
-private fun rememberVideoToggle(engine: CallEngine, videoOn: Boolean): () -> Unit {
+private fun rememberVideoToggle(engine: CallEngine, ownCamera: Boolean): () -> Unit {
     val askPermissions = rememberCallPermissions { granted ->
         if (granted.camera) engine.addVideo()
     }
-    if (videoOn) return engine::stopVideo
+    if (ownCamera) return engine::stopVideo
     return { askPermissions(true) }
 }

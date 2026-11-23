@@ -34,6 +34,12 @@ private const val RESTING_ALPHA = 0.16f
 
 private data class ControlLook(@DrawableRes val icon: Int, @StringRes val label: Int)
 
+// A camera that is off shows crossed out, like a muted microphone.
+private fun videoLook(on: Boolean): ControlLook {
+    val icon = if (on) R.drawable.ic_videocam else R.drawable.ic_videocam_off
+    return ControlLook(icon, R.string.call_video)
+}
+
 /**
  * Mute, Speaker, Video and End in one row. The switches start from [status] and follow it
  * when it changes, and answer a tap at once.
@@ -53,8 +59,7 @@ fun CallControls(videoOn: Boolean, status: CallStatus, actions: CallActions) {
             speaker = it
             actions.onSpeaker(it)
         }
-        val videoLook = ControlLook(R.drawable.ic_videocam, R.string.call_video)
-        ToggleControl(videoLook, videoOn) { actions.onVideo() }
+        ToggleControl(videoLook(videoOn), videoOn) { actions.onVideo() }
         EndControl(label = R.string.call_end, onClick = actions.onEnd)
     }
 }
@@ -65,11 +70,7 @@ fun IncomingControls(actions: IncomingActions) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         EndControl(label = R.string.call_decline, onClick = actions.onDecline)
         actions.camera?.let { camera ->
-            ToggleControl(
-                ControlLook(R.drawable.ic_videocam, R.string.call_video),
-                camera.on,
-                camera.onChange
-            )
+            ToggleControl(videoLook(camera.on), camera.on, camera.onChange)
         }
         val answerColors = IconButtonDefaults.filledIconButtonColors(
             containerColor = MaterialTheme.colorScheme.primary,

@@ -41,7 +41,8 @@ fun VideoCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
         ) {
             VideoHeader(party, status, actions)
             Spacer(Modifier.weight(1f))
-            CallControls(videoOn = true, status = status, actions = actions)
+            val ownCamera = status.feeds?.local?.track != null
+            CallControls(videoOn = ownCamera, status = status, actions = actions)
         }
     }
 }
@@ -68,13 +69,17 @@ private fun VideoHeader(party: CallParty, status: CallStatus, actions: CallActio
                 tint = callColors().content
             )
         }
-        Box(
-            modifier = Modifier
-                .size(StartCallsSizes.selfViewWidth, StartCallsSizes.selfViewHeight)
-                .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-        ) {
-            status.feeds?.let { VideoView(it.local, Modifier.fillMaxSize()) }
+        // Our own picture shows only while our camera sends one.
+        val local = status.feeds?.local?.takeIf { it.track != null }
+        if (local != null) {
+            Box(
+                modifier = Modifier
+                    .size(StartCallsSizes.selfViewWidth, StartCallsSizes.selfViewHeight)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            ) {
+                VideoView(local, Modifier.fillMaxSize())
+            }
         }
     }
 }
