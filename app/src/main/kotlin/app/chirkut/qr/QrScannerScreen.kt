@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,7 +70,8 @@ private fun CameraPermission(modifier: Modifier, content: @Composable () -> Unit
         if (!granted) request.launch(Manifest.permission.CAMERA)
     }
     if (granted) {
-        content()
+        // The modifier gives the camera its share of the screen, so what follows stays visible.
+        Box(modifier) { content() }
     } else {
         CameraNeeded(onAllow = { request.launch(Manifest.permission.CAMERA) }, modifier)
     }
