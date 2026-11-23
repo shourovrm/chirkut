@@ -1,6 +1,10 @@
 package app.chirkut.ui.call
 
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -9,7 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.core.util.Consumer
 import androidx.navigation.NavHostController
+import app.chirkut.call.ACTION_ANSWER_CALL
 import app.chirkut.call.CallCenter
 import app.chirkut.call.CurrentCall
 
@@ -37,6 +43,24 @@ fun CallHost(center: CallCenter, onFinished: (FinishedCall?) -> Unit) {
     }
 }
 
+// Answer on the call notification opens the app with ACTION_ANSWER_CALL. The call is answered
+// here, where the microphone and camera can be asked for. The intent is used up once read.
+@Composable
+private fun AnswerFromNotification(onAnswer: () -> Unit) {
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    DisposableEffect(activity) {
+        if (activity.intent?.action == ACTION_ANSWER_CALL) {
+            activity.intent = Intent()
+            onAnswer()
+        }
+        val listener = Consumer<Intent> { intent ->
+            if (intent.action == ACTION_ANSWER_CALL) onAnswer()
+        }
+        activity.addOnNewIntentListener(listener)
+        onDispose { activity.removeOnNewIntentListener(listener) }
+    }
+}
+
 private fun CurrentCall.InCall.finished() =
     FinishedCall(party.name, engine.state.value.elapsedSeconds)
 
@@ -59,5 +83,6 @@ private fun RingingScreen(center: CallCenter, ringing: CurrentCall.Ringing) {
         onDecline = center::decline,
         onAnswer = { askPermissions(ringing.video) }
     )
+    AnswerFromNotification { askPermissions(ringing.video) }
     IncomingCallScreen(ringing.party.toParty(), ringing.video, actions)
 }

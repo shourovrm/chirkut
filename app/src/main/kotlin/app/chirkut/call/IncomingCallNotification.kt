@@ -6,11 +6,18 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import app.chirkut.MainActivity
 import app.chirkut.R
 
 /** The action of the intent that opens the app on the call that is ringing. */
 const val ACTION_SHOW_CALL = "app.chirkut.call.SHOW_CALL"
+
+/** The action of the intent that opens the app and answers the ringing call. */
+const val ACTION_ANSWER_CALL = "app.chirkut.call.ANSWER_CALL"
+
+private const val SHOW_REQUEST = 0
+private const val ANSWER_REQUEST = 1
 
 private const val CHANNEL_ID = "incoming_call"
 private const val NOTIFICATION_ID = 2
@@ -30,6 +37,13 @@ class IncomingCallNotification(private val context: Context) {
         channel.enableVibration(false)
         manager.createNotificationChannel(channel)
         val kind = if (video) R.string.action_video_call else R.string.call_voice
+        val caller = Person.Builder().setName(party.name).setImportant(true).build()
+        // The call style gives the notification Android's own Answer and Decline buttons.
+        val buttons = NotificationCompat.CallStyle.forIncomingCall(
+            caller,
+            CallService.hangUpIntent(context),
+            openApp(ACTION_ANSWER_CALL, ANSWER_REQUEST)
+        )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_call_filled)
             .setContentTitle(party.name)
@@ -38,23 +52,19 @@ class IncomingCallNotification(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
             .setTimeoutAfter(RING_MILLIS)
-            .setContentIntent(openCall())
-            .setFullScreenIntent(openCall(), true)
-            .addAction(
-                R.drawable.ic_call_end,
-                context.getString(R.string.call_decline),
-                CallService.hangUpIntent(context)
-            )
+            .setContentIntent(openApp(ACTION_SHOW_CALL, SHOW_REQUEST))
+            .setFullScreenIntent(openApp(ACTION_SHOW_CALL, SHOW_REQUEST), true)
+            .setStyle(buttons)
             .build()
         manager.notify(NOTIFICATION_ID, notification)
     }
 
     fun cancel() = manager.cancel(NOTIFICATION_ID)
 
-    private fun openCall(): PendingIntent {
+    private fun openApp(action: String, requestCode: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
-            .setAction(ACTION_SHOW_CALL)
+            .setAction(action)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 }

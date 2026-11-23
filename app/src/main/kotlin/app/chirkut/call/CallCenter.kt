@@ -155,7 +155,8 @@ class CallCenter(
         run = incoming
         active.value = CurrentCall.Ringing(party, video)
         CallService.onHangUpRequested = ::decline
-        notification.show(party, video)
+        // On screen, the app's own ringing screen shows; a notification would cover it.
+        if (!services.appOnScreen()) notification.show(party, video)
         ringer.start(services.settings(), LocalTime.now(), callerKnown)
         scope.launch {
             delay(RING_MILLIS)

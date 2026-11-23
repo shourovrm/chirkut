@@ -24,6 +24,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.chirkut.appearance.AppliedSettings
 import app.chirkut.appearance.LockGate
 import app.chirkut.appearance.setScreenSecurity
+import app.chirkut.call.CurrentCall
+import app.chirkut.call.IncomingCallNotification
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.ui.ChirkutApp
 import app.chirkut.ui.call.LocalCallCenter
@@ -31,17 +33,22 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as ChirkutApplication
+    private val callNotification by lazy { IncomingCallNotification(applicationContext) }
 
     override fun onStart() {
         super.onStart()
         app.onScreen = true
+        // On screen, the app's own ringing screen replaces the call notification.
+        callNotification.cancel()
     }
 
     override fun onStop() {
         app.onScreen = false
+        // Off screen, a call that is still ringing needs its notification to be seen.
+        val ringing = app.callCenter.current.value as? CurrentCall.Ringing
+        ringing?.let { callNotification.show(it.party, it.video) }
         super.onStop()
     }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

@@ -23,6 +23,9 @@ interface CallServices {
     suspend fun people(): List<CallPerson>
 
     suspend fun settings(): AppSettings
+
+    /** Whether the app is on screen: its own ringing screen then stands in for the notification. */
+    fun appOnScreen(): Boolean
 }
 
 /** The call the phone is busy with, as the screens see it. */
