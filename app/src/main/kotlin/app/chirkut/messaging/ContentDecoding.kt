@@ -30,6 +30,8 @@ private val decoders: Map<String, Decoder> = mapOf(
     KIND_POLL to ::decodePoll,
     KIND_VOTE to ::decodeVote,
     KIND_READ to ::decodeRead,
+    KIND_RECEIVED to ::decodeReceived,
+    KIND_DELETE to ::decodeDelete,
     KIND_NOTICE to ::decodeNotice,
     KIND_CALL to ::decodeCall,
     KIND_CHAT to ::decodeChatInfo
@@ -37,9 +39,6 @@ private val decoders: Map<String, Decoder> = mapOf(
 
 internal fun decodeVote(json: JSONObject, id: String, at: Long): Content =
     VoteBody(id, at, json.getString("poll"), json.getInt("option"))
-
-internal fun decodeRead(json: JSONObject, id: String, at: Long): Content =
-    ReadBody(id, at, json.getString("upTo"))
 
 internal fun decodeCall(json: JSONObject, id: String, at: Long): Content =
     CallBody(id, at, json.getString("call"), json.getString("step"), json.getString("data"))

@@ -57,7 +57,9 @@ milliseconds) and `"kind"`:
 | `photo`, `file`, `voice`, `video` | `fileId`, `fileKey`, `name`, `size`, `mime`; `caption` for a photo; `seconds` and `bars` for a voice note; `seconds` for a video |
 | `poll` | `question`, `options` |
 | `vote` | `poll` (an id), `option` (an index) |
-| `read` | `upTo` (an id) |
+| `read` | `upTo` (an id): the reader has seen the chat up to this message |
+| `received` | `upTo` (an id): the phone has received the chat up to this message |
+| `delete` | `targets` (ids): the sender's messages to remove where they have not been shown |
 | `notice` | `title`, `details`, optional `event` or `poll` |
 | `call` | `call` (an id), `step` (offer, answer, candidate, hangup, decline), `data` |
 

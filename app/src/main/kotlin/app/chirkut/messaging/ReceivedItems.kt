@@ -2,6 +2,7 @@ package app.chirkut.messaging
 
 import android.util.Log
 import app.chirkut.storage.ChatKind
+import app.chirkut.storage.MessageState
 import app.chirkut.storage.StoredVote
 import org.json.JSONException
 
@@ -34,11 +35,39 @@ class ReceivedItems(
             is VoteBody -> storage.votes.save(
                 StoredVote(content.poll, sender, item.chatId, content.option, content.at)
             )
-            is ReadBody -> storage.messages.markRead(item.chatId, ownKey, content.upTo)
+            is ReadBody -> seenUpTo(item, content.upTo)
+            is ReceivedBody -> receivedUpTo(item, content.upTo)
+            is DeleteBody -> deleteUnseen(item, content.targets)
             is ChatInfoBody -> rename(item, content)
             is NoticeBody -> dropUnlessAdmin(item, content)
             is CallBody -> onCall(item.senderKey, content)
             else -> Unit
+        }
+    }
+
+    // A member's phone got the messages up to upTo; own messages get two ticks once every
+    // other member's phone has them.
+    private suspend fun receivedUpTo(item: ChatItem, upTo: String) {
+        val sentAt = storage.messages.byId(upTo)?.body?.sentAt ?: return
+        storage.members.received(item.chatId, item.senderKey.toHex(), sentAt)
+        storage.messages.markReceivedByAll(item.chatId, ownKey)
+    }
+
+    // A member has seen the messages up to upTo; own messages are read once everyone has.
+    private suspend fun seenUpTo(item: ChatItem, upTo: String) {
+        val sentAt = storage.messages.byId(upTo)?.body?.sentAt ?: return
+        storage.members.read(item.chatId, item.senderKey.toHex(), sentAt)
+        storage.messages.markReceivedByAll(item.chatId, ownKey)
+        storage.messages.markSeenByAll(item.chatId, ownKey)
+    }
+
+    // Only the author can take a message back, and only from a phone that has not shown it.
+    private suspend fun deleteUnseen(item: ChatItem, targets: List<String>) {
+        val author = item.senderKey.toHex()
+        for (id in targets) {
+            val message = storage.messages.byId(id) ?: continue
+            val unseen = message.state == MessageState.Delivered
+            if (message.senderKey == author && unseen) storage.messages.delete(id)
         }
     }
 

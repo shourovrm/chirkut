@@ -1,5 +1,6 @@
 package app.chirkut.ui.conversation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -7,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
@@ -16,15 +18,8 @@ import app.chirkut.R
 fun ConversationDialogs(state: ConversationState) {
     state.linkToOpen?.let { address -> LinkDialog(address, state) }
     state.fileToOpen?.let { content -> FileSheet(content, state) }
-    if (state.confirmingDelete) {
-        DeleteDialog(
-            onConfirm = {
-                state.deleteSelected()
-                state.confirmingDelete = false
-            },
-            onDismiss = { state.confirmingDelete = false }
-        )
-    }
+    if (state.confirmingDelete) DeleteDialog(state)
+    state.infoFor?.let { messageId -> MessageInfoSheet(messageId, state) }
 }
 
 @Composable
@@ -64,19 +59,32 @@ private fun LinkDialog(address: String, state: ConversationState) {
     )
 }
 
+// Delete for everyone shows only when it can still reach someone who has not seen it.
 @Composable
-private fun DeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun DeleteDialog(state: ConversationState) {
+    val forEveryone = state.canDeleteForEveryone
+    val close = { state.confirmingDelete = false }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = close,
         title = { Text(stringResource(R.string.conversation_delete_title)) },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.conversation_cancel))
-            }
+        text = if (forEveryone) {
+            { Text(stringResource(R.string.conversation_delete_unseen)) }
+        } else {
+            null
         },
         confirmButton = {
-            Button(onClick = onConfirm, shape = MaterialTheme.shapes.medium) {
-                Text(stringResource(R.string.conversation_delete))
+            Column(horizontalAlignment = Alignment.End) {
+                if (forEveryone) {
+                    TextButton(onClick = {
+                        state.deleteForEveryone()
+                        close()
+                    }) { Text(stringResource(R.string.conversation_delete_for_everyone)) }
+                }
+                TextButton(onClick = {
+                    state.deleteForMe()
+                    close()
+                }) { Text(stringResource(R.string.conversation_delete_for_me)) }
+                TextButton(onClick = close) { Text(stringResource(R.string.conversation_cancel)) }
             }
         }
     )

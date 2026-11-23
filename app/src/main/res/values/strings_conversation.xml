@@ -39,4 +39,11 @@
   <string name="conversation_add_people">Add people</string>
   <string name="conversation_add">Add</string>
   <string name="conversation_add_people_failed">Could not add them. Try again.</string>
+  <string name="conversation_delete_for_me">Delete for me</string>
+  <string name="conversation_delete_for_everyone">Delete for everyone</string>
+  <string name="conversation_delete_unseen">It goes away for anyone who has not seen it yet.</string>
+  <string name="conversation_info">Info</string>
+  <string name="info_seen">Seen</string>
+  <string name="info_received">Received</string>
+  <string name="info_waiting">Not received yet</string>
 </resources>

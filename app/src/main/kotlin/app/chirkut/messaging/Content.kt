@@ -84,8 +84,21 @@ data class VoteBody(
     override val kind: String get() = KIND_VOTE
 }
 
+/** Tells the others of the chat that this member has seen their messages up to upTo. */
 data class ReadBody(override val id: String, override val at: Long, val upTo: String) : Content {
     override val kind: String get() = KIND_READ
+}
+
+/** Tells the others of the chat that this phone received their messages up to upTo. */
+data class ReceivedBody(override val id: String, override val at: Long, val upTo: String) :
+    Content {
+    override val kind: String get() = KIND_RECEIVED
+}
+
+/** Asks the others' phones to remove the sender's messages they have not shown yet. */
+data class DeleteBody(override val id: String, override val at: Long, val targets: List<String>) :
+    Content {
+    override val kind: String get() = KIND_DELETE
 }
 
 sealed interface NoticeAttachmentBody
@@ -141,10 +154,17 @@ const val KIND_VIDEO = "video"
 const val KIND_POLL = "poll"
 const val KIND_VOTE = "vote"
 const val KIND_READ = "read"
+const val KIND_RECEIVED = "received"
+const val KIND_DELETE = "delete"
 const val KIND_NOTICE = "notice"
 const val KIND_CALL = "call"
 const val KIND_CHAT = "chat"
 
 /** True for contents that are shown as a message. The rest change something else. */
 val Content.isShown: Boolean
-    get() = this !is VoteBody && this !is ReadBody && this !is CallBody && this !is ChatInfoBody
+    get() = this !is VoteBody &&
+        this !is ReadBody &&
+        this !is ReceivedBody &&
+        this !is DeleteBody &&
+        this !is CallBody &&
+        this !is ChatInfoBody

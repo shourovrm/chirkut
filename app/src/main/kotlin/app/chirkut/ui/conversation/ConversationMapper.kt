@@ -50,7 +50,8 @@ class ConversationMapper(
 
     private fun delivery(state: MessageState): Delivery = when (state) {
         MessageState.Sending -> Delivery.Sending
-        MessageState.Sent, MessageState.Delivered -> Delivery.Sent
+        MessageState.Sent -> Delivery.Sent
+        MessageState.Delivered -> Delivery.Delivered
         MessageState.Read -> Delivery.Read
         MessageState.Failed -> Delivery.Failed
     }

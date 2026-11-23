@@ -29,6 +29,9 @@ class ConversationState(
     var writingPoll by mutableStateOf(false)
     var usingCamera by mutableStateOf(false)
 
+    /** The own message whose Info sheet is open. */
+    var infoFor by mutableStateOf<String?>(null)
+
     /** True while a picked video is being made ready to send. */
     var preparingVideo by mutableStateOf(false)
 
@@ -81,17 +84,6 @@ class ConversationState(
     fun replyToSelected() {
         val message = messages.firstOrNull { it.id in selectedIds } ?: return
         replyingTo = Quote(message.sender?.name, message.content.copyText(), message.id)
-        clearSelection()
-    }
-
-    fun deleteSelected() {
-        val ids = selectedIds
-        val live = link
-        if (live == null) {
-            messages.removeAll { it.id in ids }
-        } else {
-            guarded { for (id in ids) live.service.deleteMessage(id) }
-        }
         clearSelection()
     }
 

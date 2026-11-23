@@ -45,4 +45,5 @@
   <string name="voice_go_on">Go on</string>
   <string name="media_gallery">Gallery</string>
   <string name="media_camera">Camera</string>
+  <string name="media_delivered">Delivered</string>
 </resources>

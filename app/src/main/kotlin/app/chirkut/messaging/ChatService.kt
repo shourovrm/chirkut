@@ -64,12 +64,17 @@ class ChatService(
         return chatId
     }
 
-    /** Tells the others that everything up to the latest message of theirs has been read. */
-    suspend fun markRead(chatId: String) {
-        val latest = storage.messages.latestFromOthers(chatId, ownKey) ?: return
-        if (storage.chats.chat(chatId)?.settings?.lastReadId == latest.id) return
+    /**
+     * Marks what the others wrote in the chat as seen here. Returns the newest of their
+     * messages when it was not seen before, for sendReadMark; otherwise null.
+     */
+    suspend fun markSeen(chatId: String): String? {
+        storage.messages.markSeen(chatId, ownKey)
+        val latest = storage.messages.latestFromOthers(chatId, ownKey)
+        val lastRead = storage.chats.chat(chatId)?.settings?.lastReadId
+        if (latest == null || latest.id == lastRead) return null
         storage.chats.setLastRead(chatId, latest.id)
-        send(chatId, ReadBody(newId(), System.currentTimeMillis(), latest.id))
+        return latest.id
     }
 
     suspend fun setDisappear(chatId: String, millis: Long) =
@@ -81,5 +86,8 @@ class ChatService(
     suspend fun refresh() = mailbox.visit()
 
     /** Stores what the community loop read from the mailbox. */
-    suspend fun received(items: List<ChatItem>) = mailbox.apply(items)
+    suspend fun received(items: List<ChatItem>) {
+        mailbox.apply(items)
+        sendReceivedMarks(items)
+    }
 }

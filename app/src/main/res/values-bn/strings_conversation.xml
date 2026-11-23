@@ -39,4 +39,11 @@
   <string name="conversation_add_people">সদস্য যোগ করুন</string>
   <string name="conversation_add">যোগ করুন</string>
   <string name="conversation_add_people_failed">যোগ করা যায়নি। আবার চেষ্টা করুন।</string>
+  <string name="conversation_delete_for_me">আমার কাছ থেকে মুছুন</string>
+  <string name="conversation_delete_for_everyone">সবার কাছ থেকে মুছুন</string>
+  <string name="conversation_delete_unseen">যাঁরা এখনো দেখেননি, তাঁদের কাছ থেকে মুছে যাবে।</string>
+  <string name="conversation_info">তথ্য</string>
+  <string name="info_seen">দেখেছেন</string>
+  <string name="info_received">পেয়েছেন</string>
+  <string name="info_waiting">এখনো পাননি</string>
 </resources>

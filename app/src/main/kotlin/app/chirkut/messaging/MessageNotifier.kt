@@ -39,19 +39,25 @@ class MessageNotifier(
 ) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
+    // A message its author took back loses its notification, or never gets one when both
+    // came together.
     suspend fun notify(items: List<ChatItem>, settings: AppSettings) {
-        for (item in items) {
-            val arrival = arrivalOf(item) ?: continue
+        val contents = items.mapNotNull { item -> contentOf(item)?.let { item to it } }
+        val takenBack = contents.flatMap { (_, content) ->
+            (content as? DeleteBody)?.targets.orEmpty()
+        }
+        for (id in takenBack) manager.cancel(id.hashCode())
+        for ((item, content) in contents.filter { (_, content) -> content.id !in takenBack }) {
+            val arrival = arrivalOf(item, content) ?: continue
             val alert = alertFor(settings, arrival.chat, LocalTime.now())
             if (alert != MessageAlert.None) show(arrival, settings, alert)
         }
     }
 
-    private suspend fun arrivalOf(item: ChatItem): Arrival? {
-        val content = contentOf(item)
-        val preview = content?.let(::previewOf)
+    private suspend fun arrivalOf(item: ChatItem, content: Content): Arrival? {
+        val preview = previewOf(content)
         val chat = chats.chat(item.chatId)
-        if (content == null || preview == null || chat == null) return null
+        if (preview == null || chat == null) return null
         return Arrival(content.id, chat, item.senderKey, preview)
     }
 

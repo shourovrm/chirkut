@@ -87,13 +87,15 @@ private fun ColumnScope.TimeAndTick(message: ChatMessage, own: Boolean) {
     }
 }
 
-// A clock while sending, one tick when sent, two in the accent colour once read, a mark on failure.
+// A clock while sending, one tick when sent, two grey once received, two in the accent colour
+// once read, a mark on failure.
 @Composable
 private fun DeliveryTick(delivery: Delivery) {
     val colors = MaterialTheme.colorScheme
     val (icon, label) = when (delivery) {
         Delivery.Sending -> R.drawable.ic_schedule to R.string.media_sending
         Delivery.Sent -> R.drawable.ic_check to R.string.media_sent
+        Delivery.Delivered -> R.drawable.ic_done_all to R.string.media_delivered
         Delivery.Read -> R.drawable.ic_done_all to R.string.media_read
         Delivery.Failed -> R.drawable.ic_info to R.string.media_failed
     }

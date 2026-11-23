@@ -51,7 +51,7 @@ fun AnnouncementsScreen(isAdmin: Boolean, onBack: () -> Unit, onNewNotice: () ->
 private fun MarkRead(service: ChatService?, entries: List<NoticeEntry>) {
     val chatId = entries.firstOrNull()?.chatId
     LaunchedEffect(entries.size) {
-        if (service != null && chatId != null) service.markRead(chatId)
+        if (service != null && chatId != null) service.markSeen(chatId)
     }
 }
 

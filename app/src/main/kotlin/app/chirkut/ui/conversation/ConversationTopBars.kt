@@ -116,15 +116,16 @@ private fun ChatMenu(actions: ChatBarActions) {
     }
 }
 
+/**
+ * The actions that only some selections have: Save to gallery for photos and videos, Info
+ * for one own message. Null hides the action.
+ */
+class OptionalActions(val onSaveToGallery: (() -> Unit)?, val onInfo: (() -> Unit)?)
+
 /** Replaces the chat bar while messages are selected. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectionTopBar(
-    count: Int,
-    actions: SelectionActions,
-    // Null unless a photo or a video is selected.
-    onSaveToGallery: (() -> Unit)? = null
-) {
+fun SelectionTopBar(count: Int, actions: SelectionActions, optional: OptionalActions) {
     TopAppBar(
         title = { Text(count.toString()) },
         navigationIcon = {
@@ -133,7 +134,10 @@ fun SelectionTopBar(
         actions = {
             BarIconButton(R.drawable.ic_reply, R.string.conversation_reply, actions.onReply)
             BarIconButton(R.drawable.ic_content_copy, R.string.conversation_copy, actions.onCopy)
-            onSaveToGallery?.let {
+            optional.onInfo?.let {
+                BarIconButton(R.drawable.ic_info, R.string.conversation_info, it)
+            }
+            optional.onSaveToGallery?.let {
                 BarIconButton(R.drawable.ic_download, R.string.conversation_save_to_gallery, it)
             }
             BarIconButton(R.drawable.ic_share, R.string.conversation_share, actions.onShare)

@@ -7,6 +7,7 @@ import app.chirkut.storage.MessageDao
 import app.chirkut.storage.MessageState
 import app.chirkut.storage.StoredBody
 import app.chirkut.storage.StoredMessage
+import kotlinx.coroutines.CancellationException
 
 private const val TAG = "ChatOutbox"
 
@@ -22,8 +23,10 @@ class ChatOutbox(
             val body = StoredBody(content.at, content.kind, bytes.decodeToString())
             messages.insert(StoredMessage(content.id, chatId, ownKey, body, MessageState.Sending))
         }
-        // Only what the other person will see wakes their phone.
-        val delivery = if (content.isShown) Delivery.Wake else Delivery.Quiet
+        // What the other person will see wakes their phone, and so does taking a message back,
+        // so its notification goes away too.
+        val wakes = content.isShown || content is DeleteBody
+        val delivery = if (wakes) Delivery.Wake else Delivery.Quiet
         val state = deliver(chatId, bytes, delivery)
         if (content.isShown) messages.setState(content.id, state)
     }
@@ -37,6 +40,9 @@ class ChatOutbox(
     ): MessageState = try {
         messenger.send(chatId, bytes, delivery)
         MessageState.Sent
+    } catch (e: CancellationException) {
+        // A cancellation is an IllegalStateException too; it is not a failed send.
+        throw e
     } catch (e: ServerException) {
         failed(e)
     } catch (e: IllegalStateException) {

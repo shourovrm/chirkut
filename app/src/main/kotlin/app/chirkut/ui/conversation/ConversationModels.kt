@@ -59,8 +59,11 @@ data class Quote(val author: String?, val text: String, val id: String = "")
 
 data class ReplyContent(val quote: Quote, val text: String) : MessageContent
 
-/** What a sender sees of an own message: a clock, one tick, two ticks once read, or a mark. */
-enum class Delivery { Sending, Sent, Read, Failed }
+/**
+ * What a sender sees of an own message: a clock, one tick once sent, two grey ticks once on
+ * every other phone, two teal ticks once everyone has seen it, or a mark when it failed.
+ */
+enum class Delivery { Sending, Sent, Delivered, Read, Failed }
 
 data class ChatMessage(
     val id: String,

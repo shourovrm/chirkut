@@ -27,11 +27,7 @@ private const val TAG = "ChatLink"
 class OpenChat(val chat: ChatSummary, val memberCount: Int?, val link: ChatLink?)
 
 /** Ties an open conversation to the real chat of the ChatService. Null for sample chats. */
-class ChatLink(
-    val service: ChatService,
-    val chatId: String,
-    private val settings: SettingsRepository
-) {
+class ChatLink(val service: ChatService, val chatId: String, val settings: SettingsRepository) {
     /** Throws what ChatService throws: ServerException, IllegalStateException, IOException. */
     suspend fun send(outgoing: Outgoing) {
         when (outgoing) {

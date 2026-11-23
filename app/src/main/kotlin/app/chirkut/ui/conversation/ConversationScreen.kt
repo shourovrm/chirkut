@@ -85,7 +85,15 @@ private fun ConversationTopBar(
     SelectionTopBar(
         count = state.selectedIds.size,
         actions = selectionActions(state, context),
-        onSaveToGallery = saveToGallery.takeIf { state.selectedMedia().isNotEmpty() }
+        optional = OptionalActions(
+            onSaveToGallery = saveToGallery.takeIf { state.selectedMedia().isNotEmpty() },
+            onInfo = state.selectedOwnMessage()?.let { id ->
+                {
+                    state.infoFor = id
+                    state.clearSelection()
+                }
+            }
+        )
     )
 }
 

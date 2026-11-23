@@ -12,7 +12,8 @@ fun encodeContent(content: Content): ByteArray {
     when (content) {
         is TextBody, is PhotoBody, is FileBody, is VoiceBody, is VideoBody, is PollBody ->
             json.putMessage(content)
-        is VoteBody, is ReadBody, is NoticeBody -> json.putChange(content)
+        is VoteBody, is ReadBody, is ReceivedBody, is DeleteBody, is NoticeBody ->
+            json.putChange(content)
         is CallBody, is ChatInfoBody -> json.putSignal(content)
         is UnknownBody -> Unit
     }
@@ -36,6 +37,8 @@ private fun JSONObject.putMessage(content: Content): JSONObject = when (content)
 private fun JSONObject.putChange(content: Content): JSONObject = when (content) {
     is VoteBody -> put("poll", content.poll).put("option", content.option)
     is ReadBody -> put("upTo", content.upTo)
+    is ReceivedBody -> put("upTo", content.upTo)
+    is DeleteBody -> put("targets", content.targets.array())
     is NoticeBody -> putNotice(content)
     else -> this
 }
