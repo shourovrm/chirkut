@@ -46,4 +46,5 @@
   <string name="info_seen">Seen</string>
   <string name="info_received">Received</string>
   <string name="info_waiting">Not received yet</string>
+  <string name="conversation_forward">Forward</string>
 </resources>

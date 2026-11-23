@@ -7,12 +7,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 
-/** What another app shared into Chirkut: a text or link, or one photo, video or file. */
+/**
+ * What waits for a chat to be picked: what another app shared into Chirkut (a text or link,
+ * or one photo, video or file), or messages forwarded from a chat.
+ */
 sealed interface SharedItem {
     class Text(val text: String) : SharedItem
 
     /** [type] is the MIME type the sharing app gave, such as image/jpeg. */
     class Media(val uri: Uri, val type: String) : SharedItem
+
+    /** Messages of a chat to forward, by id. */
+    class Forward(val messageIds: List<String>) : SharedItem
 }
 
 /** The shared item waiting for the person to pick a chat, then for that chat to take it. */

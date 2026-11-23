@@ -124,9 +124,13 @@ private fun ChatMenu(actions: ChatBarActions) {
 
 /**
  * The actions that only some selections have: Save to gallery for photos and videos, Info
- * for one own message. Null hides the action.
+ * for one own message, Forward in a real chat. Null hides the action.
  */
-class OptionalActions(val onSaveToGallery: (() -> Unit)?, val onInfo: (() -> Unit)?)
+class OptionalActions(
+    val onSaveToGallery: (() -> Unit)?,
+    val onInfo: (() -> Unit)?,
+    val onForward: (() -> Unit)?
+)
 
 /** Replaces the chat bar while messages are selected. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,6 +149,9 @@ fun SelectionTopBar(count: Int, actions: SelectionActions, optional: OptionalAct
             }
             optional.onSaveToGallery?.let {
                 BarIconButton(R.drawable.ic_download, R.string.conversation_save_to_gallery, it)
+            }
+            optional.onForward?.let {
+                BarIconButton(R.drawable.ic_forward, R.string.conversation_forward, it)
             }
             BarIconButton(R.drawable.ic_share, R.string.conversation_share, actions.onShare)
             IconButton(onClick = actions.onDelete) {

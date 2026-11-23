@@ -1,6 +1,8 @@
 package app.chirkut.ui.conversation
 
 import app.chirkut.messaging.deleteForEveryone
+import app.chirkut.ui.share.PendingShare
+import app.chirkut.ui.share.SharedItem
 
 private val sentStates = setOf(Delivery.Sent, Delivery.Delivered, Delivery.Read)
 
@@ -33,6 +35,19 @@ fun ConversationState.deleteForEveryone() {
     val live = link ?: return
     guarded { live.service.deleteForEveryone(live.chatId, ids) }
     clearSelection()
+}
+
+/**
+ * Hands the selected messages, in chat order, to Forward to, which opens by itself. Null in
+ * a sample chat, which has nothing to forward.
+ */
+fun ConversationState.forwardAction(): (() -> Unit)? {
+    if (link == null) return null
+    return {
+        PendingShare.item =
+            SharedItem.Forward(messages.filter { it.id in selectedIds }.map { it.id })
+        clearSelection()
+    }
 }
 
 /** The selected message when it is a single own message of a real chat, for Info. */

@@ -29,4 +29,5 @@
   <string name="share_title">Share to</string>
   <string name="chat_self">You</string>
   <string name="chats_message_yourself">Message yourself</string>
+  <string name="forward_title">Forward to</string>
 </resources>

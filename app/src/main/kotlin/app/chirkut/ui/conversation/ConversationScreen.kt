@@ -92,7 +92,8 @@ private fun ConversationTopBar(
                     state.infoFor = id
                     state.clearSelection()
                 }
-            }
+            },
+            onForward = state.forwardAction()
         )
     )
 }

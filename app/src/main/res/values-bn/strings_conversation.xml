@@ -46,4 +46,5 @@
   <string name="info_seen">দেখেছেন</string>
   <string name="info_received">পেয়েছেন</string>
   <string name="info_waiting">এখনো পাননি</string>
+  <string name="conversation_forward">ফরোয়ার্ড</string>
 </resources>

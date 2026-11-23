@@ -28,7 +28,9 @@ import app.chirkut.ui.theme.Spacing
 fun ShareScreen(actions: ShareActions) {
     val service = ChatServices.current
     Scaffold(topBar = {
-        BackTopBar(actions.onBack, stringResource(R.string.share_title))
+        val forwarding = PendingShare.item is SharedItem.Forward
+        val title = if (forwarding) R.string.forward_title else R.string.share_title
+        BackTopBar(actions.onBack, stringResource(title))
     }) { padding ->
         if (service == null) {
             Text(
