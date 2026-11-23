@@ -125,19 +125,24 @@ private fun DisappearNotice(option: DisappearAfter) {
     }
 }
 
+// Laid out from the bottom, newest first, so a chat opens at its newest message without
+// scrolling while the screen slides in. A new message scrolls into view.
 @Composable
 private fun MessageList(state: ConversationState, modifier: Modifier) {
     val listState = rememberLazyListState()
     LaunchedEffect(state.messages.size) {
-        if (state.messages.isNotEmpty()) listState.animateScrollToItem(state.messages.lastIndex)
+        if (state.messages.isNotEmpty()) listState.animateScrollToItem(0)
     }
     LazyColumn(
         modifier = modifier,
         state = listState,
+        reverseLayout = true,
         contentPadding = PaddingValues(vertical = Spacing.dp8),
         verticalArrangement = Arrangement.spacedBy(Spacing.dp4, Alignment.Bottom)
     ) {
-        items(state.messages, key = { it.id }) { message -> MessageItem(message, state) }
+        items(state.messages.asReversed(), key = {
+            it.id
+        }) { message -> MessageItem(message, state) }
     }
 }
 
