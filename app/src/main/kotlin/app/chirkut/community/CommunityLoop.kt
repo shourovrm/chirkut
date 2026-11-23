@@ -64,8 +64,8 @@ class CommunityLoop(
         if (context.store.ownKeyPackages().size < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
-        // Once per run of the app, so the photo is on the server again before it expires.
-        if (visits == 0) publisher.publish()
+        // Checked once per run of the app, so the photo is on the server again before it expires.
+        if (visits == 0) publisher.publishWhenDue()
         if (visits++ % VISITS_PER_MEMBER_REFRESH == 0) {
             members.refresh()
             ChatServices.current?.addNewMembersToAnnouncements()

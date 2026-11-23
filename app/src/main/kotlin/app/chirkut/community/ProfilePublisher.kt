@@ -4,20 +4,26 @@ import android.util.Log
 import app.chirkut.media.FileTooLargeException
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.SealedFile
+import app.chirkut.storage.StoredSetting
 import app.chirkut.ui.profile.OWN_PHOTO_FILE
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 private const val LOG_TAG = "ProfilePublisher"
+private const val PUBLISHED_AT = "profilePublishedAt"
+
+// The server deletes files after 30 days. Publishing again after half of that keeps the photo
+// there without uploading it on every start of the app.
+private const val REPUBLISH_AFTER_DAYS = 15L
 
 /**
  * Seals this member's profile, photo included, and sends it to the server. The photo is
- * uploaded again every time: the server deletes files after 30 days, so a photo uploaded
- * once would disappear for the others.
+ * uploaded again with every publish, so the copy on the server is never older than the profile.
  */
 class ProfilePublisher(private val context: CommunityContext) {
     // Publishing must finish even when the screen that asked has gone.
@@ -32,6 +38,16 @@ class ProfilePublisher(private val context: CommunityContext) {
         val profile = Profile(own.name, own.about, record.keys.deliveryToken, uploadedPhoto())
         val sealed = sealProfile(profile, record.keys.secret)
         session.server.updateOwnRecord(OwnRecord(profile = sealed))
+        val now = System.currentTimeMillis().toString()
+        context.app.database.settings().save(StoredSetting(PUBLISHED_AT, now))
+    }
+
+    /** Publishes when nothing was published yet, or long enough ago for the photo to expire. */
+    suspend fun publishWhenDue() {
+        val last = context.app.database.settings().value(PUBLISHED_AT)?.toLong() ?: 0L
+        val age = System.currentTimeMillis() - last
+        if (age < TimeUnit.DAYS.toMillis(REPUBLISH_AFTER_DAYS)) return
+        publish()
     }
 
     /** Publishes in the background; a failure is logged and the next app start tries again. */
