@@ -1,7 +1,10 @@
 package app.chirkut.community
 
+import app.chirkut.messaging.SealedFile
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -42,6 +45,21 @@ class ProfileSealTest {
         sealed[sealed.size - 1] = (sealed[sealed.size - 1] + 1).toByte()
 
         assertThrows(IllegalArgumentException::class.java) { openBytes(sealed, secret) }
+    }
+
+    @Test
+    fun aProfilePhotoSurvivesSealing() {
+        val photo = SealedFile("file-1", "key-1", "photo.jpg", size = 2048, mime = "image/jpeg")
+        val profile = Profile("Rina", "", ByteArray(4) { it.toByte() }, photo)
+
+        assertEquals(photo, openProfile(sealProfile(profile, secret), secret).photo)
+    }
+
+    @Test
+    fun aProfileFromAnAppWithoutPhotosOpensWithNoPhoto() {
+        val older = "{\"name\":\"Rina\",\"about\":\"\",\"deliveryToken\":\"AAEC\"}"
+
+        assertNull(openProfile(sealBytes(older.encodeToByteArray(), secret), secret).photo)
     }
 
     @Test

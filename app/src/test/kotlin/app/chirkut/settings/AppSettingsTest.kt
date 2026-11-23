@@ -17,7 +17,8 @@ class AppSettingsTest {
         assertTrue(settings.linkPreviews)
         assertTrue(settings.askBeforeOpeningLinks)
         assertEquals(DownloadWhen.OnWifi, settings.downloadPhotos)
-        assertEquals(LowData.OnMobileData, settings.lowData)
+        assertEquals(LowData.Never, settings.lowData)
+        assertEquals(RemoveMediaAfter.Never, settings.removeMediaAfter)
         assertFalse(settings.hideInternetAddress)
         assertEquals(NotificationContent.NameOnly, settings.notificationContent)
         assertFalse(settings.appLock)
@@ -45,6 +46,12 @@ class AppSettingsTest {
 
         assertEquals(ThemeChoice.Dark, settings.theme)
         assertEquals(TextSize.Default, settings.textSize)
+    }
+
+    @Test
+    fun onlyNeverKeepsMediaForever() {
+        assertEquals(null, RemoveMediaAfter.Never.days)
+        assertEquals(listOf(7, 30, 90), RemoveMediaAfter.entries.mapNotNull { it.days })
     }
 
     @Test(expected = IllegalArgumentException::class)
