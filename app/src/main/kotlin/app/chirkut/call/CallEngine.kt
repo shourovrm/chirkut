@@ -66,10 +66,8 @@ class CallEngine(
         CallService.start(media.context)
         audio.start(video = options.video)
         network.start()
-        // The picture is added before the voice: the other phone reads the first offer to tell a
-        // video call from a voice call, so that offer must already carry the video.
-        if (options.video) addVideo()
-        peer.start(network.isMetered)
+        val firstVideo = if (options.video) videoQuality(lowData) else null
+        scope.launch { peer.start(network.isMetered, firstVideo) }
         scope.launch { signalling.incoming.collect { receive(it) } }
         // The speaker switch shows where the sound really goes: a headset keeps it off.
         scope.launch {
@@ -109,13 +107,7 @@ class CallEngine(
 
     fun setSpeaker(on: Boolean) = audio.setSpeaker(on)
 
-    fun addVideo() {
-        try {
-            peer.video.start(videoQuality(lowData))
-        } catch (failure: CameraUnavailableException) {
-            Log.w(TAG, "The call goes on with sound only", failure)
-        }
-    }
+    fun addVideo() = peer.startVideo(videoQuality(lowData))
 
     /** Stops sending our picture; the call goes on with sound only if theirs stops too. */
     fun stopVideo() = peer.video.stop()

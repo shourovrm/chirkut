@@ -1,5 +1,6 @@
 package app.chirkut.call
 
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +15,8 @@ import org.webrtc.RTCStatsReport
 import org.webrtc.RtpReceiver
 import org.webrtc.SessionDescription
 import org.webrtc.VideoTrack
+
+private const val TAG = "CallPeer"
 
 /**
  * One PeerConnection and the negotiation around it. The caller makes every offer, and a
@@ -41,9 +44,23 @@ class CallPeer(
     /** The other person's picture, while they send one. */
     val remoteVideo: StateFlow<VideoTrack?> = remote.asStateFlow()
 
-    fun start(metered: Boolean) {
+    /**
+     * Adds the voice and, for a video call, the picture. Both go in before the first offer is
+     * made, because the other phone reads that offer to tell a video call from a voice call.
+     */
+    suspend fun start(metered: Boolean, firstVideo: VideoQuality?) = negotiating.withLock {
         audio.limitBitrate(audioBitrateLimit(options.lowData, metered))
         if (options.role == CallRole.Caller) audio.start()
+        if (firstVideo != null) startVideo(firstVideo)
+    }
+
+    /** Sends our picture; without a camera the call goes on with sound only. */
+    fun startVideo(quality: VideoQuality) {
+        try {
+            video.start(quality)
+        } catch (failure: CameraUnavailableException) {
+            Log.w(TAG, "The call goes on with sound only", failure)
+        }
     }
 
     /** The phone changed network: look for a new route and fit the bitrate to the new network. */
