@@ -39,7 +39,7 @@ fun NavGraphBuilder.settingsScreens(
         open = { route -> navController.navigate(route) },
         back = { navController.popBackStack() }
     )
-    composable(SETTINGS_ROUTE) { SettingsHomeScreen(nav, actions) }
+    composable(SETTINGS_ROUTE) { WithSettings { SettingsHomeScreen(it, nav, actions) } }
     chatsAndCallsScreens(nav, actions)
     privacyAndAppearanceScreens(nav, actions)
     communityScreens(nav, actions)
@@ -75,7 +75,7 @@ private fun NavGraphBuilder.communityScreens(nav: SettingsNav, actions: Settings
 }
 
 private fun NavGraphBuilder.phoneScreens(nav: SettingsNav, actions: SettingsActions) {
-    composable(STORAGE_ROUTE) { StorageScreen(nav, actions.phone) }
+    composable(STORAGE_ROUTE) { WithSettings { StorageScreen(it, nav) } }
     composable(ABOUT_ROUTE) { AboutScreen(nav, actions.about) }
     composable(TEST_REPORTS_ROUTE) {
         WithSettings { TestReportsScreen(it, nav, actions.reports) }

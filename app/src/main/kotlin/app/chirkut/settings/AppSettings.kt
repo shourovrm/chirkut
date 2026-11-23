@@ -19,7 +19,8 @@ data class AppSettings(
     val downloadFiles: DownloadWhen = DownloadWhen.Ask,
     val photoQuality: PhotoQuality = PhotoQuality.Smaller,
     val saveToGallery: Boolean = false,
-    val lowData: LowData = LowData.OnMobileData,
+    val removeMediaAfter: RemoveMediaAfter = RemoveMediaAfter.Never,
+    val lowData: LowData = LowData.Never,
     val startVideoCameraOff: Boolean = false,
     val hideInternetAddress: Boolean = false,
     val ringtone: String = "",
@@ -60,7 +61,8 @@ data class AppSettings(
         "downloadPhotos" to downloadPhotos.name,
         "downloadFiles" to downloadFiles.name,
         "photoQuality" to photoQuality.name,
-        "saveToGallery" to saveToGallery.toString()
+        "saveToGallery" to saveToGallery.toString(),
+        "removeMediaAfter" to removeMediaAfter.name
     )
 
     private fun callsStored() = mapOf(
@@ -126,7 +128,8 @@ private fun AppSettings.readChats(stored: Map<String, String>) = copy(
     downloadPhotos = stored.choice("downloadPhotos", downloadPhotos),
     downloadFiles = stored.choice("downloadFiles", downloadFiles),
     photoQuality = stored.choice("photoQuality", photoQuality),
-    saveToGallery = stored.flag("saveToGallery", saveToGallery)
+    saveToGallery = stored.flag("saveToGallery", saveToGallery),
+    removeMediaAfter = stored.choice("removeMediaAfter", removeMediaAfter)
 )
 
 private fun AppSettings.readCalls(stored: Map<String, String>) = copy(

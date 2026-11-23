@@ -2,19 +2,12 @@ package app.chirkut.ui.settings
 
 import androidx.compose.runtime.Composable
 import app.chirkut.R
-import app.chirkut.settings.LowData
 import app.chirkut.settings.UnknownCallers
 
 @Composable
 fun CallsSettingsScreen(access: SettingsAccess, nav: SettingsNav, actions: PhoneActions) {
     val settings = access.current
     SettingsPage(R.string.settings_calls, nav.back) {
-        ChoiceRow(
-            R.string.settings_low_data,
-            Choice(LowData.entries, settings.lowData) { picked ->
-                access.change { it.copy(lowData = picked) }
-            }
-        )
         SwitchRow(R.string.settings_camera_off, settings.startVideoCameraOff) { on ->
             access.change { it.copy(startVideoCameraOff = on) }
         }

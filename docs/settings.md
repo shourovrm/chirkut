@@ -12,6 +12,12 @@ setting wherever a person could reasonably want a choice.
 | Name | text | asked on joining |
 | About | text, optional | empty |
 
+## Main page
+
+| Setting | Choices | Default |
+|---|---|---|
+| Low data | Always, On mobile data only, Never | Never |
+
 ## Chats
 
 | Setting | Choices | Default |
@@ -31,7 +37,6 @@ setting wherever a person could reasonably want a choice.
 
 | Setting | Choices | Default |
 |---|---|---|
-| Low data | Always, On mobile data only, Never | On mobile data only |
 | Start video calls with camera off | on, off | off |
 | Hide my internet address | on, off | off |
 | Ringtone | the app's tone or a phone tone | the app's tone |
@@ -95,6 +100,11 @@ Only in test builds, and removed with the feature.
 
 ## Storage, phone and about
 
-Storage shows the space used and can delete downloaded photos and files
-older than a chosen age. Move to a new phone starts the transfer. About shows
-the version, the licences and the link to the source code.
+| Setting | Choices | Default |
+|---|---|---|
+| Remove media after | 1 week, 1 month, 3 months, Never | Never |
+
+The app removes downloaded photos and files older than the chosen age each
+time it starts. A removed file downloads again when its message is opened.
+Move to a new phone starts the transfer. About shows the version, the
+licences and the link to the source code.

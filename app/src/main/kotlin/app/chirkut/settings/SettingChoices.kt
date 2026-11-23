@@ -30,11 +30,12 @@ enum class TextSize(val scale: Float) {
     Largest(scale = 1.5f)
 }
 
-/** How old a downloaded photo or file must be before the Storage screen deletes it. */
-enum class CleanupAge(val days: Int) {
-    SevenDays(days = 7),
-    ThirtyDays(days = 30),
-    NinetyDays(days = 90)
+/** How long a downloaded photo or file stays on the phone. Never keeps it. */
+enum class RemoveMediaAfter(val days: Int?) {
+    OneWeek(7),
+    OneMonth(30),
+    ThreeMonths(90),
+    Never(null)
 }
 
 /** Community choices that an admin makes. They belong to the community, not to the phone. */

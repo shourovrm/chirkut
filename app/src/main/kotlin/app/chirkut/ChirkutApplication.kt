@@ -7,6 +7,8 @@ import app.chirkut.community.CommunityService
 import app.chirkut.community.Session
 import app.chirkut.community.fetchPushAddress
 import app.chirkut.community.publishPushAddress
+import app.chirkut.media.removeMediaOlderThan
+import app.chirkut.messaging.CHAT_FILES
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.ChatServices
@@ -18,6 +20,7 @@ import app.chirkut.settings.SettingsRepository
 import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.storage.CommunityContacts
 import app.chirkut.storage.openChirkutDatabase
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +32,11 @@ class ChirkutApplication : Application() {
 
     // Opened on first use by whichever part needs it first.
     val database: ChirkutDatabase by lazy { openChirkutDatabase(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        background.launch { removeOldMedia() }
+    }
 
     /** The member in their community. Null until the person has joined and been let in. */
     @Volatile
@@ -63,6 +71,13 @@ class ChirkutApplication : Application() {
 
     private fun appVersion(): String =
         packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+
+    // A copy that is removed downloads again when its message is opened, so nothing is lost.
+    private suspend fun removeOldMedia() {
+        val settings = SettingsRepository(database.settings()).settings.first()
+        val days = settings.removeMediaAfter.days ?: return
+        removeMediaOlderThan(File(filesDir, CHAT_FILES), days)
+    }
 
     private suspend fun notifyMessages(chats: ChatService, items: List<ChatItem>) {
         val settings = SettingsRepository(database.settings()).settings.first()

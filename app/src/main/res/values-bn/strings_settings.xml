@@ -60,11 +60,7 @@
   <string name="settings_start_group">গ্রুপ শুরু</string>
   <string name="settings_call_everyone">সবাইকে কল</string>
   <string name="settings_each_group_decides">প্রতিটি গ্রুপ নিজে ঠিক করে</string>
-  <string name="settings_section_downloads">ডাউনলোড</string>
-  <string name="settings_older_than">এর চেয়ে পুরোনো</string>
-  <string name="settings_delete_old">পুরোনো ফাইল মুছুন</string>
-  <string name="settings_delete_old_title">পুরোনো ফাইল মুছবেন?</string>
-  <string name="settings_delete">মুছুন</string>
+  <string name="settings_remove_media_after">এরপর মিডিয়া মুছুন</string>
   <string name="settings_version">সংস্করণ</string>
   <string name="settings_licences">লাইসেন্স</string>
   <string name="settings_source">সোর্স কোড</string>
@@ -85,6 +81,9 @@
   <string name="settings_choice_seven_days">৭ দিন</string>
   <string name="settings_choice_thirty_days">৩০ দিন</string>
   <string name="settings_choice_ninety_days">৯০ দিন</string>
+  <string name="settings_choice_one_week">১ সপ্তাহ</string>
+  <string name="settings_choice_one_month">১ মাস</string>
+  <string name="settings_choice_three_months">৩ মাস</string>
   <string name="settings_choice_other">অন্য</string>
   <string name="settings_choice_smaller">আরও ছোট</string>
   <string name="settings_choice_original">আসল</string>

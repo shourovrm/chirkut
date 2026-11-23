@@ -1,7 +1,5 @@
 package app.chirkut.ui.settings
 
-import app.chirkut.settings.CleanupAge
-
 /** Rows that lead to a screen outside the settings. */
 data class PeopleActions(
     val onOpenProfile: () -> Unit = {},
@@ -15,12 +13,11 @@ data class CommunityActions(
     val onLeave: (communityName: String) -> Unit = {}
 )
 
-/** Rows that need the phone itself: its tones, its files and the move to a new phone. */
+/** Rows that need the phone itself: its tones and the move to a new phone. */
 data class PhoneActions(
     val onMoveToNewPhone: () -> Unit = {},
     val onPickRingtone: () -> Unit = {},
     val onPickNotificationSound: () -> Unit = {},
-    val onDeleteDownloads: (olderThan: CleanupAge) -> Unit = {},
     val onTestCall: () -> Unit = {}
 )
 

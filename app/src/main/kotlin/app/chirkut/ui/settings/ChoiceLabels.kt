@@ -6,7 +6,6 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.settings.AppLanguage
 import app.chirkut.settings.AppSettings
-import app.chirkut.settings.CleanupAge
 import app.chirkut.settings.DisappearAfter
 import app.chirkut.settings.DownloadWhen
 import app.chirkut.settings.LockAfter
@@ -15,6 +14,7 @@ import app.chirkut.settings.NewMembers
 import app.chirkut.settings.NotificationContent
 import app.chirkut.settings.PhotoQuality
 import app.chirkut.settings.ProfileVisibility
+import app.chirkut.settings.RemoveMediaAfter
 import app.chirkut.settings.TextSize
 import app.chirkut.settings.ThemeChoice
 import app.chirkut.settings.UnknownCallers
@@ -28,9 +28,10 @@ private val timeLabels = mapOf<Enum<*>, Int>(
     DisappearAfter.ThirtyDays to R.string.settings_choice_thirty_days,
     DisappearAfter.NinetyDays to R.string.settings_choice_ninety_days,
     DisappearAfter.Other to R.string.settings_choice_other,
-    CleanupAge.SevenDays to R.string.settings_choice_seven_days,
-    CleanupAge.ThirtyDays to R.string.settings_choice_thirty_days,
-    CleanupAge.NinetyDays to R.string.settings_choice_ninety_days,
+    RemoveMediaAfter.OneWeek to R.string.settings_choice_one_week,
+    RemoveMediaAfter.OneMonth to R.string.settings_choice_one_month,
+    RemoveMediaAfter.ThreeMonths to R.string.settings_choice_three_months,
+    RemoveMediaAfter.Never to R.string.settings_choice_never,
     LockAfter.Immediately to R.string.settings_choice_at_once,
     LockAfter.OneMinute to R.string.settings_choice_one_minute,
     LockAfter.FiveMinutes to R.string.settings_choice_five_minutes,

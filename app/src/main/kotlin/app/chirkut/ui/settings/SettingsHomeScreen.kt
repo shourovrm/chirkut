@@ -17,6 +17,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.ChirkutApplication
 import app.chirkut.R
+import app.chirkut.settings.LowData
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.theme.SettingsSizes
 import app.chirkut.ui.theme.Sizes
@@ -27,11 +28,18 @@ private data class HomeRow(
     val onClick: () -> Unit
 )
 
-/** The first settings screen: the person's profile, then one row per group of settings. */
+/** The first settings screen: the profile, Low data, then one row per group of settings. */
 @Composable
-fun SettingsHomeScreen(nav: SettingsNav, actions: SettingsActions) {
+fun SettingsHomeScreen(access: SettingsAccess, nav: SettingsNav, actions: SettingsActions) {
+    val settings = access.current
     SettingsPage(R.string.settings_title, nav.back) {
         ProfileRow(actions.people.onOpenProfile)
+        ChoiceRow(
+            R.string.settings_low_data,
+            Choice(LowData.entries, settings.lowData) { picked ->
+                access.change { it.copy(lowData = picked) }
+            }
+        )
         for (row in homeRows(nav, actions)) {
             ListItem(
                 headlineContent = { Text(stringResource(row.label)) },

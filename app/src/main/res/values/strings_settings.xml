@@ -60,11 +60,7 @@
   <string name="settings_start_group">Start a group</string>
   <string name="settings_call_everyone">Call everyone</string>
   <string name="settings_each_group_decides">Each group decides</string>
-  <string name="settings_section_downloads">Downloads</string>
-  <string name="settings_older_than">Older than</string>
-  <string name="settings_delete_old">Delete old files</string>
-  <string name="settings_delete_old_title">Delete old files?</string>
-  <string name="settings_delete">Delete</string>
+  <string name="settings_remove_media_after">Remove media after</string>
   <string name="settings_version">Version</string>
   <string name="settings_licences">Licences</string>
   <string name="settings_source">Source code</string>
@@ -85,6 +81,9 @@
   <string name="settings_choice_seven_days">7 days</string>
   <string name="settings_choice_thirty_days">30 days</string>
   <string name="settings_choice_ninety_days">90 days</string>
+  <string name="settings_choice_one_week">1 week</string>
+  <string name="settings_choice_one_month">1 month</string>
+  <string name="settings_choice_three_months">3 months</string>
   <string name="settings_choice_other">Other</string>
   <string name="settings_choice_smaller">Smaller</string>
   <string name="settings_choice_original">Original</string>

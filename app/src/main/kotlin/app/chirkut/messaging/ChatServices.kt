@@ -5,7 +5,7 @@ import app.chirkut.media.FileVault
 import app.chirkut.storage.ChirkutDatabase
 import java.io.File
 
-private const val CHAT_FILES = "chat-files"
+internal const val CHAT_FILES = "chat-files"
 
 /**
  * The ChatService of the running app. The code that sets ChirkutApplication.session sets it
