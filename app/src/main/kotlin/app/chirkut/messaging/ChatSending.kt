@@ -10,8 +10,11 @@ import java.io.File
 
 private fun now(): Long = System.currentTimeMillis()
 
-suspend fun ChatService.sendText(chatId: String, text: String, replyTo: String?) =
-    send(chatId, TextBody(newId(), now(), text, replyTo))
+/** A text to send: what was written, the message it answers, and the card of its link. */
+class TextToSend(val text: String, val replyTo: String?, val link: LinkCard?)
+
+suspend fun ChatService.sendText(chatId: String, message: TextToSend) =
+    send(chatId, TextBody(newId(), now(), message.text, message.replyTo, message.link))
 
 suspend fun ChatService.sendPoll(chatId: String, question: String, options: List<String>) =
     send(chatId, PollBody(newId(), now(), question, options))

@@ -2,6 +2,7 @@ package app.chirkut.ui.conversation
 
 import androidx.annotation.StringRes
 import app.chirkut.R
+import app.chirkut.messaging.LinkCard
 import app.chirkut.messaging.SealedFile
 import java.io.File
 
@@ -12,7 +13,8 @@ data class PollOption(val text: String, val votes: Int, val ownVote: Boolean = f
 
 sealed interface MessageContent
 
-data class TextContent(val text: String) : MessageContent
+/** A text, with the card of its first link when the sender's phone made one. */
+data class TextContent(val text: String, val link: LinkCard? = null) : MessageContent
 
 /**
  * A photo with an optional caption. file is a copy on this phone. remote is a sealed file

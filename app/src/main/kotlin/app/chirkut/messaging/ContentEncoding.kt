@@ -21,7 +21,9 @@ fun encodeContent(content: Content): ByteArray {
 
 // The contents that are shown as messages.
 private fun JSONObject.putMessage(content: Content): JSONObject = when (content) {
-    is TextBody -> put("text", content.text).putIfPresent("replyTo", content.replyTo)
+    is TextBody -> put("text", content.text)
+        .putIfPresent("replyTo", content.replyTo)
+        .putLink(content.link)
     is PhotoBody -> putFile(content.file).putIfPresent("caption", content.caption)
     is FileBody -> putFile(content.file)
     is VoiceBody -> putFile(content.file).putVoice(content)
@@ -74,4 +76,14 @@ private fun JSONObject.putNotice(notice: NoticeBody): JSONObject {
         null -> Unit
     }
     return this
+}
+
+private fun JSONObject.putLink(link: LinkCard?): JSONObject {
+    if (link == null) return this
+    val card = JSONObject()
+        .put("url", link.url)
+        .put("title", link.title)
+        .put("site", link.site)
+        .putIfPresent("picture", link.picture)
+    return put("link", card)
 }

@@ -78,7 +78,7 @@ class ConversationMapper(
     // A reply whose original is gone is shown as plain text.
     private fun text(body: TextBody): MessageContent {
         val original = shown.firstOrNull { it.stored.id == body.replyTo }
-            ?: return TextContent(body.text)
+            ?: return TextContent(body.text, body.link)
         val author = sender(original.stored.senderKey)?.name
         val quote = Quote(author, original.content.plainText(context), original.stored.id)
         return ReplyContent(quote, body.text)

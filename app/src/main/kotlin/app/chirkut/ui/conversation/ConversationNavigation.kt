@@ -11,7 +11,9 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import app.chirkut.ChirkutApplication
 import app.chirkut.messaging.ChatServices
+import app.chirkut.settings.SettingsRepository
 import app.chirkut.storage.ChatKind
 import app.chirkut.ui.chats.ChatList
 import app.chirkut.ui.chats.toSummary
@@ -42,10 +44,12 @@ fun NavGraphBuilder.conversationScreens(navController: NavHostController) {
 private fun ConversationDestination(entry: NavBackStackEntry, navController: NavHostController) {
     val chatId = requireNotNull(entry.arguments?.getString(CHAT_ID)) { "route has no chat id" }
     val service = remember { ChatServices.current }
+    val database = (LocalContext.current.applicationContext as ChirkutApplication).database
     if (service == null) {
         SampleDestination(chatId, entry, navController)
     } else {
-        LiveDestination(ChatLink(service, chatId), entry, navController)
+        val settings = remember { SettingsRepository(database.settings()) }
+        LiveDestination(ChatLink(service, chatId, settings), entry, navController)
     }
 }
 

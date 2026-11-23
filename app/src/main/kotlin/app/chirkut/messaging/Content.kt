@@ -16,11 +16,18 @@ data class SealedFile(
     val mime: String
 )
 
+/**
+ * The card of a link in a message, made on the sender's phone so the reader's phone contacts
+ * no website. picture is a small JPEG as base64url, or null when the page has none.
+ */
+data class LinkCard(val url: String, val title: String, val site: String, val picture: String?)
+
 data class TextBody(
     override val id: String,
     override val at: Long,
     val text: String,
-    val replyTo: String? = null
+    val replyTo: String? = null,
+    val link: LinkCard? = null
 ) : Content {
     override val kind: String get() = KIND_TEXT
 }

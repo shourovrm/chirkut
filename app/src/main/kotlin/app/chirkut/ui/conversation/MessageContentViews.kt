@@ -32,7 +32,10 @@ private const val PDF_EXTENSION = "pdf"
 
 @Composable
 fun TextMessage(content: TextContent, onLink: (String) -> Unit) {
-    Text(text = linkedText(content.text, onLink), style = MaterialTheme.typography.bodyLarge)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.dp4)) {
+        content.link?.let { LinkCardView(it, onLink) }
+        Text(text = linkedText(content.text, onLink), style = MaterialTheme.typography.bodyLarge)
+    }
 }
 
 @Composable
