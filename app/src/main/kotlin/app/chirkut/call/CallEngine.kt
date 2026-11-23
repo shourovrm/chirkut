@@ -66,8 +66,10 @@ class CallEngine(
         CallService.start(media.context)
         audio.start(video = options.video)
         network.start()
-        peer.start(network.isMetered)
+        // The picture is added before the voice: the other phone reads the first offer to tell a
+        // video call from a voice call, so that offer must already carry the video.
         if (options.video) addVideo()
+        peer.start(network.isMetered)
         scope.launch { signalling.incoming.collect { receive(it) } }
         // The speaker switch shows where the sound really goes: a headset keeps it off.
         scope.launch {
