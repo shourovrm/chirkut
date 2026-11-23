@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
@@ -37,6 +36,9 @@ import app.chirkut.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
 private const val SAMPLE_INTERVAL_MS = 100L
+
+// Bars shown while recording: three seconds at ten readings a second.
+private const val LIVE_BAR_COUNT = 30
 
 /**
  * The microphone button. Holding it records, releasing sends, sliding left and releasing
@@ -124,7 +126,9 @@ fun RowScope.RecordingBar(recorder: VoiceRecorder) {
             text = formatDuration(recorder.seconds),
             style = MaterialTheme.typography.titleMedium
         )
-        Spacer(Modifier.weight(1f))
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            LiveWaveform(recorder.recentBars(LIVE_BAR_COUNT))
+        }
         TextButton(onClick = recorder::cancel) {
             Text(stringResource(R.string.conversation_cancel))
         }

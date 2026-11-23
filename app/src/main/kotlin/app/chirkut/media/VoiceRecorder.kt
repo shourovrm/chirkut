@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
@@ -17,6 +18,9 @@ private const val VOICE_FILE_NAME = "voice.m4a"
 private const val MILLIS_PER_SECOND = 1000L
 private const val BAR_COUNT = 26
 private const val MIN_BAR = 0.1f
+
+// The largest value MediaRecorder.getMaxAmplitude reports.
+private const val LOUDEST_AMPLITUDE = 32_767f
 
 /** A finished voice note: the .m4a file, its length and the heights of its waveform bars. */
 data class RecordedVoice(val file: File, val seconds: Int, val bars: List<Float>)
@@ -30,7 +34,11 @@ class VoiceRecorder {
     var seconds by mutableIntStateOf(0)
         private set
     private var take: Take? = null
-    private val levels = mutableListOf<Int>()
+    private val levels = mutableStateListOf<Int>()
+
+    /** The loudness of the last moments while recording, newest last, for the live waveform. */
+    fun recentBars(count: Int): List<Float> =
+        levels.takeLast(count).map { maxOf(it.toFloat() / LOUDEST_AMPLITUDE, MIN_BAR) }
 
     /** False when the microphone cannot be used, for example during a call. */
     fun start(context: Context): Boolean {

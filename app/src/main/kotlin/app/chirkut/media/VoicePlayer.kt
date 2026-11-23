@@ -4,6 +4,7 @@ import android.media.MediaPlayer
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
@@ -11,6 +12,7 @@ import java.io.IOException
 
 private const val TAG = "VoicePlayer"
 private const val SECONDS_PER_MINUTE = 60
+private const val MILLIS_PER_SECOND = 1000
 
 /** Plays one voice note at a time. file is the note that is loaded, playing or paused. */
 class VoicePlayer {
@@ -19,6 +21,10 @@ class VoicePlayer {
     var playing by mutableStateOf(false)
         private set
     var progress by mutableFloatStateOf(0f)
+        private set
+
+    /** How far the loaded note has played, in whole seconds. */
+    var playedSeconds by mutableIntStateOf(0)
         private set
     private var player: MediaPlayer? = null
 
@@ -40,6 +46,18 @@ class VoicePlayer {
     fun refresh() {
         val current = player ?: return
         if (current.duration > 0) progress = current.currentPosition / current.duration.toFloat()
+        playedSeconds = current.currentPosition / MILLIS_PER_SECOND
+    }
+
+    /** Jumps to [fraction] of the note, 0 being the start; a note not loaded starts playing. */
+    fun seek(target: File, fraction: Float) {
+        if (file != target) {
+            stop()
+            begin(target)
+        }
+        val current = player ?: return
+        current.seekTo((current.duration * fraction).toInt())
+        refresh()
     }
 
     fun stop() {
@@ -48,6 +66,7 @@ class VoicePlayer {
         file = null
         playing = false
         progress = 0f
+        playedSeconds = 0
     }
 
     private fun begin(target: File) {

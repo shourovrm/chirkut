@@ -1,6 +1,8 @@
 package app.chirkut.ui.conversation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,15 +16,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.media.formatDuration
 import app.chirkut.ui.theme.ConversationSizes
 import app.chirkut.ui.theme.Spacing
 
 private const val UNPLAYED_ALPHA = 0.38f
 
-/** A voice note: a play or pause button, the waveform that fills as it plays, the length. */
+/**
+ * A voice note: a play or pause button, the waveform that fills as it plays and can be tapped
+ * or dragged to jump, and the length, or the time played while the note is loaded.
+ */
 @Composable
 fun VoiceMessage(content: VoiceContent, state: ConversationState) {
     val player = state.player
@@ -34,8 +41,12 @@ fun VoiceMessage(content: VoiceContent, state: ConversationState) {
         PlayButton(player.isPlaying(file), enabled = file != null) {
             if (file != null) player.toggle(file)
         }
-        Waveform(content.waveform, player.progressOf(file))
-        Text(text = content.duration, style = MaterialTheme.typography.labelSmall)
+        val loaded = file != null && player.file == file
+        Waveform(content.waveform, player.progressOf(file)) { fraction ->
+            if (file != null) player.seek(file, fraction)
+        }
+        val time = if (loaded) formatDuration(player.playedSeconds) else content.duration
+        Text(text = time, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -53,11 +64,20 @@ private fun PlayButton(playing: Boolean, enabled: Boolean, onClick: () -> Unit) 
 }
 
 @Composable
-private fun Waveform(bars: List<Float>, progress: Float) {
+private fun Waveform(bars: List<Float>, progress: Float, onSeek: (fraction: Float) -> Unit) {
     val played = (progress * bars.size).toInt()
     val color = MaterialTheme.colorScheme.primary
     Row(
-        modifier = Modifier.height(ConversationSizes.waveformHeight),
+        modifier = Modifier
+            .height(ConversationSizes.waveformHeight)
+            .pointerInput(onSeek) {
+                detectTapGestures { onSeek(fractionAt(it.x, size.width)) }
+            }
+            .pointerInput(onSeek) {
+                detectHorizontalDragGestures { change, _ ->
+                    onSeek(fractionAt(change.position.x, size.width))
+                }
+            },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ConversationSizes.waveformBar)
     ) {
@@ -67,6 +87,28 @@ private fun Waveform(bars: List<Float>, progress: Float) {
                     .width(ConversationSizes.waveformBar)
                     .fillMaxHeight(bar)
                     .background(if (index < played) color else color.copy(alpha = UNPLAYED_ALPHA))
+            )
+        }
+    }
+}
+
+private fun fractionAt(x: Float, width: Int): Float = (x / width).coerceIn(0f, 1f)
+
+/** The bars of the voice being recorded, moving left as new sound comes in. */
+@Composable
+fun LiveWaveform(bars: List<Float>) {
+    val color = MaterialTheme.colorScheme.primary
+    Row(
+        modifier = Modifier.height(ConversationSizes.waveformHeight),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ConversationSizes.waveformBar)
+    ) {
+        for (bar in bars) {
+            Box(
+                Modifier
+                    .width(ConversationSizes.waveformBar)
+                    .fillMaxHeight(bar)
+                    .background(color)
             )
         }
     }
