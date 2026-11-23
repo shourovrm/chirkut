@@ -32,8 +32,9 @@ fun AttachSheets(state: ConversationState) {
     // Registered outside the sheet: the sheet closes before a picker or the camera answers,
     // and an answer for a launcher that has left the screen is lost.
     val pickers = rememberPickers(state)
-    val camera = rememberCamera(state)
-    if (state.attaching) AttachSheet(state, pickers, camera)
+    val openCamera = rememberCamera(state)
+    if (state.attaching) AttachSheet(state, pickers, openCamera)
+    if (state.usingCamera) InAppCamera(state)
     if (state.writingPoll) {
         PollEditor(
             onSend = {
@@ -76,15 +77,11 @@ private class AttachPickers(val onGallery: () -> Unit, val onFile: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AttachSheet(state: ConversationState, pickers: AttachPickers, camera: CameraActions) {
+private fun AttachSheet(state: ConversationState, pickers: AttachPickers, openCamera: () -> Unit) {
     ModalBottomSheet(onDismissRequest = { state.attaching = false }) {
-        AttachOption(R.drawable.ic_photo_camera, R.string.media_take_photo) {
+        AttachOption(R.drawable.ic_photo_camera, R.string.media_camera) {
             state.attaching = false
-            camera.onTakePhoto()
-        }
-        AttachOption(R.drawable.ic_videocam, R.string.media_record_video) {
-            state.attaching = false
-            camera.onRecordVideo()
+            openCamera()
         }
         AttachOption(R.drawable.ic_image, R.string.media_gallery) {
             state.attaching = false

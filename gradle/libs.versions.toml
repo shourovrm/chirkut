@@ -34,6 +34,7 @@ zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 camerax-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 camerax-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 camerax-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+camerax-video = { module = "androidx.camera:camera-video", version.ref = "camerax" }
 webrtc = { module = "io.getstream:stream-webrtc-android", version.ref = "webrtc" }
 json = { module = "org.json:json", version.ref = "json" }
 media3-transformer = { module = "androidx.media3:media3-transformer", version.ref = "media3" }

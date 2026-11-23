@@ -27,6 +27,7 @@ class ConversationState(
     var draftPhoto by mutableStateOf<StoredAttachment?>(null)
     var attaching by mutableStateOf(false)
     var writingPoll by mutableStateOf(false)
+    var usingCamera by mutableStateOf(false)
 
     /** True while a picked video is being made ready to send. */
     var preparingVideo by mutableStateOf(false)
