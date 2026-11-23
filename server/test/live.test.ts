@@ -45,6 +45,27 @@ test("a member with no open WebSocket is woken through the relay, with the push 
   expect(JSON.parse(init.body as string)).toEqual({ pushAddress: "push-1" });
 });
 
+test("a message the sender marks wake: false is kept without waking the member", async () => {
+  const member = await addMember(community);
+  await send("PUT", community.path("/me"), { as: member, body: { pushAddress: "push-1" } });
+  relay.mockClear();
+  const response = await send("POST", community.path(`/mailboxes/${member.publicKey}`), {
+    headers: { "Delivery-Token": member.deliveryToken },
+    body: { message: toBase64Url(new TextEncoder().encode("read up to 7")), wake: false },
+  });
+  expect(response.status).toBe(201);
+  expect(relay).not.toHaveBeenCalled();
+});
+
+test("a wake field that is not true or false is refused", async () => {
+  const member = await addMember(community);
+  const response = await send("POST", community.path(`/mailboxes/${member.publicKey}`), {
+    headers: { "Delivery-Token": member.deliveryToken },
+    body: { message: toBase64Url(new TextEncoder().encode("hello")), wake: "no" },
+  });
+  expect(response.status).toBe(400);
+});
+
 test("a member without a push address is not woken", async () => {
   const member = await addMember(community);
   relay.mockClear();

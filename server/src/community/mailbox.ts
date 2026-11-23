@@ -33,7 +33,14 @@ export async function deliver(call: Call): Promise<Response> {
   if (!(await holdsDeliveryToken(call, recipient))) {
     throw new HttpError(403, "delivery token is missing or wrong");
   }
-  const message = bytesField(parseObject(call.body), "message", MESSAGE_MAX_BYTES);
+  const body = parseObject(call.body);
+  const message = bytesField(body, "message", MESSAGE_MAX_BYTES);
+  // The sender says whether the message needs the phone awake: a chat message or a call
+  // does, a read mark or a vote does not. An app that does not send the field always wakes.
+  if (body.wake !== undefined && typeof body.wake !== "boolean") {
+    throw new HttpError(400, "wake must be true or false");
+  }
+  const wakesRecipient = body.wake !== false;
   countAgainstRateLimit(call.sql, recipient);
 
   const receivedAt = Date.now();
@@ -52,7 +59,7 @@ export async function deliver(call: Call): Promise<Response> {
   }
   const rows = call.sql.exec<{ push_address: string | null }>("SELECT push_address FROM members WHERE public_key = ?", recipient).toArray();
   const pushAddress = rows[0]?.push_address;
-  if (pushAddress) {
+  if (pushAddress && wakesRecipient) {
     await wake(call.env, pushAddress);
   }
   return json({ id }, 201);

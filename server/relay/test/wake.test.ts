@@ -1,4 +1,7 @@
+import { runDurableObjectAlarm } from "cloudflare:test";
+import { env as bindings } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { limiterName } from "../src/wake";
 import { call, makeServiceAccount, mockGoogle, postJson } from "./helpers";
 
 let counter = 0;
@@ -152,49 +155,65 @@ describe("POST /wake push service", () => {
   });
 });
 
-describe("wake rate limit", () => {
-  it("refuses a second wake within 10 seconds, with Retry-After", async () => {
+async function limiterOf(address: string) {
+  return bindings.WAKE_LIMITER.getByName(await limiterName(address));
+}
+
+describe("wake held within 10 seconds", () => {
+  it("holds a second wake within 10 seconds and sends it when the gap ends", async () => {
     vi.setSystemTime(new Date("2026-11-20T10:00:00Z"));
     const google = mockGoogle();
-    const { secret } = await makeServiceAccount();
-    const env = { FCM_SERVICE_ACCOUNT: secret };
+    // The configured secret, which the Durable Object sending a held wake-up also reads.
+    const relayEnv = {};
 
-    expect((await postJson("/wake", { pushAddress: ADDRESS }, env)).status).toBe(200);
+    expect((await postJson("/wake", { pushAddress: ADDRESS }, relayEnv)).status).toBe(200);
     vi.setSystemTime(new Date("2026-11-20T10:00:04Z"));
-    const refused = await postJson("/wake", { pushAddress: ADDRESS }, env);
-    expect(refused.status).toBe(429);
-    expect(refused.headers.get("Retry-After")).toBe("6");
+    expect((await postJson("/wake", { pushAddress: ADDRESS }, relayEnv)).status).toBe(202);
     expect(google.messageRequests).toHaveLength(1);
 
     vi.setSystemTime(new Date("2026-11-20T10:00:10Z"));
-    expect((await postJson("/wake", { pushAddress: ADDRESS }, env)).status).toBe(200);
+    expect(await runDurableObjectAlarm(await limiterOf(ADDRESS))).toBe(true);
+    expect(google.messageRequests).toHaveLength(2);
+    expect(google.messageRequests[1].body.message.token).toBe(ADDRESS);
+  });
+
+  it("sends several held wake-ups as one", async () => {
+    vi.setSystemTime(new Date("2026-11-20T10:00:00Z"));
+    const google = mockGoogle();
+    // The configured secret, which the Durable Object sending a held wake-up also reads.
+    const relayEnv = {};
+
+    await postJson("/wake", { pushAddress: ADDRESS }, relayEnv);
+    vi.setSystemTime(new Date("2026-11-20T10:00:02Z"));
+    await postJson("/wake", { pushAddress: ADDRESS }, relayEnv);
+    vi.setSystemTime(new Date("2026-11-20T10:00:05Z"));
+    expect((await postJson("/wake", { pushAddress: ADDRESS }, relayEnv)).status).toBe(202);
+
+    vi.setSystemTime(new Date("2026-11-20T10:00:10Z"));
+    await runDurableObjectAlarm(await limiterOf(ADDRESS));
+    expect(google.messageRequests).toHaveLength(2);
+  });
+
+});
+
+describe("wake rate limit", () => {
+  it("sends at once again once 10 seconds have passed", async () => {
+    vi.setSystemTime(new Date("2026-11-20T10:00:00Z"));
+    const google = mockGoogle();
+    // The configured secret, which the Durable Object sending a held wake-up also reads.
+    const relayEnv = {};
+
+    expect((await postJson("/wake", { pushAddress: ADDRESS }, relayEnv)).status).toBe(200);
+    vi.setSystemTime(new Date("2026-11-20T10:00:10Z"));
+    expect((await postJson("/wake", { pushAddress: ADDRESS }, relayEnv)).status).toBe(200);
+    expect(google.messageRequests).toHaveLength(2);
   });
 
   it("limits each address separately", async () => {
     mockGoogle();
-    const { secret } = await makeServiceAccount();
-    const env = { FCM_SERVICE_ACCOUNT: secret };
-    expect((await postJson("/wake", { pushAddress: `one-${ADDRESS}` }, env)).status).toBe(200);
-    expect((await postJson("/wake", { pushAddress: `two-${ADDRESS}` }, env)).status).toBe(200);
-  });
-
-  it("allows 60 wake-ups an hour and refuses the 61st", async () => {
-    const start = new Date("2026-11-20T10:00:00Z").getTime();
-    vi.setSystemTime(start);
-    mockGoogle();
-    const { secret } = await makeServiceAccount();
-    const env = { FCM_SERVICE_ACCOUNT: secret };
-
-    for (let n = 0; n < 60; n++) {
-      vi.setSystemTime(start + n * 11_000);
-      expect((await postJson("/wake", { pushAddress: ADDRESS }, env)).status).toBe(200);
-    }
-    vi.setSystemTime(start + 60 * 11_000);
-    const refused = await postJson("/wake", { pushAddress: ADDRESS }, env);
-    expect(refused.status).toBe(429);
-    expect(refused.headers.get("Retry-After")).toBe("2940");
-
-    vi.setSystemTime(start + 3_600_000 + 1000);
-    expect((await postJson("/wake", { pushAddress: ADDRESS }, env)).status).toBe(200);
+    // The configured secret, which the Durable Object sending a held wake-up also reads.
+    const relayEnv = {};
+    expect((await postJson("/wake", { pushAddress: `one-${ADDRESS}` }, relayEnv)).status).toBe(200);
+    expect((await postJson("/wake", { pushAddress: `two-${ADDRESS}` }, relayEnv)).status).toBe(200);
   });
 });

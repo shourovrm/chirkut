@@ -1,6 +1,6 @@
 import { readJsonObject } from "./body";
-import { sendWake } from "./fcm";
-import { getAccessToken, parseServiceAccount } from "./google-token";
+import { wakePhone } from "./fcm";
+import { parseServiceAccount } from "./google-token";
 import { HttpError, jsonResponse } from "./http";
 
 const MAX_BODY_BYTES = 4096;
@@ -15,25 +15,20 @@ function readPushAddress(body: Record<string, unknown>): string {
   return pushAddress;
 }
 
-async function hashName(text: string): Promise<string> {
+export async function limiterName(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export async function handleWake(request: Request, env: Cloudflare.Env): Promise<Response> {
   const pushAddress = readPushAddress(await readJsonObject(request, MAX_BODY_BYTES));
-  // Checked before the limiter so a misconfigured relay does not use up anyone's allowance.
-  const account = parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
+  // Checked before the limiter so a misconfigured relay holds no wake-up it cannot send.
+  parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
 
-  const limiter = env.WAKE_LIMITER.getByName(await hashName(pushAddress));
-  const verdict = await limiter.tryWake();
-  if (!verdict.allowed) {
-    throw new HttpError(429, "this push address was woken too recently", {
-      "Retry-After": String(verdict.retryAfterSeconds),
-    });
+  const limiter = env.WAKE_LIMITER.getByName(await limiterName(pushAddress));
+  if ((await limiter.tryWake(pushAddress)) === "later") {
+    return jsonResponse({ ok: true, held: true }, 202);
   }
-
-  const accessToken = await getAccessToken(env.FCM_SERVICE_ACCOUNT as string, account);
-  await sendWake(accessToken, account.project_id, pushAddress);
+  await wakePhone(env.FCM_SERVICE_ACCOUNT, pushAddress);
   return jsonResponse({ ok: true });
 }

@@ -1,3 +1,4 @@
+import { getAccessToken, parseServiceAccount } from "./google-token";
 import { HttpError } from "./http";
 
 interface FcmErrorBody {
@@ -20,4 +21,11 @@ export async function sendWake(accessToken: string, projectId: string, pushAddre
   if (response.ok) return;
   if (await isUnregistered(response)) throw new HttpError(410, "push address is no longer registered");
   throw new HttpError(502, `push service answered ${response.status}`);
+}
+
+/** Wakes one phone with the relay's service account. Throws HttpError like sendWake. */
+export async function wakePhone(secret: string | undefined, pushAddress: string): Promise<void> {
+  const account = parseServiceAccount(secret);
+  const accessToken = await getAccessToken(secret as string, account);
+  await sendWake(accessToken, account.project_id, pushAddress);
 }
