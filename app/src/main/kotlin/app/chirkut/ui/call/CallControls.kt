@@ -59,11 +59,18 @@ fun CallControls(videoOn: Boolean, status: CallStatus, actions: CallActions) {
     }
 }
 
-/** Decline and Answer in one row. */
+/** Decline, the camera switch of a video call, and Answer in one row. */
 @Composable
 fun IncomingControls(actions: IncomingActions) {
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         EndControl(label = R.string.call_decline, onClick = actions.onDecline)
+        actions.camera?.let { camera ->
+            ToggleControl(
+                ControlLook(R.drawable.ic_videocam, R.string.call_video),
+                camera.on,
+                camera.onChange
+            )
+        }
         val answerColors = IconButtonDefaults.filledIconButtonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary

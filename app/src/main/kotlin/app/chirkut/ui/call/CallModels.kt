@@ -45,4 +45,12 @@ data class CallActions(
     val onSpeaker: (Boolean) -> Unit = {}
 )
 
-data class IncomingActions(val onDecline: () -> Unit, val onAnswer: () -> Unit)
+/** The camera switch of an incoming video call: on, unless turned off before answering. */
+class IncomingCamera(val on: Boolean, val onChange: (Boolean) -> Unit)
+
+/** Decline and Answer; [camera] is there only where the camera can be chosen before answering. */
+data class IncomingActions(
+    val onDecline: () -> Unit,
+    val onAnswer: () -> Unit,
+    val camera: IncomingCamera? = null
+)

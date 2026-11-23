@@ -11,6 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.util.Consumer
@@ -76,12 +77,15 @@ fun NavigateOnCall(navController: NavHostController, center: CallCenter) {
 
 @Composable
 private fun RingingScreen(center: CallCenter, ringing: CurrentCall.Ringing) {
+    // A video call can be answered with the camera off; the notification always answers with it on.
+    val cameraOn = rememberSaveable { mutableStateOf(true) }
     val askPermissions = rememberCallPermissions { granted ->
-        if (granted.microphone) center.answer(cameraAllowed = granted.camera)
+        if (granted.microphone) center.answer(cameraAllowed = granted.camera && cameraOn.value)
     }
     val actions = IncomingActions(
         onDecline = center::decline,
-        onAnswer = { askPermissions(ringing.video) }
+        onAnswer = { askPermissions(ringing.video && cameraOn.value) },
+        camera = if (ringing.video) IncomingCamera(cameraOn.value) { cameraOn.value = it } else null
     )
     AnswerFromNotification { askPermissions(ringing.video) }
     IncomingCallScreen(ringing.party.toParty(), ringing.video, actions)
