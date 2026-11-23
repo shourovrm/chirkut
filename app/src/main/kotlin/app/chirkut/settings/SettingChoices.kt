@@ -32,10 +32,10 @@ enum class TextSize(val scale: Float) {
 
 /** How long a downloaded photo or file stays on the phone. Never keeps it. */
 enum class RemoveMediaAfter(val days: Int?) {
-    OneWeek(7),
-    OneMonth(30),
-    ThreeMonths(90),
-    Never(null)
+    OneWeek(days = 7),
+    OneMonth(days = 30),
+    ThreeMonths(days = 90),
+    Never(days = null)
 }
 
 /** Community choices that an admin makes. They belong to the community, not to the phone. */

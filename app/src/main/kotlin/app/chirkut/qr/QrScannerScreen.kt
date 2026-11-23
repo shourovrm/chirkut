@@ -36,7 +36,11 @@ import app.chirkut.ui.theme.Spacing
  * [onPasteLink] is given, a button under the camera opens the typed link instead.
  */
 @Composable
-fun QrScannerScreen(onResult: (String) -> Unit, onBack: () -> Unit, onPasteLink: (() -> Unit)? = null) {
+fun QrScannerScreen(
+    onResult: (String) -> Unit,
+    onBack: () -> Unit,
+    onPasteLink: (() -> Unit)? = null
+) {
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.join_action_scan)) }
     ) { padding ->

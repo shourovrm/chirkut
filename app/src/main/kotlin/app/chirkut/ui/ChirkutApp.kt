@@ -23,6 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import app.chirkut.ChirkutApplication
 import app.chirkut.R
 import app.chirkut.community.Standing
+import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.NavigateOnCall
@@ -41,6 +42,7 @@ import app.chirkut.ui.settings.COMMUNITIES_ROUTE
 import app.chirkut.ui.settings.LANGUAGE_ROUTE
 import app.chirkut.ui.settings.SETTINGS_ROUTE
 import app.chirkut.ui.start.EmptyHome
+import app.chirkut.ui.start.EmptyHomeActions
 import app.chirkut.ui.start.HOW_IT_WORKS
 import app.chirkut.ui.start.JOIN_SCAN
 import app.chirkut.ui.start.START_GUIDE
@@ -54,6 +56,7 @@ private val screenSlide = tween<IntOffset>(SCREEN_SLIDE_MILLIS, easing = FastOut
 
 internal const val WELCOME = "welcome"
 private const val OWN_PROFILE = "own_profile"
+
 // The waiting screen, shown while an admin has not yet let the person in.
 internal const val NO_COMMUNITY = "no_community"
 
@@ -93,13 +96,11 @@ fun ChirkutApp() {
     }
     val startRoute = start ?: return
     val navController = rememberNavController()
-    val scope = rememberCoroutineScope()
     val center = LocalCallCenter.current
     NavHost(
         navController = navController,
         startDestination = startRoute,
-        // Forwards, the new screen slides in from the right and the old one leaves a third of
-        // the way to the left.
+        // Forwards, the new screen slides in from the right and pushes the old one out left.
         enterTransition = { slideIntoContainer(SlideDirection.Left, screenSlide) },
         exitTransition = { slideOutOfContainer(SlideDirection.Left, screenSlide) },
         // Back, the pair runs the other way. The back gesture uses the same pair, so it slides too.
@@ -109,17 +110,7 @@ fun ChirkutApp() {
         predictivePopExitTransition = { slideOutOfContainer(SlideDirection.Right, screenSlide) }
     ) {
         composable(WELCOME) { WelcomeDestination(navController) }
-        composable(OWN_PROFILE) {
-            OwnProfileScreen(
-                onBack = { navController.popBackStack() },
-                onContinue = { profile ->
-                    scope.launch {
-                        database.ownProfile().save(profile)
-                        navController.leaveWelcome()
-                    }
-                }
-            )
-        }
+        composable(OWN_PROFILE) { OwnProfileDestination(navController, database) }
         composable(NO_COMMUNITY) { WaitingScreen(navController) }
         for (tab in Tab.entries) {
             composable(tab.route) { TabScreen(tab, navController) }
@@ -129,6 +120,20 @@ fun ChirkutApp() {
     ShowWaitingHome(navController)
     if (center != null) NavigateOnCall(navController, center)
     LinksOpenedWhileRunning(navController)
+}
+
+@Composable
+private fun OwnProfileDestination(navController: NavHostController, database: ChirkutDatabase) {
+    val scope = rememberCoroutineScope()
+    OwnProfileScreen(
+        onBack = { navController.popBackStack() },
+        onContinue = { profile ->
+            scope.launch {
+                database.ownProfile().save(profile)
+                navController.leaveWelcome()
+            }
+        }
+    )
 }
 
 @Composable
@@ -199,10 +204,12 @@ private fun NoCommunityTab(tab: Tab, navController: NavHostController) {
         val modifier = Modifier.padding(padding)
         when (tab) {
             Tab.Chats -> EmptyHome(
-                onJoin = { navController.navigate(JOIN_SCAN) },
-                onStart = { navController.navigate(START_GUIDE) },
-                onHowItWorks = { navController.navigate(HOW_IT_WORKS) },
-                modifier = modifier
+                EmptyHomeActions(
+                    onJoin = { navController.navigate(JOIN_SCAN) },
+                    onStart = { navController.navigate(START_GUIDE) },
+                    onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
+                ),
+                modifier
             )
             Tab.Calls, Tab.People -> Box(modifier)
         }

@@ -61,22 +61,17 @@ fun CallInfoScreen(memberKey: String, onBack: () -> Unit, onOpenChat: (chatId: S
     val isMember by produceState(initialValue = false, center, memberKey) {
         value = center.people().any { it.key.toHexString() == memberKey }
     }
-    val scope = rememberCoroutineScope()
-    var video by remember { mutableStateOf(false) }
-    val askPermissions = rememberCallPermissions { granted ->
-        if (granted.microphone) center.startCall(memberKey.hexToByteArray(), video && granted.camera)
-    }
     Scaffold(topBar = { BackTopBar(onBack, stringResource(R.string.call_info_title)) }) { padding ->
         Column(Modifier.padding(padding)) {
             val latest = entries.firstOrNull()
             if (latest != null) {
-                val person = latest.toRecord(LocalDateTime.now(), stringResource(R.string.calls_yesterday))
-                CallInfoHeader(person, isMember, onMessage = {
-                    scope.launch { onOpenChat(chatWith(memberKey)) }
-                }, onCall = { wantVideo ->
-                    video = wantVideo
-                    askPermissions(wantVideo)
-                })
+                val person = latest.toRecord(
+                    LocalDateTime.now(),
+                    stringResource(R.string.calls_yesterday)
+                )
+                CallInfoHeader(person)
+                // Someone who left the community can no longer be written to or called.
+                if (isMember) ReachActions(memberKey, onOpenChat)
             }
             CallList(entries)
         }
@@ -92,12 +87,7 @@ private suspend fun chatWith(memberKey: String): String {
 }
 
 @Composable
-private fun CallInfoHeader(
-    person: CallRecord,
-    isMember: Boolean,
-    onMessage: () -> Unit,
-    onCall: (video: Boolean) -> Unit
-) {
+private fun CallInfoHeader(person: CallRecord) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(Spacing.dp16),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -105,16 +95,35 @@ private fun CallInfoHeader(
         Avatar(person.initials, person.colorIndex, Sizes.largeAvatar)
         Spacer(Modifier.height(Spacing.dp16))
         Text(person.name, style = MaterialTheme.typography.headlineMedium)
-        if (isMember) {
-            Row(
-                modifier = Modifier.padding(top = Spacing.dp16),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.dp24)
-            ) {
-                InfoAction(R.drawable.ic_chat, R.string.people_message, onMessage)
-                InfoAction(R.drawable.ic_call, R.string.call_voice) { onCall(false) }
-                InfoAction(R.drawable.ic_videocam, R.string.action_video_call) { onCall(true) }
-            }
+    }
+}
+
+// Message, voice call and video call, as on the member's profile.
+@Composable
+private fun ReachActions(memberKey: String, onOpenChat: (chatId: String) -> Unit) {
+    val center = LocalCallCenter.current ?: return
+    val scope = rememberCoroutineScope()
+    var video by remember { mutableStateOf(false) }
+    val askPermissions = rememberCallPermissions { granted ->
+        if (granted.microphone) {
+            center.startCall(
+                memberKey.hexToByteArray(),
+                video && granted.camera
+            )
         }
+    }
+    val onMessage = { scope.launch { onOpenChat(chatWith(memberKey)) } }
+    val onCall = { wantVideo: Boolean ->
+        video = wantVideo
+        askPermissions(wantVideo)
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = Spacing.dp16),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.dp24, Alignment.CenterHorizontally)
+    ) {
+        InfoAction(R.drawable.ic_chat, R.string.people_message) { onMessage() }
+        InfoAction(R.drawable.ic_call, R.string.call_voice) { onCall(false) }
+        InfoAction(R.drawable.ic_videocam, R.string.action_video_call) { onCall(true) }
     }
 }
 
@@ -160,12 +169,12 @@ private fun kindLabel(call: CallRecord) =
     if (call.video) R.string.action_video_call else R.string.call_voice
 
 @DrawableRes
-private fun kindIcon(call: CallRecord) = if (call.video) R.drawable.ic_videocam else R.drawable.ic_call
+private fun kindIcon(call: CallRecord) =
+    if (call.video) R.drawable.ic_videocam else R.drawable.ic_call
 
 @Composable
-private fun lengthOf(entry: CallHistoryEntry): String =
-    if (entry.timing.missed) {
-        stringResource(R.string.call_info_missed)
-    } else {
-        formatCallLength(entry.timing.durationSeconds)
-    }
+private fun lengthOf(entry: CallHistoryEntry): String = if (entry.timing.missed) {
+    stringResource(R.string.call_info_missed)
+} else {
+    formatCallLength(entry.timing.durationSeconds)
+}

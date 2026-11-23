@@ -37,7 +37,11 @@ fun formatCallLength(seconds: Long): String {
     if (duration.toHours() == 0L) {
         return "%d:%02d".format(duration.toMinutes(), duration.toSecondsPart())
     }
-    return "%d:%02d:%02d".format(duration.toHours(), duration.toMinutesPart(), duration.toSecondsPart())
+    return "%d:%02d:%02d".format(
+        duration.toHours(),
+        duration.toMinutesPart(),
+        duration.toSecondsPart()
+    )
 }
 
 /** A call of the history as the Calls tab lists it. */
