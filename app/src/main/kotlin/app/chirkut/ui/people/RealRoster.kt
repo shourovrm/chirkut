@@ -47,7 +47,8 @@ class RealRoster(
             initials = name.trim().take(1).uppercase(),
             colorIndex = record.memberKey.hashCode() and Int.MAX_VALUE,
             admin = record.roleOf() == Standing.Admin,
-            verified = record.verifiedOn != null
+            verified = record.verifiedOn != null,
+            photo = record.profile.photo
         )
     }
 

@@ -1,5 +1,7 @@
 package app.chirkut.messaging
 
+import app.chirkut.storage.ChatKind
+
 // Questions the screens ask about the community's members and chats.
 
 suspend fun ChatService.nameOf(memberKey: String): String? =
@@ -12,3 +14,9 @@ suspend fun ChatService.announcementsChatId(): String? = storage.chats.announcem
 /** The other member of a chat with one person. Null for a group. */
 suspend fun ChatService.otherPersonOf(chatId: String): ByteArray? =
     storage.members.keys(chatId).singleOrNull { it != ownKey }?.hexToBytes()
+
+/** The photo of the other member of a chat with one person. Null for a group or no photo. */
+suspend fun ChatService.photoOfPerson(chatId: String): SealedFile? {
+    if (storage.chats.chat(chatId)?.kind != ChatKind.Person) return null
+    return otherPersonOf(chatId)?.let { members.contact(it) }?.photo
+}

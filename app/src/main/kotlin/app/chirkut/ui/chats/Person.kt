@@ -24,7 +24,8 @@ private fun person(contact: Contact): Person {
     val member = Member(
         name = contact.name,
         initials = contact.name.take(1).uppercase(),
-        colorIndex = colorIndexOf(contact.key.toHex())
+        colorIndex = colorIndexOf(contact.key.toHex()),
+        photo = contact.photo
     )
     return Person(member, contact)
 }

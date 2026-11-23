@@ -16,8 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
 import app.chirkut.sample.Member
-import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.IconBlock
+import app.chirkut.ui.components.MemberAvatar
 import app.chirkut.ui.theme.Spacing
 
 @Composable
@@ -66,7 +66,7 @@ private fun MemberRow(id: Int, member: Member, onOpenMember: (Int) -> Unit) {
     ListItem(
         headlineContent = { Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = Modifier.clickable { onOpenMember(id) },
-        leadingContent = { Avatar(member.initials, member.colorIndex) },
+        leadingContent = { MemberAvatar(member) },
         trailingContent = {
             if (member.verified) {
                 Icon(

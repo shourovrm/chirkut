@@ -15,19 +15,23 @@ import kotlin.math.max
 
 private const val LOG_TAG = "ProfilePhoto"
 private const val PHOTO_SIDE = 512
+private const val JPEG_QUALITY = 90
 private const val QUARTER_TURN = 90f
 private const val HALF_TURN = 180f
 private const val THREE_QUARTER_TURN = 270f
 
 /**
- * Copies the picture at [uri] into [file] in the app's files and returns it decoded for
- * showing. The old picture stays until the new one has been read, so a failure loses nothing.
+ * Stores the picture at [uri] in [file] in the app's files as a small JPEG and returns it
+ * decoded for showing. The old picture stays until the new one has been read, so a
+ * failure loses nothing.
  */
 internal fun storePhoto(context: Context, uri: Uri, file: File): Bitmap? {
     val pending = File(file.path + ".pending")
     return try {
         copyPicture(context, uri, pending)
         val bitmap = decodePhoto(pending)
+        // Others get this file: scaled down, upright and without the camera's metadata.
+        pending.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
         Files.move(pending.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
         bitmap
     } catch (failure: IOException) {

@@ -33,7 +33,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.sample.Member
-import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.MemberAvatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
@@ -84,7 +84,7 @@ private fun ProfileHeader(member: Member, about: String) {
         modifier = Modifier.padding(Spacing.dp16),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Avatar(member.initials, member.colorIndex, Sizes.largeAvatar)
+        MemberAvatar(member, Sizes.largeAvatar)
         Spacer(Modifier.height(Spacing.dp16))
         Text(member.name, style = MaterialTheme.typography.headlineMedium)
         Text(

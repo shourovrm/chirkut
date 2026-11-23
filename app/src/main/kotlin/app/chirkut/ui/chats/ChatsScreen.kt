@@ -22,7 +22,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
 import app.chirkut.messaging.ChatServices
 import app.chirkut.sample.ChatSummary
-import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
@@ -35,7 +34,7 @@ fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
     LazyColumn(modifier) {
         item { AnnouncementsRow(content.announcements, actions.onOpenAnnouncements) }
         items(content.chats) { item ->
-            ChatRow(item.summary, onClick = { actions.onOpenChat(item.openId) })
+            ChatRow(item, onClick = { actions.onOpenChat(item.openId) })
         }
     }
 }
@@ -52,12 +51,13 @@ private fun AnnouncementsRow(line: AnnouncementsLine, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ChatRow(chat: ChatSummary, onClick: () -> Unit) {
+private fun ChatRow(item: ChatListItem, onClick: () -> Unit) {
+    val chat = item.summary
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
         headlineContent = { Text(chat.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { LastLine(chat) },
-        leadingContent = { Avatar(chat.initials, chat.colorIndex) },
+        leadingContent = { ChatAvatar(chat, item.openId) },
         trailingContent = { TimeAndUnread(chat.time, chat.unread) }
     )
 }

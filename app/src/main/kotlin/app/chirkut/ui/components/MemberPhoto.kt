@@ -1,0 +1,60 @@
+package app.chirkut.ui.components
+
+import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.Dp
+import app.chirkut.community.ServerException
+import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.SealedFile
+import app.chirkut.sample.Member
+import app.chirkut.ui.profile.loadPhoto
+import app.chirkut.ui.theme.Sizes
+import java.io.IOException
+import java.security.GeneralSecurityException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private const val LOG_TAG = "MemberPhoto"
+
+/** The member's photo when they have one, otherwise the block with their initials. */
+@Composable
+fun MemberAvatar(member: Member, size: Dp = Sizes.avatar) {
+    val photo = rememberPhoto(member.photo)
+    if (photo == null) {
+        Avatar(member.initials, member.colorIndex, size)
+    } else {
+        AvatarPhoto(photo, size)
+    }
+}
+
+/**
+ * The picture of a member's [photo], downloaded the first time and kept on the phone.
+ * Null while it loads, when the member has none, or when it cannot be fetched.
+ */
+@Composable
+internal fun rememberPhoto(photo: SealedFile?): ImageBitmap? =
+    produceState<ImageBitmap?>(initialValue = null, photo) {
+        value = photo?.let { openPhoto(it) }
+    }.value
+
+private suspend fun openPhoto(photo: SealedFile): ImageBitmap? {
+    val vault = ChatServices.current?.vault ?: return null
+    return try {
+        val file = vault.open(photo)
+        withContext(Dispatchers.IO) { loadPhoto(file)?.asImageBitmap() }
+    } catch (e: ServerException) {
+        notOpened(photo, e)
+    } catch (e: IOException) {
+        notOpened(photo, e)
+    } catch (e: GeneralSecurityException) {
+        notOpened(photo, e)
+    }
+}
+
+private fun notOpened(photo: SealedFile, cause: Exception): ImageBitmap? {
+    Log.w(LOG_TAG, "cannot open photo " + photo.fileId, cause)
+    return null
+}

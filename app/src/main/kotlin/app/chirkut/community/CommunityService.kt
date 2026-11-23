@@ -22,7 +22,11 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
     private val context = CommunityContext(app, store)
     private val activator = CommunityActivator(context)
     private val members = CommunityMembers(context)
-    private val loop = CommunityLoop(context, activator, members)
+
+    /** Sends this member's saved profile and photo to the community. */
+    val profile = ProfilePublisher(context)
+
+    private val loop = CommunityLoop(context, activator, members, profile)
     private val starter = CommunityStarter(context)
 
     // Changes made from a button must finish even when the screen that asked has gone.

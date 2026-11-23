@@ -38,5 +38,6 @@
   <string name="people_add_admin">Add admin</string>
   <string name="people_founder">Started the community</string>
   <string name="people_add_photo">Add photo</string>
+  <string name="people_remove_photo">Remove photo</string>
   <string name="people_save">Save</string>
 </resources>

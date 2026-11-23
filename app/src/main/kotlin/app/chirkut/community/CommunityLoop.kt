@@ -22,7 +22,8 @@ private const val KEY_PACKAGES_TOP_UP = 20
 class CommunityLoop(
     private val context: CommunityContext,
     private val activator: CommunityActivator,
-    private val members: CommunityMembers
+    private val members: CommunityMembers,
+    private val publisher: ProfilePublisher
 ) {
     var onItems: (List<ChatItem>) -> Unit = {}
 
@@ -63,6 +64,8 @@ class CommunityLoop(
         if (context.store.ownKeyPackages().size < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
+        // Once per run of the app, so the photo is on the server again before it expires.
+        if (visits == 0) publisher.publish()
         if (visits++ % VISITS_PER_MEMBER_REFRESH == 0) {
             members.refresh()
             ChatServices.current?.addNewMembersToAnnouncements()

@@ -78,5 +78,10 @@ private fun PhotoSection(initials: String, photo: PhotoChoice) {
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
             Text(stringResource(R.string.people_add_photo))
         }
+        if (photo.image != null) {
+            TextButton(onClick = photo.remove) {
+                Text(stringResource(R.string.people_remove_photo))
+            }
+        }
     }
 }

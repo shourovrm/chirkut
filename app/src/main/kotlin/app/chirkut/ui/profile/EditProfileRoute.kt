@@ -12,8 +12,8 @@ import kotlinx.coroutines.launch
 /** Loads the saved profile, shows EditProfileScreen and saves what the person changed. */
 @Composable
 fun EditProfileRoute(onDone: () -> Unit) {
-    val profiles = (LocalContext.current.applicationContext as ChirkutApplication)
-        .database.ownProfile()
+    val application = LocalContext.current.applicationContext as ChirkutApplication
+    val profiles = application.database.ownProfile()
     val scope = rememberCoroutineScope()
     // Reading the profile opens the database, so it runs off the main thread.
     val profile by produceState<OwnProfile?>(initialValue = null) {
@@ -26,6 +26,7 @@ fun EditProfileRoute(onDone: () -> Unit) {
         onSave = { changed ->
             scope.launch {
                 profiles.save(changed)
+                application.community.profile.publishSoon()
                 onDone()
             }
         }

@@ -3,7 +3,12 @@ package app.chirkut.messaging
 import app.chirkut.encryption.OwnKeyPackage
 
 /** What one member needs to know about another to write to them. */
-class Contact(val key: ByteArray, val name: String, val deliveryToken: ByteArray)
+class Contact(
+    val key: ByteArray,
+    val name: String,
+    val deliveryToken: ByteArray,
+    val photo: SealedFile? = null
+)
 
 /** A decrypted item of a chat. Each kind's fields are described in docs/messaging.md. */
 class ChatItem(

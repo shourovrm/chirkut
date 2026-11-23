@@ -38,5 +38,6 @@
   <string name="people_add_admin">অ্যাডমিন যোগ করুন</string>
   <string name="people_founder">কমিউনিটি শুরু করেছেন</string>
   <string name="people_add_photo">ছবি যোগ করুন</string>
+  <string name="people_remove_photo">ছবি সরান</string>
   <string name="people_save">সংরক্ষণ করুন</string>
 </resources>

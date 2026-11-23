@@ -26,8 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
-import app.chirkut.sample.ChatSummary
-import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.chats.ChatAvatar
 import app.chirkut.ui.theme.Spacing
 
 data class ChatBarActions(
@@ -49,9 +48,9 @@ class SelectionActions(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatTopBar(chat: ChatSummary, memberCount: Int?, actions: ChatBarActions) {
+fun ChatTopBar(opened: OpenChat, actions: ChatBarActions) {
     TopAppBar(
-        title = { ChatTitle(chat, memberCount) },
+        title = { ChatTitle(opened) },
         navigationIcon = {
             BarIconButton(R.drawable.ic_arrow_back, R.string.action_back, actions.onBack)
         },
@@ -64,20 +63,20 @@ fun ChatTopBar(chat: ChatSummary, memberCount: Int?, actions: ChatBarActions) {
 }
 
 @Composable
-private fun ChatTitle(chat: ChatSummary, memberCount: Int?) {
+private fun ChatTitle(opened: OpenChat) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
     ) {
-        Avatar(chat.initials, chat.colorIndex)
+        ChatAvatar(opened.chat, opened.link?.chatId)
         Column {
             Text(
-                text = chat.name,
+                text = opened.chat.name,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (memberCount != null) MemberCount(memberCount)
+            opened.memberCount?.let { MemberCount(it) }
         }
     }
 }

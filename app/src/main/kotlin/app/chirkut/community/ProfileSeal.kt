@@ -1,5 +1,8 @@
 package app.chirkut.community
 
+import app.chirkut.messaging.SealedFile
+import app.chirkut.messaging.file
+import app.chirkut.messaging.putFile
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -11,8 +14,13 @@ import org.json.JSONObject
 private const val NONCE_BYTES = 12
 private const val TAG_BITS = 128
 
-/** What a member tells the community about themselves, with their delivery token. */
-class Profile(val name: String, val about: String, val deliveryToken: ByteArray)
+/** What a member tells the community about themselves, with their delivery token and photo. */
+class Profile(
+    val name: String,
+    val about: String,
+    val deliveryToken: ByteArray,
+    val photo: SealedFile? = null
+)
 
 /** Seals a profile under the community secret, as docs/messaging.md describes. */
 fun sealProfile(profile: Profile, secret: ByteArray): ByteArray {
@@ -20,6 +28,7 @@ fun sealProfile(profile: Profile, secret: ByteArray): ByteArray {
         .put("name", profile.name)
         .put("about", profile.about)
         .put("deliveryToken", profile.deliveryToken.toBase64Url())
+    profile.photo?.let { json.put("photo", JSONObject().putFile(it)) }
     return sealBytes(json.toString().encodeToByteArray(), secret)
 }
 
@@ -30,7 +39,8 @@ fun openProfile(sealed: ByteArray, secret: ByteArray): Profile {
         return Profile(
             json.getString("name"),
             json.optString("about"),
-            json.getString("deliveryToken").fromBase64Url()
+            json.getString("deliveryToken").fromBase64Url(),
+            json.optJSONObject("photo")?.file()
         )
     } catch (failure: JSONException) {
         throw IllegalArgumentException("The profile is not valid JSON", failure)

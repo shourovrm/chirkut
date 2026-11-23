@@ -27,7 +27,7 @@ class MemberMapper(private val secret: ByteArray, private val previous: Map<Stri
     // A profile that does not open under the secret still leaves the member on the list.
     private fun profileOf(sealed: ByteArray, memberKey: String): MemberProfile = try {
         val profile = openProfile(sealed, secret)
-        MemberProfile(profile.name, profile.about, profile.deliveryToken)
+        MemberProfile(profile.name, profile.about, profile.deliveryToken, profile.photo)
     } catch (unreadable: IllegalArgumentException) {
         Log.w(LOG_TAG, "A profile could not be opened", unreadable)
         MemberProfile(memberKey.take(SHORT_KEY_CHARS), "", null)

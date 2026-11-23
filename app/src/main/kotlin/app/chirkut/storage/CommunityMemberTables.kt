@@ -9,10 +9,16 @@ import androidx.room.Upsert
 import app.chirkut.community.Standing
 import app.chirkut.community.toBase64Url
 import app.chirkut.messaging.Contact
+import app.chirkut.messaging.SealedFile
 import kotlinx.coroutines.flow.Flow
 
 /** What a member published about themselves; the token is null until they have set it. */
-class MemberProfile(val name: String, val about: String, val deliveryToken: ByteArray?)
+class MemberProfile(
+    val name: String,
+    val about: String,
+    val deliveryToken: ByteArray?,
+    val photo: SealedFile? = null
+)
 
 /**
  * A member of the community, or a person waiting to be let in. [memberKey] is the member's
@@ -62,6 +68,6 @@ interface CommunityMemberDao {
 class CommunityContacts(private val members: CommunityMemberDao) {
     suspend fun contact(memberKey: ByteArray): Contact? {
         val profile = members.byKey(memberKey.toBase64Url())?.profile
-        return profile?.deliveryToken?.let { Contact(memberKey, profile.name, it) }
+        return profile?.deliveryToken?.let { Contact(memberKey, profile.name, it, profile.photo) }
     }
 }

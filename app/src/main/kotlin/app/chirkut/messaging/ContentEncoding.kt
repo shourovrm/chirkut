@@ -50,7 +50,7 @@ private fun JSONObject.putIfPresent(name: String, value: String?): JSONObject =
 
 private fun List<String>.array(): JSONArray = JSONArray(this)
 
-private fun JSONObject.putFile(file: SealedFile): JSONObject = put("fileId", file.fileId)
+internal fun JSONObject.putFile(file: SealedFile): JSONObject = put("fileId", file.fileId)
     .put("fileKey", file.fileKey)
     .put("name", file.name)
     .put("size", file.size)

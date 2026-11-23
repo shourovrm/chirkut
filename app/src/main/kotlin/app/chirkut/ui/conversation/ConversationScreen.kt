@@ -71,7 +71,7 @@ private fun ConversationTopBar(
     actions: ChatBarActions
 ) {
     if (!state.selecting) {
-        ChatTopBar(opened.chat, opened.memberCount, actions)
+        ChatTopBar(opened, actions)
         return
     }
     val context = LocalContext.current

@@ -2,6 +2,7 @@ package app.chirkut.sample
 
 import androidx.annotation.DrawableRes
 import app.chirkut.R
+import app.chirkut.messaging.SealedFile
 
 // Stand-in content for the screens until storage and the community server exist.
 
@@ -31,7 +32,8 @@ data class Member(
     val initials: String,
     val colorIndex: Int,
     val admin: Boolean = false,
-    val verified: Boolean = false
+    val verified: Boolean = false,
+    val photo: SealedFile? = null
 )
 
 object SampleData {
