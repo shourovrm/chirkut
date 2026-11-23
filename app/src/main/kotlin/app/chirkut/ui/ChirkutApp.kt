@@ -1,8 +1,8 @@
 package app.chirkut.ui
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -21,7 +21,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.chirkut.ChirkutApplication
-import app.chirkut.R
 import app.chirkut.community.Standing
 import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
@@ -62,32 +61,6 @@ private const val OWN_PROFILE = "own_profile"
 // The waiting screen, shown while an admin has not yet let the person in.
 internal const val NO_COMMUNITY = "no_community"
 
-internal enum class Tab(
-    val route: String,
-    @StringRes val label: Int,
-    @DrawableRes val icon: Int,
-    @DrawableRes val selectedIcon: Int
-) {
-    Chats(
-        route = "chats",
-        label = R.string.tab_chats,
-        icon = R.drawable.ic_chat,
-        selectedIcon = R.drawable.ic_chat_filled
-    ),
-    Calls(
-        route = "calls",
-        label = R.string.tab_calls,
-        icon = R.drawable.ic_call,
-        selectedIcon = R.drawable.ic_call_filled
-    ),
-    People(
-        route = "people",
-        label = R.string.tab_people,
-        icon = R.drawable.ic_group,
-        selectedIcon = R.drawable.ic_group_filled
-    )
-}
-
 @Composable
 fun ChirkutApp() {
     val database = (LocalContext.current.applicationContext as ChirkutApplication).database
@@ -114,8 +87,16 @@ fun ChirkutApp() {
         composable(WELCOME) { WelcomeDestination(navController) }
         composable(OWN_PROFILE) { OwnProfileDestination(navController, database) }
         composable(NO_COMMUNITY) { WaitingScreen(navController) }
+        // Moving between tabs swaps the screen in place; the bar stays put. Null keeps the
+        // slide for every other screen.
         for (tab in Tab.entries) {
-            composable(tab.route) { TabScreen(tab, navController) }
+            composable(
+                tab.route,
+                enterTransition = { if (initialState.isTab()) EnterTransition.None else null },
+                exitTransition = { if (targetState.isTab()) ExitTransition.None else null },
+                popEnterTransition = { if (initialState.isTab()) EnterTransition.None else null },
+                popExitTransition = { if (targetState.isTab()) ExitTransition.None else null }
+            ) { TabScreen(tab, navController) }
         }
         featureScreens(navController, center)
         shareScreen(navController)
@@ -154,15 +135,6 @@ private fun WelcomeDestination(navController: NavHostController) {
 private fun NavHostController.leaveWelcome() {
     navigate(Tab.Chats.route) {
         popUpTo(WELCOME) { inclusive = true }
-    }
-}
-
-// Back from Calls or People returns to Chats, and each tab keeps its scroll position.
-private fun NavHostController.switchTo(tab: Tab) {
-    navigate(tab.route) {
-        popUpTo(Tab.Chats.route) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
     }
 }
 
