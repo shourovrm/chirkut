@@ -10,6 +10,7 @@ import app.chirkut.messaging.VideoBody
 import app.chirkut.messaging.VoiceBody
 import app.chirkut.messaging.decodeContent
 import app.chirkut.sample.ChatSummary
+import app.chirkut.storage.ChatKind
 import app.chirkut.storage.ChatListRow
 import app.chirkut.ui.conversation.colorIndexOf
 import app.chirkut.ui.conversation.plainText
@@ -18,9 +19,10 @@ import org.json.JSONException
 /** The row of a real chat as the list draws it. */
 fun ChatListRow.toSummary(context: Context): ChatSummary {
     val content = lastContent()
+    val name = if (kind == ChatKind.Self) context.getString(R.string.chat_self) else title
     return ChatSummary(
-        name = title,
-        initials = title.take(1).uppercase(),
+        name = name,
+        initials = name.take(1).uppercase(),
         colorIndex = colorIndexOf(id),
         lastLine = content?.plainText(context).orEmpty(),
         time = last.lastAt?.let { formatChatTime(context, it) }.orEmpty(),

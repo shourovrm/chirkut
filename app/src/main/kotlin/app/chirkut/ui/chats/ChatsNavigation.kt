@@ -20,7 +20,8 @@ fun NavGraphBuilder.chatsScreens(navController: NavHostController) {
             actions = NewChatActions(
                 onBack = { navController.popBackStack() },
                 onOpen = starter::openPerson,
-                onNewGroup = { navController.navigate(NEW_GROUP_ROUTE) }
+                onNewGroup = { navController.navigate(NEW_GROUP_ROUTE) },
+                onMessageYourself = starter::openSelf
             )
         )
     }

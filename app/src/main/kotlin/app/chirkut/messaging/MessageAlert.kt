@@ -17,6 +17,8 @@ fun alertFor(settings: AppSettings, chat: StoredChat, now: LocalTime): MessageAl
         ChatKind.Person -> settings.notifyMessages
         ChatKind.Group -> settings.notifyGroups
         ChatKind.Announcements -> settings.notifyAnnouncements
+        // Nothing arrives in the chat with oneself.
+        ChatKind.Self -> false
     }
     if (chat.settings.muted || !wanted) return MessageAlert.None
     val quiet = settings.quietHours && isWithin(now, settings.quietFrom, settings.quietUntil)

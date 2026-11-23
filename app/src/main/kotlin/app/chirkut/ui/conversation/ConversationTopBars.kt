@@ -55,8 +55,14 @@ fun ChatTopBar(opened: OpenChat, actions: ChatBarActions) {
             BarIconButton(R.drawable.ic_arrow_back, R.string.action_back, actions.onBack)
         },
         actions = {
-            BarIconButton(R.drawable.ic_videocam, R.string.action_video_call, actions.onVideoCall)
-            BarIconButton(R.drawable.ic_call, R.string.action_call, actions.onCall)
+            if (!opened.selfChat) {
+                BarIconButton(
+                    R.drawable.ic_videocam,
+                    R.string.action_video_call,
+                    actions.onVideoCall
+                )
+                BarIconButton(R.drawable.ic_call, R.string.action_call, actions.onCall)
+            }
             ChatMenu(actions)
         }
     )

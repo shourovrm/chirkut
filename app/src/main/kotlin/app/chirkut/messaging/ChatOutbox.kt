@@ -31,6 +31,13 @@ class ChatOutbox(
         if (content.isShown) messages.setState(content.id, state)
     }
 
+    /** Stores a shown content of the chat with oneself as read: it goes to nobody. */
+    suspend fun keep(chatId: String, content: Content) {
+        if (!content.isShown) return
+        val body = StoredBody(content.at, content.kind, encodeContent(content).decodeToString())
+        messages.insert(StoredMessage(content.id, chatId, ownKey, body, MessageState.Read))
+    }
+
     // Both failures are ones the person can retry: the server did not answer, or a member has
     // no key package left. Anything else is a bug and is left to crash.
     private suspend fun deliver(

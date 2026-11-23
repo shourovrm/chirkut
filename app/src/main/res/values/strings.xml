@@ -27,4 +27,6 @@
   <string name="action_back">Back</string>
   <string name="action_settings">Settings</string>
   <string name="share_title">Share to</string>
+  <string name="chat_self">You</string>
+  <string name="chats_message_yourself">Message yourself</string>
 </resources>

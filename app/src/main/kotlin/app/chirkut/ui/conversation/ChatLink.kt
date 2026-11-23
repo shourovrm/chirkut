@@ -24,7 +24,13 @@ import kotlinx.coroutines.flow.first
 private const val TAG = "ChatLink"
 
 /** The chat a conversation screen shows: its name, how many people, and the real chat if any. */
-class OpenChat(val chat: ChatSummary, val memberCount: Int?, val link: ChatLink?)
+class OpenChat(
+    val chat: ChatSummary,
+    val memberCount: Int?,
+    val link: ChatLink?,
+    // The chat with oneself: no calls, and no one to show message info about.
+    val selfChat: Boolean = false
+)
 
 /** Ties an open conversation to the real chat of the ChatService. Null for sample chats. */
 class ChatLink(val service: ChatService, val chatId: String, val settings: SettingsRepository) {

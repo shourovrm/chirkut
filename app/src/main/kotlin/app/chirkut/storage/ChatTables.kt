@@ -8,7 +8,8 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
-enum class ChatKind { Person, Group, Announcements }
+/** Self is the chat with oneself: it stays on this phone and is sent to nobody. */
+enum class ChatKind { Person, Group, Announcements, Self }
 
 /** The choices a member can change on one chat. Zero milliseconds means messages stay. */
 class ChatSettings(
@@ -35,11 +36,6 @@ class LastMessage(val lastContent: String?, val lastAt: Long?)
 /** [unread] counts the messages of others that come after the last one this member read. */
 class RowFacts(val disappearAfterMillis: Long, val memberCount: Int, val unread: Int)
 
-// A chat with one person is listed once a message is in it, as in other messengers: opening a
-// chat with someone does not put an empty chat in their list, or in one's own.
-private const val EMPTY_PERSON_CHAT =
-    "c.kind = 'Person' AND NOT EXISTS (SELECT 1 FROM message WHERE chatId = c.id)"
-
 /** What the chat list shows of one chat. */
 class ChatListRow(
     val id: String,
@@ -61,7 +57,7 @@ interface ChatDao {
             "(SELECT COUNT(*) FROM message WHERE chatId = c.id AND senderKey != :ownKey " +
             "AND sentAt > COALESCE((SELECT sentAt FROM message WHERE id = c.lastReadId), 0)) " +
             "AS unread " +
-            "FROM chat c WHERE NOT ($EMPTY_PERSON_CHAT) ORDER BY lastAt DESC"
+            "FROM chat c ORDER BY lastAt DESC"
     )
     fun observeList(ownKey: String): Flow<List<ChatListRow>>
 
@@ -88,4 +84,7 @@ interface ChatDao {
 
     @Query("SELECT id FROM chat WHERE kind = 'Announcements' LIMIT 1")
     suspend fun announcementsId(): String?
+
+    @Query("SELECT id FROM chat WHERE kind = 'Self' LIMIT 1")
+    suspend fun selfId(): String?
 }

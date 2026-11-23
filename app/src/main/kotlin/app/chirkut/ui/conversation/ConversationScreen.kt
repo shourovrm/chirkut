@@ -87,7 +87,7 @@ private fun ConversationTopBar(
         actions = selectionActions(state, context),
         optional = OptionalActions(
             onSaveToGallery = saveToGallery.takeIf { state.selectedMedia().isNotEmpty() },
-            onInfo = state.selectedOwnMessage()?.let { id ->
+            onInfo = state.selectedOwnMessage()?.takeIf { !opened.selfChat }?.let { id ->
                 {
                     state.infoFor = id
                     state.clearSelection()

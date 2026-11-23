@@ -15,8 +15,15 @@ suspend fun ChatService.announcementsChatId(): String? = storage.chats.announcem
 suspend fun ChatService.otherPersonOf(chatId: String): ByteArray? =
     storage.members.keys(chatId).singleOrNull { it != ownKey }?.hexToBytes()
 
-/** The photo of the other member of a chat with one person. Null for a group or no photo. */
+/**
+ * The photo of the other member of a chat with one person, or one's own in the chat with
+ * oneself. Null for a group or no photo.
+ */
 suspend fun ChatService.photoOfPerson(chatId: String): SealedFile? {
-    if (storage.chats.chat(chatId)?.kind != ChatKind.Person) return null
-    return otherPersonOf(chatId)?.let { members.contact(it) }?.photo
+    val person = when (storage.chats.chat(chatId)?.kind) {
+        ChatKind.Person -> otherPersonOf(chatId)
+        ChatKind.Self -> ownKey.hexToBytes()
+        else -> null
+    }
+    return person?.let { members.contact(it) }?.photo
 }

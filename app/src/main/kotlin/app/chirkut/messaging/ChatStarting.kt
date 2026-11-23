@@ -3,11 +3,13 @@ package app.chirkut.messaging
 import android.util.Log
 import app.chirkut.community.ServerException
 import app.chirkut.storage.ChatKind
+import app.chirkut.storage.StoredChat
 
 // A name for the announcements chat that is stored but never shown: the screens use their own
 // words for it.
 private const val TAG = "ChatStarting"
 private const val ANNOUNCEMENTS_TITLE = "announcements"
+private const val SELF_TITLE = "self"
 
 /** The chat with this person, started if there is none. */
 suspend fun ChatService.startPerson(contact: Contact): String =
@@ -16,6 +18,20 @@ suspend fun ChatService.startPerson(contact: Contact): String =
 
 suspend fun ChatService.startGroup(title: String, contacts: List<Contact>): String =
     startChat(title, ChatKind.Group, contacts)
+
+/**
+ * The chat with oneself, made the first time. It has no encrypted group: what is written in
+ * it stays on this phone. Its title is never shown; the screens name it themselves.
+ */
+suspend fun ChatService.startSelf(): String {
+    storage.chats.selfId()?.let { return it }
+    val chatId = newId()
+    storage.chats.save(
+        StoredChat(id = chatId, title = SELF_TITLE, kind = ChatKind.Self, groupState = null)
+    )
+    storage.members.replace(chatId, listOf(ownKey))
+    return chatId
+}
 
 /** The announcements chat holds every member. Only an admin starts it. */
 suspend fun ChatService.startAnnouncements(): String =

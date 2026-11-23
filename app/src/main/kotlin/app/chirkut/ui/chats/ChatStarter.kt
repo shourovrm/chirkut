@@ -9,6 +9,7 @@ import app.chirkut.community.ServerException
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.startGroup
 import app.chirkut.messaging.startPerson
+import app.chirkut.messaging.startSelf
 import app.chirkut.ui.conversation.conversationRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -32,6 +33,12 @@ class ChatStarter(
             return
         }
         scope.launch { startThenOpen { service.startPerson(contact) } }
+    }
+
+    /** Opens the chat with oneself; a sample has none. */
+    fun openSelf() {
+        val chats = service ?: return
+        scope.launch { startThenOpen { chats.startSelf() } }
     }
 
     fun createGroup(name: String, people: List<Person>) {

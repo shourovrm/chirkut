@@ -89,8 +89,15 @@ private fun LiveDestination(
         entry.savedStateHandle[DISAPPEAR_AFTER] = stored.name
         navController.navigate(DISAPPEARING_ROUTE)
     }.copy(onAddPeople = addPeopleAction(navController, link, row.kind))
-    val count = if (row.kind == ChatKind.Person) null else row.facts.memberCount
-    ConversationScreen(OpenChat(row.toSummary(context), count, link), stored, actions)
+    val count = if (row.kind == ChatKind.Group ||
+        row.kind == ChatKind.Announcements
+    ) {
+        row.facts.memberCount
+    } else {
+        null
+    }
+    val opened = OpenChat(row.toSummary(context), count, link, selfChat = row.kind == ChatKind.Self)
+    ConversationScreen(opened, stored, actions)
 }
 
 // Only a group takes more people; the announcements chat has every member already.

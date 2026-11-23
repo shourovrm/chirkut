@@ -30,7 +30,13 @@ private fun liveContent(rows: List<ChatListRow>): ChatListContent {
         last?.time.orEmpty(),
         unread = announcements?.facts?.unread ?: 0
     )
-    val chats = rows.filter { it.kind != ChatKind.Announcements }
+    val chats = rows.filter { it.kind != ChatKind.Announcements && !it.isEmptyOneToOne() }
         .map { ChatListItem(it.id, it.toSummary(context)) }
     return ChatListContent(line, chats)
 }
+
+// A chat with one person, or with oneself, is listed once a message is in it, as in other
+// messengers: opening a chat with someone does not put an empty chat in either list. The chat
+// itself still opens.
+private fun ChatListRow.isEmptyOneToOne(): Boolean =
+    (kind == ChatKind.Person || kind == ChatKind.Self) && last.lastAt == null

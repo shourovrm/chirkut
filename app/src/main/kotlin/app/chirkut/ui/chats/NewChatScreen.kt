@@ -43,7 +43,10 @@ fun NewChatScreen(people: List<Person>, actions: NewChatActions) {
                 InputField(query, onChange = { query = it }, label = R.string.action_search)
             }
             LazyColumn {
-                if (query.isBlank()) item { NewGroupRow(actions.onNewGroup) }
+                if (query.isBlank()) {
+                    item { NewGroupRow(actions.onNewGroup) }
+                    item { MessageYourselfRow(actions.onMessageYourself) }
+                }
                 items(peopleMatching(people, query)) { person ->
                     MemberRow(person.member, onClick = { actions.onOpen(person) })
                 }
@@ -61,6 +64,16 @@ private fun NewGroupRow(onClick: () -> Unit) {
         headlineContent = { Text(stringResource(R.string.chats_new_group)) },
         modifier = Modifier.clickable(onClick = onClick),
         leadingContent = { IconBlock(R.drawable.ic_group) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    )
+}
+
+@Composable
+private fun MessageYourselfRow(onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.chats_message_yourself)) },
+        modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = { IconBlock(R.drawable.ic_person) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }

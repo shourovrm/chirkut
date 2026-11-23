@@ -46,7 +46,13 @@ class ChatService(
         }
     }
 
-    suspend fun send(chatId: String, content: Content) = outbox.send(chatId, content)
+    suspend fun send(chatId: String, content: Content) {
+        if (storage.chats.chat(chatId)?.kind == ChatKind.Self) {
+            outbox.keep(chatId, content)
+        } else {
+            outbox.send(chatId, content)
+        }
+    }
 
     /**
      * Starts an encrypted chat with the contacts and names it for them. Throws
