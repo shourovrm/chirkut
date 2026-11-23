@@ -1,5 +1,7 @@
 package app.chirkut.messaging
 
+import app.chirkut.community.Delivery
+import app.chirkut.community.MailboxAddress
 import app.chirkut.community.Mailboxes
 import app.chirkut.community.WaitingMessage
 import app.chirkut.encryption.Identity
@@ -18,6 +20,7 @@ private class FakeServerState {
     val mailboxes = mutableMapOf<String, MutableList<WaitingMessage>>()
     val keyPackages = mutableMapOf<String, MutableList<ByteArray>>()
     var nextId = 0
+    val deliveries = mutableListOf<Delivery>()
 }
 
 private class FakeServer(private val state: FakeServerState, private val owner: ByteArray) :
@@ -29,13 +32,10 @@ private class FakeServer(private val state: FakeServerState, private val owner: 
     override suspend fun takeKeyPackage(memberKey: ByteArray): ByteArray? =
         state.keyPackages[memberKey.hex()]?.removeFirstOrNull()
 
-    override suspend fun leaveMessage(
-        recipientKey: ByteArray,
-        deliveryToken: ByteArray,
-        message: ByteArray
-    ) {
+    override suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery) {
+        state.deliveries += delivery
         val id = "m${state.nextId++}"
-        val box = state.mailboxes.getOrPut(recipientKey.hex()) { mutableListOf() }
+        val box = state.mailboxes.getOrPut(to.memberKey.hex()) { mutableListOf() }
         box += WaitingMessage(id, message, receivedAt = 0)
     }
 
@@ -101,7 +101,7 @@ class MessengerTest {
     fun aMessageReachesTheOtherPersonWithItsSender() = runBlocking {
         bob.messenger.publishKeyPackages(count = 2)
         alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
-        alice.messenger.send("chat-1", hello)
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
 
         val collected = bob.messenger.collect()
 
@@ -114,12 +114,21 @@ class MessengerTest {
     }
 
     @Test
+    fun startingAChatWakesNobodyAndAMessageWakesItsReader() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+
+        assertEquals(listOf(Delivery.Quiet, Delivery.Wake), server.deliveries)
+    }
+
+    @Test
     fun theOtherPersonCanAnswer() = runBlocking {
         bob.messenger.publishKeyPackages(count = 1)
         alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
         bob.messenger.collect()
 
-        bob.messenger.send("chat-1", hello)
+        bob.messenger.send("chat-1", hello, Delivery.Wake)
         alice.messenger.collect()
 
         assertArrayEquals(hello, alice.store.received.single().content)
@@ -134,7 +143,7 @@ class MessengerTest {
         bob.messenger.collect()
         carol.messenger.collect()
 
-        bob.messenger.send("group-1", hello)
+        bob.messenger.send("group-1", hello, Delivery.Wake)
         alice.messenger.collect()
         carol.messenger.collect()
         bob.messenger.collect()
@@ -148,7 +157,7 @@ class MessengerTest {
     fun theMailboxIsEmptyAfterCollectingAndAUsedKeyPackageIsGone() = runBlocking {
         bob.messenger.publishKeyPackages(count = 2)
         alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
-        alice.messenger.send("chat-1", hello)
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
 
         bob.messenger.collect()
 
@@ -159,7 +168,11 @@ class MessengerTest {
     @Test
     fun bytesThatAreNotAMessageAreReportedAndCleared() = runBlocking {
         FakeServer(server, alice.identity.publicKey)
-            .leaveMessage(bob.identity.publicKey, byteArrayOf(1), byteArrayOf(9, 9, 9))
+            .leaveMessage(
+                MailboxAddress(bob.identity.publicKey, byteArrayOf(1)),
+                byteArrayOf(9, 9, 9),
+                Delivery.Wake
+            )
 
         val collected = bob.messenger.collect()
 
@@ -178,7 +191,7 @@ class MessengerTest {
         alice.messenger.addMembers("chat-1", listOf(carol.identity.publicKey))
         bob.messenger.collect()
         carol.messenger.collect()
-        alice.messenger.send("chat-1", hello)
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
 
         assertArrayEquals(hello, bob.messenger.collect().items.single().content)
         assertArrayEquals(hello, carol.messenger.collect().items.single().content)

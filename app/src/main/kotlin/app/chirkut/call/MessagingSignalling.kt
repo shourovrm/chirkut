@@ -1,5 +1,6 @@
 package app.chirkut.call
 
+import app.chirkut.community.Delivery
 import app.chirkut.messaging.Messenger
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -21,7 +22,8 @@ class MessagingSignalling(private val messenger: Messenger, private val link: Ca
 
     override suspend fun send(message: SignalMessage) {
         val content = CallContent(link.callId, message, System.currentTimeMillis())
-        messenger.send(link.chatId, encodeCallContent(content))
+        // Every step wakes the other phone: between visits to the mailbox a step would wait.
+        messenger.send(link.chatId, encodeCallContent(content), Delivery.Wake)
     }
 
     /** Takes a received item of kind call. Only this call's steps from this person count. */

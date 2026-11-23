@@ -1,5 +1,7 @@
 package app.chirkut.messaging
 
+import app.chirkut.community.Delivery
+import app.chirkut.community.MailboxAddress
 import app.chirkut.community.Mailboxes
 import app.chirkut.encryption.GroupEncryption
 import app.chirkut.encryption.Identity
@@ -37,7 +39,7 @@ class Messenger(
         store.saveGroupState(chatId, group.save())
         store.saveChatMembers(chatId, group.members())
         val welcome = Envelope(EnvelopeKind.Welcome, chatId, added.welcome).encode()
-        for (key in memberKeys) leave(key, welcome)
+        for (key in memberKeys) leave(key, welcome, Delivery.Quiet)
     }
 
     /**
@@ -52,17 +54,17 @@ class Messenger(
         store.saveGroupState(chatId, group.save())
         store.saveChatMembers(chatId, group.members())
         val commit = Envelope(EnvelopeKind.Chat, chatId, added.commit).encode()
-        for (key in oldMembers) leave(key, commit)
+        for (key in oldMembers) leave(key, commit, Delivery.Quiet)
         val welcome = Envelope(EnvelopeKind.Welcome, chatId, added.welcome).encode()
-        for (key in memberKeys) leave(key, welcome)
+        for (key in memberKeys) leave(key, welcome, Delivery.Quiet)
     }
 
-    suspend fun send(chatId: String, content: ByteArray) = oneAtATime.withLock {
+    suspend fun send(chatId: String, content: ByteArray, delivery: Delivery) = oneAtATime.withLock {
         val group = open(chatId)
         val sealed = Envelope(EnvelopeKind.Chat, chatId, group.encrypt(content)).encode()
         store.saveGroupState(chatId, group.save())
         for (key in store.chatMembers(chatId)) {
-            if (!key.contentEquals(self.publicKey)) leave(key, sealed)
+            if (!key.contentEquals(self.publicKey)) leave(key, sealed, delivery)
         }
     }
 
@@ -127,10 +129,10 @@ class Messenger(
         return GroupEncryption.restore(state)
     }
 
-    private suspend fun leave(memberKey: ByteArray, sealed: ByteArray) {
+    private suspend fun leave(memberKey: ByteArray, sealed: ByteArray, delivery: Delivery) {
         val contact =
             checkNotNull(store.contact(memberKey)) { "a chat member is not a known contact" }
-        server.leaveMessage(memberKey, contact.deliveryToken, sealed)
+        server.leaveMessage(MailboxAddress(memberKey, contact.deliveryToken), sealed, delivery)
     }
 }
 

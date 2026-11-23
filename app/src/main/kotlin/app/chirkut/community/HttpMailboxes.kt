@@ -23,14 +23,12 @@ class HttpMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
         }
     }
 
-    override suspend fun leaveMessage(
-        recipientKey: ByteArray,
-        deliveryToken: ByteArray,
-        message: ByteArray
-    ) {
-        val headers = JsonHeaders + ("Delivery-Token" to deliveryToken.toBase64Url())
-        val body = jsonBody(mapOf("message" to message.toBase64Url()))
-        val path = endpoint.path("/mailboxes/${recipientKey.toBase64Url()}")
+    override suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery) {
+        val headers = JsonHeaders + ("Delivery-Token" to to.deliveryToken.toBase64Url())
+        val body = jsonBody(
+            mapOf("message" to message.toBase64Url(), "wake" to (delivery == Delivery.Wake))
+        )
+        val path = endpoint.path("/mailboxes/${to.memberKey.toBase64Url()}")
         endpoint.http.send(ApiRequest("POST", path, body, signed = false, headers = headers))
     }
 

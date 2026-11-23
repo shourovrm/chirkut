@@ -44,6 +44,15 @@ interface MemberDirectory {
     suspend fun updateOwnRecord(record: OwnRecord)
 }
 
+/**
+ * Whether a message wakes the recipient's phone: a message they will see or a call step does,
+ * a read mark, a vote or a change of chat members does not.
+ */
+enum class Delivery { Wake, Quiet }
+
+/** Where a sealed message goes: the recipient's member key and their delivery token. */
+class MailboxAddress(val memberKey: ByteArray, val deliveryToken: ByteArray)
+
 /** Sealed messages and the one-use key packages that start a chat. */
 interface Mailboxes {
     suspend fun uploadKeyPackages(keyPackages: List<ByteArray>)
@@ -52,7 +61,7 @@ interface Mailboxes {
     suspend fun takeKeyPackage(memberKey: ByteArray): ByteArray?
 
     /** Sealed sending: carries the recipient's delivery token and no sign of the sender. */
-    suspend fun leaveMessage(recipientKey: ByteArray, deliveryToken: ByteArray, message: ByteArray)
+    suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery)
 
     suspend fun waitingMessages(): List<WaitingMessage>
 
