@@ -22,9 +22,12 @@ abstract class ChatMemberDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insert(members: List<StoredChatMember>)
 
+    // When two chats with the person exist (both phones started one at the same moment), both
+    // phones pick the same: the one with the latest message, else the smaller id.
     @Query(
         "SELECT m.chatId FROM chat_member m JOIN chat c ON c.id = m.chatId " +
-            "WHERE c.kind = 'Person' AND m.memberKey = :memberKey LIMIT 1"
+            "WHERE c.kind = 'Person' AND m.memberKey = :memberKey " +
+            "ORDER BY (SELECT MAX(sentAt) FROM message WHERE chatId = c.id) DESC, c.id LIMIT 1"
     )
     abstract suspend fun personChatWith(memberKey: String): String?
 
