@@ -72,6 +72,12 @@ android {
     }
 }
 
+// Room writes each database version's table layout here, so every upgrade step can be
+// checked against the version it starts from.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

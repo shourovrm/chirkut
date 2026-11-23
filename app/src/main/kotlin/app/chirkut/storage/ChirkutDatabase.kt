@@ -23,7 +23,7 @@ private const val DATABASE_FILE = "chirkut.db"
         CallHistoryEntry::class
     ],
     version = 3,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class ChirkutDatabase : RoomDatabase() {
     abstract fun ownProfile(): OwnProfileDao
@@ -53,8 +53,7 @@ fun openChirkutDatabase(context: Context): ChirkutDatabase {
     val passphrase = DatabaseKey(context).passphrase()
     return Room.databaseBuilder(context, ChirkutDatabase::class.java, DATABASE_FILE)
         .openHelperFactory(SupportOpenHelperFactory(passphrase))
-        // No version has been released, so a changed table layout starts the database
-        // again. Before the first release this becomes real migrations.
-        .fallbackToDestructiveMigration(dropAllTables = true)
+        // No fallback that wipes the data: a new version without its upgrade step stops
+        // the app with Room's error instead of deleting the community, chats and profile.
         .build()
 }
