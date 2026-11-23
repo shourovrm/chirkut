@@ -18,7 +18,8 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.ChirkutApplication
 import app.chirkut.R
 import app.chirkut.settings.LowData
-import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.profile.PhotoAvatar
+import app.chirkut.ui.profile.rememberOwnPhoto
 import app.chirkut.ui.theme.SettingsSizes
 import app.chirkut.ui.theme.Sizes
 
@@ -77,10 +78,11 @@ private fun ProfileRow(onClick: () -> Unit) {
     val profiles = (LocalContext.current.applicationContext as ChirkutApplication)
         .database.ownProfile()
     val name by produceState(initialValue = "") { value = profiles.get()?.name.orEmpty() }
+    val photo = rememberOwnPhoto()
     ListItem(
         headlineContent = { Text(name) },
         leadingContent = {
-            Avatar(name.take(1).uppercase(), colorIndex = 0, size = Sizes.profileRowAvatar)
+            PhotoAvatar(photo, name.take(1).uppercase(), Sizes.profileRowAvatar)
         },
         modifier = Modifier
             .heightIn(min = SettingsSizes.profileRowHeight)

@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.call.CallPhase
 import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.PersonAvatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 import app.chirkut.ui.theme.callColors
@@ -72,7 +73,9 @@ private fun CallGround(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun CallIdentity(party: CallParty, stateLine: String) {
     Watermark(modifier = Modifier.fillMaxWidth()) {
-        Avatar(party.initials, party.colorIndex, Sizes.largeAvatar)
+        PersonAvatar(party.memberKey, Sizes.largeAvatar) {
+            Avatar(party.initials, party.colorIndex, Sizes.largeAvatar)
+        }
     }
     Column(
         verticalArrangement = Arrangement.spacedBy(Spacing.dp8),

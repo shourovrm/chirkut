@@ -15,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.MemberAvatar
 
 /** The people this person blocked, each with Unblock. */
 @Composable
@@ -45,7 +45,7 @@ private fun BlockedRow(id: Int, roster: Roster) {
     val member = roster.member(id)
     ListItem(
         headlineContent = { Text(member.name) },
-        leadingContent = { Avatar(member.initials, member.colorIndex) },
+        leadingContent = { MemberAvatar(member) },
         trailingContent = {
             TextButton(onClick = { roster.unblock(id) }) {
                 Text(stringResource(R.string.phone_unblock))

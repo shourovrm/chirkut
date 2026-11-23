@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -72,4 +73,14 @@ fun PhotoAvatar(photo: ImageBitmap?, initials: String, size: Dp) {
     } else {
         AvatarPhoto(photo, size)
     }
+}
+
+/** This member's own photo, or null while it loads or when none was set. */
+@Composable
+fun rememberOwnPhoto(): ImageBitmap? {
+    val context = LocalContext.current
+    return produceState<ImageBitmap?>(initialValue = null) {
+        val file = File(context.filesDir, OWN_PHOTO_FILE)
+        value = withContext(Dispatchers.IO) { loadPhoto(file)?.asImageBitmap() }
+    }.value
 }

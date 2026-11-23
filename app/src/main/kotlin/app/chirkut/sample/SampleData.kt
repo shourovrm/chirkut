@@ -24,7 +24,8 @@ data class CallRecord(
     val colorIndex: Int,
     val direction: CallDirection,
     val time: String,
-    val video: Boolean = false
+    val video: Boolean = false,
+    val memberKey: ByteArray = ByteArray(0)
 )
 
 data class Member(

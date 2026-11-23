@@ -8,13 +8,20 @@ import org.webrtc.VideoTrack
 private const val BYTE_MASK = 0xFF
 
 /** The person on the other end of a call. */
-data class CallParty(val name: String, val initials: String, val colorIndex: Int)
+/** [memberKey] finds the person's photo; it is empty where there is no member behind a call. */
+data class CallParty(
+    val name: String,
+    val initials: String,
+    val colorIndex: Int,
+    val memberKey: ByteArray = ByteArray(0)
+)
 
 /** A member of the community as a call screen shows them. */
 fun CallPerson.toParty() = CallParty(
     name = name,
     initials = name.trim().take(1).uppercase(),
-    colorIndex = (key.firstOrNull()?.toInt() ?: 0) and BYTE_MASK
+    colorIndex = (key.firstOrNull()?.toInt() ?: 0) and BYTE_MASK,
+    memberKey = key
 )
 
 /** A picture to draw. [own] is true for our own picture: mirrored, and above the other one. */

@@ -31,7 +31,9 @@ import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.call.toParty
 import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.PersonAvatar
 import app.chirkut.ui.people.BackTopBar
+import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
 /** The members of the community, each with a call and a video button that starts the call. */
@@ -88,7 +90,9 @@ private fun RealMembers(center: CallCenter, padding: PaddingValues) {
 private fun MemberCallRow(party: CallParty, onCall: () -> Unit, onVideo: () -> Unit) {
     ListItem(
         headlineContent = { Text(party.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingContent = { Avatar(party.initials, party.colorIndex) },
+        leadingContent = {
+            PersonAvatar(party.memberKey, Sizes.avatar) { Avatar(party.initials, party.colorIndex) }
+        },
         trailingContent = {
             Row {
                 IconButton(onClick = onCall) {

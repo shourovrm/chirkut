@@ -29,6 +29,7 @@ import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.PersonAvatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 import java.time.LocalDateTime
@@ -71,7 +72,9 @@ private fun CallRow(call: CallRecord, onOpen: () -> Unit, onCall: () -> Unit) {
         modifier = Modifier.clickable(onClick = onOpen),
         headlineContent = { Text(call.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { DirectionAndTime(call) },
-        leadingContent = { Avatar(call.initials, call.colorIndex) },
+        leadingContent = {
+            PersonAvatar(call.memberKey, Sizes.avatar) { Avatar(call.initials, call.colorIndex) }
+        },
         trailingContent = { CallBackButton(call.video, onCall) }
     )
 }

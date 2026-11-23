@@ -41,6 +41,7 @@ import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.PersonAvatar
 import app.chirkut.ui.people.BackTopBar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
@@ -92,7 +93,9 @@ private fun CallInfoHeader(person: CallRecord) {
         modifier = Modifier.fillMaxWidth().padding(Spacing.dp16),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Avatar(person.initials, person.colorIndex, Sizes.largeAvatar)
+        PersonAvatar(person.memberKey, Sizes.largeAvatar) {
+            Avatar(person.initials, person.colorIndex, Sizes.largeAvatar)
+        }
         Spacer(Modifier.height(Spacing.dp16))
         Text(person.name, style = MaterialTheme.typography.headlineMedium)
     }

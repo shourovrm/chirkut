@@ -62,6 +62,7 @@ fun CallHistoryEntry.toRecord(now: LocalDateTime, yesterday: String): CallRecord
         colorIndex = party.colorIndex,
         direction = direction,
         time = formatCallTime(started, now, yesterday),
-        video = kind.video
+        video = kind.video,
+        memberKey = party.memberKey
     )
 }

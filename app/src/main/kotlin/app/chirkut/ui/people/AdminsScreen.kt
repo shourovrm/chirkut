@@ -22,7 +22,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.sample.Member
-import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.MemberAvatar
 
 /** The admins, as member ids, and a picker that adds one more. */
 @Composable
@@ -73,7 +73,7 @@ private fun AdminRow(member: Member, isFounder: Boolean) {
         } else {
             null
         },
-        leadingContent = { Avatar(member.initials, member.colorIndex) }
+        leadingContent = { MemberAvatar(member) }
     )
 }
 
@@ -90,7 +90,7 @@ private fun AdminPicker(
                 ListItem(
                     headlineContent = { Text(member.name) },
                     modifier = Modifier.clickable { onPick(id) },
-                    leadingContent = { Avatar(member.initials, member.colorIndex) }
+                    leadingContent = { MemberAvatar(member) }
                 )
             }
         }

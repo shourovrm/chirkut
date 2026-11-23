@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.sample.Member
-import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.MemberAvatar
 import app.chirkut.ui.theme.Spacing
 
 @Composable
@@ -57,7 +57,7 @@ private fun ApprovalRow(member: Member, onApprove: () -> Unit, onDecline: () -> 
     Column {
         ListItem(
             headlineContent = { Text(member.name) },
-            leadingContent = { Avatar(member.initials, member.colorIndex) }
+            leadingContent = { MemberAvatar(member) }
         )
         Row(
             modifier = Modifier
