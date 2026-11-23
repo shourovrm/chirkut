@@ -94,6 +94,10 @@ private fun Waveform(bars: List<Float>, progress: Float, onSeek: (fraction: Floa
 
 private fun fractionAt(x: Float, width: Int): Float = (x / width).coerceIn(0f, 1f)
 
+/** The bars of a paused recording, filling as it is listened to. */
+@Composable
+fun PlaybackBars(bars: List<Float>, progress: Float) = Waveform(bars, progress) {}
+
 /** The bars of the voice being recorded, moving left as new sound comes in. */
 @Composable
 fun LiveWaveform(bars: List<Float>) {

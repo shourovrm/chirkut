@@ -38,4 +38,9 @@
   <string name="media_take_photo">ছবি তুলুন</string>
   <string name="media_record_video">ভিডিও করুন</string>
   <string name="media_camera_denied">ক্যামেরার অনুমতি নেই। সেটিংসে চালু করুন।</string>
+  <string name="voice_recording">রেকর্ড হচ্ছে</string>
+  <string name="voice_paused">থেমে আছে</string>
+  <string name="voice_delete">মুছুন</string>
+  <string name="voice_listen">শুনুন</string>
+  <string name="voice_go_on">চালিয়ে যান</string>
 </resources>

@@ -31,6 +31,10 @@ fun Composer(state: ConversationState, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
         state.replyingTo?.let { ReplyStrip(it, onClose = { state.replyingTo = null }) }
         state.draftPhoto?.let { PhotoDraft(it, onRemove = { state.draftPhoto = null }) }
+        if (state.recorder.recording) {
+            RecordingCard(state)
+            return@Column
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -38,14 +42,10 @@ fun Composer(state: ConversationState, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
         ) {
-            if (state.recorder.recording) {
-                RecordingBar(state.recorder)
-            } else {
-                BarIconButton(R.drawable.ic_add, R.string.conversation_attach) {
-                    state.attaching = true
-                }
-                MessageField(text, state.draftPhoto != null, onChange = { text = it })
+            BarIconButton(R.drawable.ic_add, R.string.conversation_attach) {
+                state.attaching = true
             }
+            MessageField(text, state.draftPhoto != null, onChange = { text = it })
             if (text.isBlank() && state.draftPhoto == null) {
                 VoiceNoteButton(state)
             } else {
