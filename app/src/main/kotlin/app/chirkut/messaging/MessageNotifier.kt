@@ -76,7 +76,8 @@ class MessageNotifier(
                 NotificationManager.IMPORTANCE_HIGH
             )
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val id = arrival.id.hashCode()
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_chat_filled)
             .setContentTitle(titleFor(arrival.chat, settings))
             .setContentText(textFor(arrival, settings))
@@ -84,9 +85,21 @@ class MessageNotifier(
             .setSilent(alert == MessageAlert.Silent)
             .setAutoCancel(true)
             .setContentIntent(openApp())
-            .build()
-        manager.notify(arrival.id.hashCode(), notification)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(lockScreenVersion())
+        // Only admins post in the announcements chat, so it has nothing to reply to.
+        if (arrival.chat.kind != ChatKind.Announcements) {
+            builder.addAction(replyAction(context, arrival.chat.id, id))
+        }
+        manager.notify(id, builder.build())
     }
+
+    // What the lock screen shows: neither who wrote nor what.
+    private fun lockScreenVersion() = NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(R.drawable.ic_chat_filled)
+        .setContentTitle(context.getString(R.string.app_name))
+        .setContentText(context.getString(R.string.message_new))
+        .build()
 
     private fun titleFor(chat: StoredChat, settings: AppSettings): String =
         if (settings.notificationContent == NotificationContent.Nothing) {

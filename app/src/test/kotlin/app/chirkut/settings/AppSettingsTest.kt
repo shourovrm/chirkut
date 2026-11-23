@@ -20,7 +20,7 @@ class AppSettingsTest {
         assertEquals(LowData.Never, settings.lowData)
         assertEquals(RemoveMediaAfter.Never, settings.removeMediaAfter)
         assertFalse(settings.hideInternetAddress)
-        assertEquals(NotificationContent.NameOnly, settings.notificationContent)
+        assertEquals(NotificationContent.NameAndMessage, settings.notificationContent)
         assertFalse(settings.appLock)
         assertFalse(settings.blockScreenshots)
         assertEquals(AppLanguage.English, settings.language)

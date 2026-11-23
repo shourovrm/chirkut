@@ -31,7 +31,7 @@ data class AppSettings(
     val notifyAnnouncements: Boolean = true,
     val notifyCalls: Boolean = true,
     val notificationSound: String = "",
-    val notificationContent: NotificationContent = NotificationContent.NameOnly,
+    val notificationContent: NotificationContent = NotificationContent.NameAndMessage,
     val quietHours: Boolean = false,
     val quietFrom: LocalTime = LocalTime.parse("23:00"),
     val quietUntil: LocalTime = LocalTime.parse("07:00"),

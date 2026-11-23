@@ -48,7 +48,7 @@ setting wherever a person could reasonably want a choice.
 | Setting | Choices | Default |
 |---|---|---|
 | Messages, Group messages, Announcements, Calls | on or off each, with a sound | all on |
-| Notification shows | Name and message, Name only, Nothing | Name only |
+| Notification shows | Name and message, Name only, Nothing | Name and message; the lock screen shows only "New message" |
 | Quiet hours | off, or a start and an end time | off |
 | Calls can ring during quiet hours | on, off | on |
 | Mute one chat | 1 hour, 8 hours, 1 week, Always | not muted |
