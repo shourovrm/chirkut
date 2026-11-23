@@ -51,6 +51,16 @@
           android:host="setup"
           android:scheme="chirkut" />
       </intent-filter>
+      <!-- Share from another app: a text or link, a photo, a video or a file. -->
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+        <data android:mimeType="image/*" />
+        <data android:mimeType="video/*" />
+        <data android:mimeType="application/*" />
+        <data android:mimeType="audio/*" />
+      </intent-filter>
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />

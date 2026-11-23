@@ -1,6 +1,7 @@
 package app.chirkut
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -29,6 +30,8 @@ import app.chirkut.call.IncomingCallNotification
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.ui.ChirkutApp
 import app.chirkut.ui.call.LocalCallCenter
+import app.chirkut.ui.share.PendingShare
+import app.chirkut.ui.share.sharedItemOf
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -42,6 +45,11 @@ class MainActivity : ComponentActivity() {
         callNotification.cancel()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        sharedItemOf(intent)?.let { PendingShare.item = it }
+    }
+
     override fun onStop() {
         app.onScreen = false
         // Off screen, a call that is still ringing needs its notification to be seen.
@@ -52,6 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        sharedItemOf(intent)?.let { PendingShare.item = it }
         lifecycleScope.launch {
             app.community.resume()
             // Messages are fetched for as long as the app is on screen.

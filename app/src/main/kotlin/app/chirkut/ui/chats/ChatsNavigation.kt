@@ -37,7 +37,7 @@ fun NavGraphBuilder.chatsScreens(navController: NavHostController) {
 }
 
 @Composable
-private fun rememberStarter(navController: NavHostController): ChatStarter {
+internal fun rememberStarter(navController: NavHostController): ChatStarter {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     return remember { ChatStarter(navController, ChatServices.current, scope, context) }

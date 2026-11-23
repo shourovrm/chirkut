@@ -94,14 +94,20 @@ private suspend fun ConversationState.openedFile(content: MessageContent): File?
     else -> null
 }
 
-private suspend fun ConversationState.copyOrNotify(context: Context, uri: Uri): StoredAttachment? {
+private suspend fun ConversationState.copyOrNotify(context: Context, uri: Uri): StoredAttachment? =
     try {
-        return withContext(Dispatchers.IO) { copyIntoApp(context, uri) }
+        withContext(Dispatchers.IO) { copyIntoApp(context, uri) }
     } catch (e: IOException) {
-        Log.w(TAG, "cannot copy $uri", e)
-        notice = R.string.media_add_failed
-        return null
+        notCopied(uri, e)
+    } catch (e: SecurityException) {
+        // The app that shared the file did not let us read it, or its permission ran out.
+        notCopied(uri, e)
     }
+
+private fun ConversationState.notCopied(uri: Uri, cause: Exception): StoredAttachment? {
+    Log.w(TAG, "cannot copy $uri", cause)
+    notice = R.string.media_add_failed
+    return null
 }
 
 /** A file's type and size as shown under its name, for example PDF, 240 KB. */

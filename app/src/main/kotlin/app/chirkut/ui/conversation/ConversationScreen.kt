@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.ui.share.PendingShare
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
@@ -42,6 +43,11 @@ fun ConversationScreen(opened: OpenChat, disappearAfter: DisappearAfter, actions
         ConversationState(sample, scope, opened.link)
     }
     val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    // A chat opened from Share to takes the shared item once; a sample chat cannot send it.
+    LaunchedEffect(state) {
+        if (opened.link != null) PendingShare.take()?.let { state.receiveShared(context, it) }
+    }
     MediaEffects(state, snackbar)
     LiveEffects(state)
     BackHandler(enabled = state.selecting, onBack = state::clearSelection)

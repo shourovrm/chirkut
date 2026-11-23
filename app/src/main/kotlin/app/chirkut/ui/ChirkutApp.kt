@@ -41,6 +41,8 @@ import app.chirkut.ui.profile.OwnProfileScreen
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
 import app.chirkut.ui.settings.LANGUAGE_ROUTE
 import app.chirkut.ui.settings.SETTINGS_ROUTE
+import app.chirkut.ui.share.OpenShareWhenShared
+import app.chirkut.ui.share.shareScreen
 import app.chirkut.ui.start.EmptyHome
 import app.chirkut.ui.start.EmptyHomeActions
 import app.chirkut.ui.start.HOW_IT_WORKS
@@ -116,10 +118,12 @@ fun ChirkutApp() {
             composable(tab.route) { TabScreen(tab, navController) }
         }
         featureScreens(navController, center)
+        shareScreen(navController)
     }
     ShowWaitingHome(navController)
     if (center != null) NavigateOnCall(navController, center)
     LinksOpenedWhileRunning(navController)
+    OpenShareWhenShared(navController)
 }
 
 @Composable

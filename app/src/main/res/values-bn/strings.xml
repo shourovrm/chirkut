@@ -26,4 +26,5 @@
   <string name="action_continue">এগিয়ে যান</string>
   <string name="action_back">ফিরে যান</string>
   <string name="action_settings">সেটিংস</string>
+  <string name="share_title">যেখানে পাঠাবেন</string>
 </resources>
