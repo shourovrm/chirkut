@@ -43,4 +43,5 @@
   <string name="voice_delete">Delete</string>
   <string name="voice_listen">Listen</string>
   <string name="voice_go_on">Go on</string>
+  <string name="media_gallery">Gallery</string>
 </resources>

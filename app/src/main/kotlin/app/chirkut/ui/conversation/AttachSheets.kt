@@ -24,6 +24,7 @@ import app.chirkut.R
 import kotlinx.coroutines.launch
 
 private const val ANY_FILE = "*/*"
+private const val VIDEO_TYPES = "video/"
 
 /** The attach sheet and the poll editor, when one is showing. */
 @Composable
@@ -48,32 +49,30 @@ fun AttachSheets(state: ConversationState) {
 private fun rememberPickers(state: ConversationState): AttachPickers {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val pickPhoto = rememberLauncherForActivityResult(
+    // One picker shows photos and videos together; what was picked decides the path.
+    val pickMedia = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
-    ) { uri -> uri?.let { scope.launch { state.addPhoto(context, it) } } }
-    val pickVideo = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri -> uri?.let { scope.launch { state.addVideo(context, it) } } }
+    ) { uri ->
+        if (uri != null) {
+            val video = context.contentResolver.getType(uri)?.startsWith(VIDEO_TYPES) == true
+            scope.launch {
+                if (video) state.addVideo(context, uri) else state.addPhoto(context, uri)
+            }
+        }
+    }
     val pickFile = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { scope.launch { state.addFile(context, it) } } }
     return AttachPickers(
-        onPhoto = {
-            pickPhoto.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-        },
-        onVideo = {
-            pickVideo.launch(PickVisualMediaRequest(PickVisualMedia.VideoOnly))
+        onGallery = {
+            pickMedia.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
         },
         onFile = { pickFile.launch(arrayOf(ANY_FILE)) }
     )
 }
 
 /** What each option of the attach sheet opens. */
-private class AttachPickers(
-    val onPhoto: () -> Unit,
-    val onVideo: () -> Unit,
-    val onFile: () -> Unit
-)
+private class AttachPickers(val onGallery: () -> Unit, val onFile: () -> Unit)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,13 +86,9 @@ private fun AttachSheet(state: ConversationState, pickers: AttachPickers, camera
             state.attaching = false
             camera.onRecordVideo()
         }
-        AttachOption(R.drawable.ic_image, R.string.media_photo) {
+        AttachOption(R.drawable.ic_image, R.string.media_gallery) {
             state.attaching = false
-            pickers.onPhoto()
-        }
-        AttachOption(R.drawable.ic_video_library, R.string.media_video) {
-            state.attaching = false
-            pickers.onVideo()
+            pickers.onGallery()
         }
         AttachOption(R.drawable.ic_description, R.string.media_file) {
             state.attaching = false
