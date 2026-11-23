@@ -35,4 +35,7 @@
   <string name="media_play">চালান</string>
   <string name="media_saved">গ্যালারিতে সংরক্ষিত</string>
   <string name="conversation_save_to_gallery">গ্যালারিতে সংরক্ষণ</string>
+  <string name="media_take_photo">ছবি তুলুন</string>
+  <string name="media_record_video">ভিডিও করুন</string>
+  <string name="media_camera_denied">ক্যামেরার অনুমতি নেই। সেটিংসে চালু করুন।</string>
 </resources>

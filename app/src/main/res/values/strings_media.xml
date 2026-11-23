@@ -35,4 +35,7 @@
   <string name="media_play">Play</string>
   <string name="media_saved">Saved to gallery</string>
   <string name="conversation_save_to_gallery">Save to gallery</string>
+  <string name="media_take_photo">Take photo</string>
+  <string name="media_record_video">Record video</string>
+  <string name="media_camera_denied">Camera not allowed. Turn it on in settings.</string>
 </resources>
