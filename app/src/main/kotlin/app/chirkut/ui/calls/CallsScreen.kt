@@ -1,5 +1,6 @@
 package app.chirkut.ui.calls
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -32,9 +33,12 @@ import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 import java.time.LocalDateTime
 
-/** The Calls tab: the history of calls, from which a tap calls the person back. */
+/**
+ * The Calls tab: the history of calls. A tap on a row opens the call info of that person;
+ * the button at its end calls them back.
+ */
 @Composable
-fun CallsScreen(modifier: Modifier = Modifier) {
+fun CallsScreen(onOpenCall: (memberKey: String) -> Unit, modifier: Modifier = Modifier) {
     val center = LocalCallCenter.current ?: return
     val entries by center.history.collectAsState(initial = emptyList())
     val now = LocalDateTime.now()
@@ -49,17 +53,22 @@ fun CallsScreen(modifier: Modifier = Modifier) {
     LazyColumn(modifier) {
         items(entries, key = { it.id }) { entry ->
             val record = entry.toRecord(now, yesterday)
-            CallRow(record, onCall = {
-                chosen = entry
-                askPermissions(entry.kind.video)
-            })
+            CallRow(
+                record,
+                onOpen = { onOpenCall(entry.who.memberKey) },
+                onCall = {
+                    chosen = entry
+                    askPermissions(entry.kind.video)
+                }
+            )
         }
     }
 }
 
 @Composable
-private fun CallRow(call: CallRecord, onCall: () -> Unit) {
+private fun CallRow(call: CallRecord, onOpen: () -> Unit, onCall: () -> Unit) {
     ListItem(
+        modifier = Modifier.clickable(onClick = onOpen),
         headlineContent = { Text(call.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { DirectionAndTime(call) },
         leadingContent = { Avatar(call.initials, call.colorIndex) },
@@ -68,7 +77,7 @@ private fun CallRow(call: CallRecord, onCall: () -> Unit) {
 }
 
 @Composable
-private fun DirectionAndTime(call: CallRecord) {
+internal fun DirectionAndTime(call: CallRecord) {
     val icon = when (call.direction) {
         CallDirection.Outgoing -> R.drawable.ic_call_made
         CallDirection.Incoming -> R.drawable.ic_call_received

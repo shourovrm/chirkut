@@ -25,6 +25,7 @@ import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.NavigateOnCall
 import app.chirkut.ui.calls.CallsScreen
+import app.chirkut.ui.calls.callInfoRoute
 import app.chirkut.ui.chats.ChatsActions
 import app.chirkut.ui.chats.ChatsScreen
 import app.chirkut.ui.components.CommunityTopBar
@@ -191,7 +192,7 @@ private fun TabScreen(tab: Tab, navController: NavHostController) {
         val modifier = Modifier.padding(padding)
         when (tab) {
             Tab.Chats -> ChatsScreen(chatsActions(navController), modifier)
-            Tab.Calls -> CallsScreen(modifier)
+            Tab.Calls -> CallsScreen({ navController.navigate(callInfoRoute(it)) }, modifier)
             Tab.People -> PeopleScreen(modifier, peopleActions(navController))
         }
     }

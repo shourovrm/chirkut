@@ -44,4 +44,6 @@
   <string name="rating_could_not_hear">Could not hear</string>
   <string name="rating_dropped">Call dropped</string>
   <string name="rating_done">Done</string>
+  <string name="call_info_title">Call info</string>
+  <string name="call_info_missed">Missed</string>
 </resources>

@@ -31,6 +31,9 @@ interface CallHistoryDao {
     @Query("SELECT * FROM call_history ORDER BY startedAtMillis DESC")
     fun observeAll(): Flow<List<CallHistoryEntry>>
 
+    @Query("SELECT * FROM call_history WHERE memberKey = :memberKey ORDER BY startedAtMillis DESC")
+    fun observeWith(memberKey: String): Flow<List<CallHistoryEntry>>
+
     @Insert
     suspend fun add(entry: CallHistoryEntry)
 }

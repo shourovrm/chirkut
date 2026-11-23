@@ -6,6 +6,7 @@ import app.chirkut.sample.CallRecord
 import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.storage.CallWay
 import app.chirkut.ui.call.toParty
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -28,6 +29,15 @@ fun formatCallTime(started: LocalDateTime, now: LocalDateTime, yesterday: String
         else -> "d MMM"
     }
     return started.format(DateTimeFormatter.ofPattern(pattern, Locale.getDefault()))
+}
+
+/** How long a call lasted: 1:05, or 1:02:05 from an hour on. */
+fun formatCallLength(seconds: Long): String {
+    val duration = Duration.ofSeconds(seconds)
+    if (duration.toHours() == 0L) {
+        return "%d:%02d".format(duration.toMinutes(), duration.toSecondsPart())
+    }
+    return "%d:%02d:%02d".format(duration.toHours(), duration.toMinutesPart(), duration.toSecondsPart())
 }
 
 /** A call of the history as the Calls tab lists it. */
