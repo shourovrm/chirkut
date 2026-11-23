@@ -29,7 +29,7 @@ import app.chirkut.ui.theme.Spacing
 
 @Composable
 fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
-    val service = remember { ChatServices.current }
+    val service = remember { ChatServices.current } ?: return
     RefreshWhileShown(service)
     val content = rememberChatListContent(service)
     LazyColumn(modifier) {

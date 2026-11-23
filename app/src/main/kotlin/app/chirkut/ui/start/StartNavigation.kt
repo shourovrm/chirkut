@@ -12,7 +12,6 @@ import app.chirkut.community.SetupLink
 import app.chirkut.qr.QrScannerScreen
 import app.chirkut.ui.people.ROUTE_INVITE
 
-const val JOIN_GUIDE = "join_guide"
 const val JOIN_LINK = "join_link"
 const val JOIN_SCAN = "join_scan"
 const val START_GUIDE = "start_guide"
@@ -47,19 +46,16 @@ internal fun NavGraphBuilder.startScreens(navController: NavHostController) {
 
 private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
-    composable(JOIN_GUIDE) {
-        JoinGuideScreen(
-            onBack = back,
-            onScan = { navController.navigate(JOIN_SCAN) },
-            onPasteLink = { navController.navigate(JOIN_LINK) }
-        )
-    }
     composable(JOIN_SCAN) {
-        QrScannerScreen(onResult = { navController.openScanned(it) }, onBack = back)
+        QrScannerScreen(
+            onResult = { navController.openScanned(it) },
+            onPasteLink = { navController.navigate(JOIN_LINK) },
+            onBack = back
+        )
     }
     composable(JOIN_LINK_PATTERN, listOf(navArgument(LINK) { defaultValue = "" })) { entry ->
         val link = entry.arguments?.getString(LINK).orEmpty()
-        JoinLinkRoute(link, onBack = back, onJoined = { navController.leave(JOIN_GUIDE) })
+        JoinLinkRoute(link, onBack = back, onJoined = { navController.leave(JOIN_SCAN) })
     }
 }
 

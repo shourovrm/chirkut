@@ -17,7 +17,7 @@ the mockups on 2026-11-20.
 - Density: list rows are 72dp with two lines, 56dp with one, 88dp for the
   profile row in Settings. Lists have no dividers. Notices are separated by a
   1dp line in `outlineVariant`.
-- Motion: fast and unnoticed. Screens change with a 100 ms cross-fade; no slide, bounce or spring.
+- Motion: fast and unnoticed. Screens slide sideways in 200 ms: forward from the right, back to the right, the back gesture too; no bounce or spring.
 - Logo: the medallion in teal #03918D, yellow #FDE504 and pink #FB046B. These
   three values appear only in the logo. The app icon background and the light
   splash background are #F3EFE8. The dark splash background is `surface`.

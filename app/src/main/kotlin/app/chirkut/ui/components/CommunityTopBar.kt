@@ -9,25 +9,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
-import app.chirkut.sample.SampleData
-import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
 /** The app bar of the three main tabs: the community of this phone, search and the menu. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CommunityTopBar(onOpenCommunities: () -> Unit, onOpenSettings: () -> Unit) {
-    val community by rememberCommunity()
-    // The sample community stands in only while the phone belongs to none.
-    val name = community?.name ?: SampleData.COMMUNITY_NAME
+fun CommunityTopBar(name: String, onOpenCommunities: () -> Unit, onOpenSettings: () -> Unit) {
     TopAppBar(
         title = {
             Row(

@@ -6,9 +6,6 @@
   <string name="empty_home_title">এখনও কোনো কমিউনিটি নেই</string>
   <string name="start_action_start">কমিউনিটি শুরু করুন</string>
   <string name="start_action_how_it_works">কীভাবে কাজ করে</string>
-  <string name="join_step_ask">অ্যাডমিনের কাছে আমন্ত্রণ চান</string>
-  <string name="join_step_scan">কোড স্ক্যান করুন বা লিংক খুলুন</string>
-  <string name="join_step_wait">অ্যাডমিন ঢুকতে দেওয়া পর্যন্ত অপেক্ষা করুন</string>
   <string name="join_action_scan">কোড স্ক্যান করুন</string>
   <string name="join_action_paste">লিংক পেস্ট করুন</string>
   <string name="join_link_title">আমন্ত্রণের লিংক</string>

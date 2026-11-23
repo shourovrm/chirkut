@@ -6,9 +6,6 @@
   <string name="empty_home_title">No community yet</string>
   <string name="start_action_start">Start a community</string>
   <string name="start_action_how_it_works">How it works</string>
-  <string name="join_step_ask">Ask an admin for an invite</string>
-  <string name="join_step_scan">Scan the code or open the link</string>
-  <string name="join_step_wait">Wait for the admin to let you in</string>
   <string name="join_action_scan">Scan code</string>
   <string name="join_action_paste">Paste a link</string>
   <string name="join_link_title">Invite link</string>

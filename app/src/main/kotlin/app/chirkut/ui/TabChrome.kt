@@ -2,12 +2,15 @@ package app.chirkut.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.painterResource
@@ -36,6 +39,23 @@ internal fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
             )
         }
     }
+}
+
+// The app bar of the tabs while the phone is in no community: the name and the menu only.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun NoCommunityTopBar(onOpenSettings: () -> Unit) {
+    TopAppBar(
+        title = { Text(stringResource(R.string.app_name)) },
+        actions = {
+            IconButton(onClick = onOpenSettings) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_settings),
+                    contentDescription = stringResource(R.string.action_settings)
+                )
+            }
+        }
+    )
 }
 
 private data class PrimaryAction(

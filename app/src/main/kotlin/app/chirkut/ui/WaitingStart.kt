@@ -9,7 +9,7 @@ import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.ui.start.rememberCommunity
 
 // A person without a profile starts at the welcome screen. One who joined a community and
-// waits for an admin starts at the waiting screen, not at chats of sample data.
+// waits for an admin starts at the waiting screen. Everyone else starts on the Chats tab.
 internal suspend fun startRouteOf(database: ChirkutDatabase): String {
     if (database.ownProfile().get() == null) return WELCOME
     val waiting = database.community().get()?.standingOf() == Standing.Waiting

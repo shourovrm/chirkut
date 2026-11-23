@@ -8,11 +8,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,14 +31,24 @@ import app.chirkut.R
 import app.chirkut.ui.people.BackTopBar
 import app.chirkut.ui.theme.Spacing
 
-/** Scans one QR code with the camera and calls [onResult] with its text, once. */
+/**
+ * Scans one QR code with the camera and calls [onResult] with its text, once. When
+ * [onPasteLink] is given, a button under the camera opens the typed link instead.
+ */
 @Composable
-fun QrScannerScreen(onResult: (String) -> Unit, onBack: () -> Unit) {
+fun QrScannerScreen(onResult: (String) -> Unit, onBack: () -> Unit, onPasteLink: (() -> Unit)? = null) {
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.join_action_scan)) }
     ) { padding ->
-        CameraPermission(Modifier.fillMaxSize().padding(padding)) {
-            CameraPreview(onFound = onResult, modifier = Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            CameraPermission(Modifier.weight(1f)) {
+                CameraPreview(onFound = onResult, modifier = Modifier.fillMaxSize())
+            }
+            if (onPasteLink != null) {
+                TextButton(onClick = onPasteLink, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.join_action_paste))
+                }
+            }
         }
     }
 }

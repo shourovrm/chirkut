@@ -2,9 +2,10 @@ package app.chirkut.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -39,19 +41,20 @@ import app.chirkut.ui.settings.COMMUNITIES_ROUTE
 import app.chirkut.ui.settings.LANGUAGE_ROUTE
 import app.chirkut.ui.settings.SETTINGS_ROUTE
 import app.chirkut.ui.start.EmptyHome
-import app.chirkut.ui.start.EmptyHomeActions
 import app.chirkut.ui.start.HOW_IT_WORKS
-import app.chirkut.ui.start.JOIN_GUIDE
+import app.chirkut.ui.start.JOIN_SCAN
 import app.chirkut.ui.start.START_GUIDE
 import app.chirkut.ui.start.WaitingHome
 import app.chirkut.ui.start.rememberCommunity
 import kotlinx.coroutines.launch
 
-// Material 3's "short 2" duration. The library's default fade is seven times longer.
-private const val SCREEN_FADE_MILLIS = 100
+// Screens slide 200 ms on the Material standard curve: quick, and easy to follow.
+private const val SCREEN_SLIDE_MILLIS = 200
+private val screenSlide = tween<IntOffset>(SCREEN_SLIDE_MILLIS, easing = FastOutSlowInEasing)
 
 internal const val WELCOME = "welcome"
 private const val OWN_PROFILE = "own_profile"
+// The waiting screen, shown while an admin has not yet let the person in.
 internal const val NO_COMMUNITY = "no_community"
 
 internal enum class Tab(
@@ -95,11 +98,15 @@ fun ChirkutApp() {
     NavHost(
         navController = navController,
         startDestination = startRoute,
-        // One quick cross-fade for every move between screens, forwards and back.
-        enterTransition = { fadeIn(tween(SCREEN_FADE_MILLIS)) },
-        exitTransition = { fadeOut(tween(SCREEN_FADE_MILLIS)) },
-        popEnterTransition = { fadeIn(tween(SCREEN_FADE_MILLIS)) },
-        popExitTransition = { fadeOut(tween(SCREEN_FADE_MILLIS)) }
+        // Forwards, the new screen slides in from the right and the old one leaves a third of
+        // the way to the left.
+        enterTransition = { slideIntoContainer(SlideDirection.Left, screenSlide) },
+        exitTransition = { slideOutOfContainer(SlideDirection.Left, screenSlide) },
+        // Back, the pair runs the other way. The back gesture uses the same pair, so it slides too.
+        popEnterTransition = { slideIntoContainer(SlideDirection.Right, screenSlide) },
+        popExitTransition = { slideOutOfContainer(SlideDirection.Right, screenSlide) },
+        predictivePopEnterTransition = { slideIntoContainer(SlideDirection.Right, screenSlide) },
+        predictivePopExitTransition = { slideOutOfContainer(SlideDirection.Right, screenSlide) }
     ) {
         composable(WELCOME) { WelcomeDestination(navController) }
         composable(OWN_PROFILE) {
@@ -113,7 +120,7 @@ fun ChirkutApp() {
                 }
             )
         }
-        composable(NO_COMMUNITY) { NoCommunityScreen(navController) }
+        composable(NO_COMMUNITY) { WaitingScreen(navController) }
         for (tab in Tab.entries) {
             composable(tab.route) { TabScreen(tab, navController) }
         }
@@ -129,7 +136,7 @@ private fun WelcomeDestination(navController: NavHostController) {
     WelcomeScreen(
         WelcomeActions(
             onJoin = { navController.navigate(OWN_PROFILE) },
-            onSkip = { navController.navigate(NO_COMMUNITY) },
+            onSkip = { navController.leaveWelcome() },
             onLanguage = { navController.navigate(LANGUAGE_ROUTE) }
         )
     )
@@ -150,12 +157,12 @@ private fun NavHostController.switchTo(tab: Tab) {
     }
 }
 
-/** What a person sees after Skip: the home screen with the two ways to get a community. */
+/** A person who joined a community and waits for an admin to let them in. */
 @Composable
-private fun NoCommunityScreen(navController: NavHostController) {
+private fun WaitingScreen(navController: NavHostController) {
     val community by rememberCommunity()
     val standing = community?.standingOf()
-    // Once an admin has let the person in, the home screen gives way to the chats.
+    // Once an admin has let the person in, the waiting screen gives way to the chats.
     LaunchedEffect(standing) {
         if (standing != null && standing != Standing.Waiting) {
             navController.navigate(Tab.Chats.route) { popUpTo(NO_COMMUNITY) { inclusive = true } }
@@ -165,23 +172,49 @@ private fun NoCommunityScreen(navController: NavHostController) {
         val waitingFor = community?.takeIf { standing == Standing.Waiting }
         if (waitingFor != null) {
             WaitingHome(waitingFor.name, Modifier.padding(padding))
-        } else {
-            EmptyHome(emptyHomeActions(navController), Modifier.padding(padding))
         }
     }
 }
 
-private fun emptyHomeActions(navController: NavHostController) = EmptyHomeActions(
-    onJoin = { navController.navigate(JOIN_GUIDE) },
-    onStart = { navController.navigate(START_GUIDE) },
-    onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
-)
-
 @Composable
 private fun TabScreen(tab: Tab, navController: NavHostController) {
+    val community by rememberCommunity()
+    val name = community?.name
+    if (name == null) {
+        NoCommunityTab(tab, navController)
+    } else {
+        CommunityTab(name, tab, navController)
+    }
+}
+
+// A person in no community sees the two ways to get one on Chats, and empty Calls and People tabs.
+@Composable
+private fun NoCommunityTab(tab: Tab, navController: NavHostController) {
+    Scaffold(
+        topBar = {
+            NoCommunityTopBar(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) })
+        },
+        bottomBar = { TabBar(selected = tab, onSelect = { navController.switchTo(it) }) }
+    ) { padding ->
+        val modifier = Modifier.padding(padding)
+        when (tab) {
+            Tab.Chats -> EmptyHome(
+                onJoin = { navController.navigate(JOIN_SCAN) },
+                onStart = { navController.navigate(START_GUIDE) },
+                onHowItWorks = { navController.navigate(HOW_IT_WORKS) },
+                modifier = modifier
+            )
+            Tab.Calls, Tab.People -> Box(modifier)
+        }
+    }
+}
+
+@Composable
+private fun CommunityTab(communityName: String, tab: Tab, navController: NavHostController) {
     Scaffold(
         topBar = {
             CommunityTopBar(
+                name = communityName,
                 onOpenCommunities = { navController.navigate(COMMUNITIES_ROUTE) },
                 onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }
             )

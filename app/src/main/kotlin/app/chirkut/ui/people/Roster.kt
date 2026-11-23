@@ -46,17 +46,54 @@ interface Roster {
     fun apply(change: MemberChange, id: Int)
 }
 
-/**
- * The real community when this phone is in one, otherwise the sample people, so the app
- * stays usable without a server.
- */
+/** The roster of a phone in no community: nobody is in it, so nobody can be changed. */
+object EmptyRoster : Roster {
+    override val viewerIsAdmin: Boolean = false
+    override val founder: Int? = null
+    override val members: List<Int> = emptyList()
+    override val waiting: List<Int> = emptyList()
+    override val admins: List<Int> = emptyList()
+    override val blocked: List<Int> = emptyList()
+
+    override fun member(id: Int): Member = noMember(id)
+
+    override fun about(id: Int): String = noMember(id)
+
+    override fun verifiedOn(id: Int): String? = noMember(id)
+
+    override fun isAdmin(id: Int): Boolean = noMember(id)
+
+    override fun approve(id: Int) {
+        noMember(id)
+    }
+
+    override fun decline(id: Int) {
+        noMember(id)
+    }
+
+    override fun unblock(id: Int) {
+        noMember(id)
+    }
+
+    override fun makeAdmin(id: Int) {
+        noMember(id)
+    }
+
+    override fun apply(change: MemberChange, id: Int) {
+        noMember(id)
+    }
+
+    private fun noMember(id: Int): Nothing = error("member $id is not in a community of this phone")
+}
+
+/** The real community's roster when this phone is in one, otherwise the empty roster. */
 @Composable
 fun rememberRoster(): Roster {
     val service = rememberCommunityService()
     val community by service.community.collectAsState()
     val records by service.memberRecords.collectAsState(initial = emptyList())
     ShowFailures(service)
-    val current = community ?: return SampleRoster
+    val current = community ?: return EmptyRoster
     return RealRoster(records, current, service)
 }
 

@@ -5,7 +5,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import app.chirkut.messaging.ChatService
-import app.chirkut.sample.SampleData
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.ChatListRow
 
@@ -14,18 +13,12 @@ class AnnouncementsLine(val lastLine: String, val time: String, val unread: Int)
 
 class ChatListContent(val announcements: AnnouncementsLine, val chats: List<ChatListItem>)
 
-/** What the Chats tab lists: the real chats when a ChatService exists, otherwise the samples. */
+/** What the Chats tab lists: the chats the ChatService stores. */
 @Composable
-fun rememberChatListContent(service: ChatService?): ChatListContent {
-    if (service == null) return sampleContent()
+fun rememberChatListContent(service: ChatService): ChatListContent {
     val rows by service.chatList().collectAsState(initial = emptyList())
     return liveContent(rows)
 }
-
-private fun sampleContent() = ChatListContent(
-    AnnouncementsLine(SampleData.LATEST_NOTICE, SampleData.LATEST_NOTICE_TIME, unread = 1),
-    ChatList.all.map { ChatListItem(it.name, it) }
-)
 
 @Composable
 private fun liveContent(rows: List<ChatListRow>): ChatListContent {

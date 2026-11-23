@@ -36,9 +36,6 @@ data class Member(
 
 object SampleData {
     const val COMMUNITY_NAME = "Shantibagh Lane 3"
-    const val LATEST_NOTICE = "Water off Friday, 10 to 2"
-    const val LATEST_NOTICE_TIME = "9:12"
-    const val WAITING_FOR_APPROVAL = 2
 
     val chats = listOf(
         ChatSummary(
