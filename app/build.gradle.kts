@@ -24,8 +24,8 @@ android {
         applicationId = "app.chirkut"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 2
+        versionName = "0.0.2"
     }
 
     signingConfigs {
@@ -40,6 +40,14 @@ android {
     }
 
     buildTypes {
+        // Debug builds use the release key too, so a debug and a release APK
+        // update each other and the phone keeps its data. Without the key file
+        // Android falls back to its own debug key.
+        debug {
+            if (!keystoreProperties.isEmpty) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
         release {
             // Shrinking removes the unused parts of the libraries from the APK.
             isMinifyEnabled = true
