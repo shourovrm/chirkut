@@ -19,6 +19,9 @@ interface CallServices {
 
     suspend fun nameOf(memberKey: ByteArray): String
 
+    /** The person's own key, or null when the person has not joined. */
+    fun ownKey(): ByteArray?
+
     /** The members a call can be made to, without the person themselves. */
     suspend fun people(): List<CallPerson>
 
@@ -32,8 +35,12 @@ interface CallServices {
 sealed interface CurrentCall {
     val party: CallPerson
 
-    /** An incoming call that rings and has not been answered. */
-    class Ringing(override val party: CallPerson, val video: Boolean) : CurrentCall
+    /** An incoming call that rings and has not been answered; [others] are already in it. */
+    class Ringing(
+        override val party: CallPerson,
+        val video: Boolean,
+        val others: List<String> = emptyList()
+    ) : CurrentCall
 
     /** A call being set up or running, outgoing or answered. */
     class InCall(override val party: CallPerson, val engine: CallEngine) : CurrentCall

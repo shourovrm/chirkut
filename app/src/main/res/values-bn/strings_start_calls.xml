@@ -31,6 +31,22 @@
   <string name="call_voice">ভয়েস কল</string>
   <string name="call_state_low_data">%1$s · কম ডেটা</string>
   <string name="call_switch_camera">ক্যামেরা বদলান</string>
+  <string name="call_add">যোগ করুন</string>
+  <string name="call_add_title">কলে যোগ করুন</string>
+  <string name="call_add_search">মানুষ খুঁজুন</string>
+  <string name="call_add_in_call">কলে আছেন</string>
+  <plurals name="call_add_room">
+    <item quantity="one">আরও %1$d জন এই কলে যোগ দিতে পারবেন।</item>
+    <item quantity="other">আরও %1$d জন এই কলে যোগ দিতে পারবেন।</item>
+  </plurals>
+  <plurals name="call_people_count">
+    <item quantity="one">%1$s · %2$d জন</item>
+    <item quantity="other">%1$s · %2$d জন</item>
+  </plurals>
+  <string name="call_with">%1$s · সঙ্গে %2$s</string>
+  <string name="call_tile_label">%1$s · %2$s</string>
+  <string name="call_you">আপনি</string>
+  <string name="call_muted">মিউট করা</string>
   <string name="rating_title">কলটি কেমন ছিল?</string>
   <string name="rating_ended">কল শেষ, %1$s</string>
   <string name="rating_good">ভালো</string>

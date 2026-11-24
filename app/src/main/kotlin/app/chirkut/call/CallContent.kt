@@ -2,6 +2,7 @@ package app.chirkut.call
 
 import android.util.Log
 import java.security.SecureRandom
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -20,15 +21,20 @@ fun newCallId(): String {
     return bytes.toHexString()
 }
 
-fun encodeCallContent(content: CallContent): ByteArray = JSONObject()
-    .put("id", newCallId())
-    .put("at", content.sentAtMillis)
-    .put("kind", KIND_CALL)
-    .put("call", content.callId)
-    .put("step", stepName(content.signal))
-    .put("data", stepData(content.signal))
-    .toString()
-    .encodeToByteArray()
+fun encodeCallContent(content: CallContent): ByteArray {
+    val json = JSONObject()
+        .put("id", newCallId())
+        .put("at", content.sentAtMillis)
+        .put("kind", KIND_CALL)
+        .put("call", content.callId)
+        .put("step", stepName(content.signal))
+        .put("data", stepData(content.signal))
+    val signal = content.signal
+    if (signal is SignalMessage.Offer && signal.with.isNotEmpty()) {
+        json.put("with", JSONArray(signal.with))
+    }
+    return json.toString().encodeToByteArray()
+}
 
 /** Reads a content of kind call. It throws when the bytes are not one. */
 fun decodeCallContent(bytes: ByteArray): CallContent {
@@ -36,11 +42,12 @@ fun decodeCallContent(bytes: ByteArray): CallContent {
     require(json.getString("kind") == KIND_CALL) { "this content is not of kind call" }
     val data = json.optString("data")
     val signal = when (val step = json.getString("step")) {
-        "offer" -> SignalMessage.Offer(data)
+        "offer" -> SignalMessage.Offer(data, keysOf(json.optJSONArray("with")))
         "answer" -> SignalMessage.Answer(data)
         "candidate" -> candidateOf(data)
         "hangup" -> SignalMessage.HangUp
         "decline" -> SignalMessage.Decline
+        "members" -> SignalMessage.Members(keysOf(JSONArray(data)))
         else -> throw IllegalArgumentException("unknown call step $step")
     }
     return CallContent(json.getString("call"), signal, json.getLong("at"))
@@ -66,6 +73,7 @@ private fun stepName(signal: SignalMessage) = when (signal) {
     is SignalMessage.Candidate -> "candidate"
     SignalMessage.HangUp -> "hangup"
     SignalMessage.Decline -> "decline"
+    is SignalMessage.Members -> "members"
 }
 
 private fun stepData(signal: SignalMessage): String = when (signal) {
@@ -73,6 +81,14 @@ private fun stepData(signal: SignalMessage): String = when (signal) {
     is SignalMessage.Answer -> signal.sdp
     is SignalMessage.Candidate -> candidateText(signal)
     SignalMessage.HangUp, SignalMessage.Decline -> ""
+    is SignalMessage.Members -> JSONArray(signal.keys).toString()
+}
+
+private fun keysOf(array: JSONArray?): List<String> {
+    if (array == null) return emptyList()
+    val keys = mutableListOf<String>()
+    for (index in 0 until array.length()) keys += array.getString(index)
+    return keys
 }
 
 private fun candidateText(candidate: SignalMessage.Candidate): String = JSONObject()

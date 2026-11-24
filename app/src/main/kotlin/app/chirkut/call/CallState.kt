@@ -1,13 +1,24 @@
 package app.chirkut.call
 
-/** What a call screen shows: the phase, the running time and the switches. */
+/** What a call screen shows: how the call stands, who is in it, the time and the switches. */
 data class CallState(
     val connection: CallConnection = CallConnection(CallPhase.Ringing),
+    val people: List<CallParticipant> = emptyList(),
     val elapsedSeconds: Long = 0,
     val muted: Boolean = false,
     val speaker: Boolean = false,
-    val video: Boolean = false
+    val ownVideo: Boolean = false
 ) {
     val phase: CallPhase get() = connection.phase
     val reconnecting: Boolean get() = phase == CallPhase.Reconnecting
+
+    /** The others still in the call or still being called; someone who left is not. */
+    val others: List<CallParticipant>
+        get() = people.filter { it.connection.phase != CallPhase.Ended }
+
+    /** A video call while any picture is sent, ours or someone else's. */
+    val video: Boolean get() = ownVideo || others.any { it.video != null }
+
+    /** Whether one more person fits in the call. */
+    val roomForMore: Boolean get() = others.size + 1 < mostInCall(video)
 }

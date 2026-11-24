@@ -31,6 +31,22 @@
   <string name="call_voice">Voice call</string>
   <string name="call_state_low_data">%1$s · Low data</string>
   <string name="call_switch_camera">Switch camera</string>
+  <string name="call_add">Add</string>
+  <string name="call_add_title">Add to call</string>
+  <string name="call_add_search">Search people</string>
+  <string name="call_add_in_call">In the call</string>
+  <plurals name="call_add_room">
+    <item quantity="one">%1$d more person can join this call.</item>
+    <item quantity="other">%1$d more people can join this call.</item>
+  </plurals>
+  <plurals name="call_people_count">
+    <item quantity="one">%1$s · %2$d person</item>
+    <item quantity="other">%1$s · %2$d people</item>
+  </plurals>
+  <string name="call_with">%1$s · with %2$s</string>
+  <string name="call_tile_label">%1$s · %2$s</string>
+  <string name="call_you">You</string>
+  <string name="call_muted">Muted</string>
   <string name="rating_title">How was the call?</string>
   <string name="rating_ended">Call ended, %1$s</string>
   <string name="rating_good">Good</string>

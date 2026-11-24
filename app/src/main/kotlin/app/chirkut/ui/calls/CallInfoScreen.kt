@@ -109,10 +109,7 @@ private fun ReachActions(memberKey: String, onOpenChat: (chatId: String) -> Unit
     var video by remember { mutableStateOf(false) }
     val askPermissions = rememberCallPermissions { granted ->
         if (granted.microphone) {
-            center.startCall(
-                memberKey.hexToByteArray(),
-                video && granted.camera
-            )
+            center.startCall(listOf(memberKey.hexToByteArray()), video && granted.camera)
         }
     }
     val onMessage = { scope.launch { onOpenChat(chatWith(memberKey)) } }

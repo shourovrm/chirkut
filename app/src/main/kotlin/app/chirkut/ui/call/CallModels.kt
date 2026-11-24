@@ -27,21 +27,24 @@ fun CallPerson.toParty() = CallParty(
 /** A picture to draw. [own] is true for our own picture: mirrored, and above the other one. */
 class VideoFeed(val track: VideoTrack?, val egl: EglBase.Context, val own: Boolean = false)
 
-class VideoFeeds(val remote: VideoFeed, val local: VideoFeed)
+/** One other person on a call screen: who, how the connection to them stands, their picture. */
+class OnCall(val party: CallParty, val phase: CallPhase, val feed: VideoFeed?)
 
 data class CallSwitches(val muted: Boolean = false, val speaker: Boolean = false)
 
 /**
  * What a call screen shows: the running time as text, whether low data is on, how the call
- * stands, the Mute and Speaker switches and, in a video call, the pictures. The defaults are
- * those of a voice call in progress.
+ * stands, the Mute and Speaker switches, the others in the call with their pictures, our own
+ * picture, and whether one more person fits. The defaults are those of a voice call in progress.
  */
 data class CallStatus(
     val elapsed: String,
     val lowData: Boolean,
     val phase: CallPhase = CallPhase.Connected,
     val switches: CallSwitches = CallSwitches(),
-    val feeds: VideoFeeds? = null
+    val people: List<OnCall> = emptyList(),
+    val own: VideoFeed? = null,
+    val roomForMore: Boolean = true
 )
 
 data class CallActions(
@@ -49,7 +52,8 @@ data class CallActions(
     val onVideo: () -> Unit,
     val onSwitchCamera: () -> Unit = {},
     val onMute: (Boolean) -> Unit = {},
-    val onSpeaker: (Boolean) -> Unit = {}
+    val onSpeaker: (Boolean) -> Unit = {},
+    val onAdd: () -> Unit = {}
 )
 
 /** The camera switch of an incoming video call: on, unless turned off before answering. */

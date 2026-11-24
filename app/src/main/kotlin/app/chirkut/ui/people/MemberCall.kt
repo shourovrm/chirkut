@@ -30,7 +30,7 @@ fun rememberMemberCall(): (memberId: Int, video: Boolean) -> Unit {
         if (center != null && granted.microphone) {
             scope.launch {
                 val member = members.all().getOrNull(memberId) ?: return@launch
-                center.startCall(member.memberKey.fromBase64Url(), video && granted.camera)
+                center.startCall(listOf(member.memberKey.fromBase64Url()), video && granted.camera)
             }
         }
     }

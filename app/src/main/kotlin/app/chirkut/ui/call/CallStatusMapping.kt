@@ -6,13 +6,21 @@ import java.util.Locale
 private const val SECONDS_PER_MINUTE = 60L
 private const val MINUTES_PER_HOUR = 60L
 
-/** The state of a running call, as a call screen shows it. */
-fun CallState.toStatus(lowData: Boolean, feeds: VideoFeeds? = null) = CallStatus(
+/**
+ * The state of a running call, as a call screen shows it. [own] is our own picture; without
+ * it, as in the test call, nobody's picture is drawn.
+ */
+fun CallState.toStatus(lowData: Boolean, own: VideoFeed? = null) = CallStatus(
     elapsed = formatElapsed(elapsedSeconds),
     lowData = lowData,
     phase = phase,
     switches = CallSwitches(muted, speaker),
-    feeds = feeds
+    people = others.map { person ->
+        val feed = own?.let { VideoFeed(person.video, it.egl) }
+        OnCall(person.person.toParty(), person.connection.phase, feed)
+    },
+    own = own,
+    roomForMore = roomForMore
 )
 
 /** 04:12, or 1:04:12 once an hour has passed. */

@@ -10,18 +10,36 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.util.Consumer
 import androidx.navigation.NavHostController
+import app.chirkut.ChirkutApplication
 import app.chirkut.call.ACTION_ANSWER_CALL
 import app.chirkut.call.CallCenter
+import app.chirkut.call.CallPerson
 import app.chirkut.call.CurrentCall
+import app.chirkut.messaging.ChatServices
 
 /** The call center of the running app, provided by the main session. */
 val LocalCallCenter = staticCompositionLocalOf<CallCenter?> { null }
+
+/** The person themselves as a call screen shows them, or null until their profile is read. */
+@Composable
+fun rememberOwnParty(): CallParty? {
+    val profiles = (LocalContext.current.applicationContext as ChirkutApplication)
+        .database.ownProfile()
+    val own by produceState<CallPerson?>(initialValue = null) {
+        val profile = profiles.get() ?: return@produceState
+        val key = ChatServices.current?.ownKey?.hexToByteArray() ?: ByteArray(0)
+        value = CallPerson(key, profile.name)
+    }
+    return own?.toParty()
+}
 
 /** A call that was made or answered and has ended: who it was with and how long it ran. */
 class FinishedCall(val partyName: String, val seconds: Long)
@@ -88,5 +106,6 @@ private fun RingingScreen(center: CallCenter, ringing: CurrentCall.Ringing) {
         camera = if (ringing.video) IncomingCamera(cameraOn.value) { cameraOn.value = it } else null
     )
     AnswerFromNotification { askPermissions(ringing.video) }
-    IncomingCallScreen(ringing.party.toParty(), ringing.video, actions)
+    val line = incomingLine(ringing.video, ringing.others)
+    IncomingCallScreen(ringing.party.toParty(), line, actions)
 }

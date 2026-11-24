@@ -3,13 +3,14 @@ package app.chirkut.call
 import android.util.Log
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
 import org.webrtc.VideoTrack
@@ -17,16 +18,17 @@ import org.webrtc.VideoTrack
 private const val TAG = "CallEngine"
 
 /**
- * One call, from ringing to the end. It builds the connection, keeps the sound routed and
- * the app alive, and hands a [CallQualityReport] to [onReport] when the call ends.
+ * One call, from ringing to the end, with a connection to each other person in it. It keeps
+ * the sound routed and the app alive, and hands a [CallQualityReport] to [onReport] when the
+ * last person has left.
  */
 class CallEngine(
     private val media: CallMedia,
-    private val signalling: CallSignalling,
+    private val first: PeerLink,
     private val options: CallOptions,
     private val onReport: (CallQualityReport) -> Unit
 ) {
-    private val holder = CallStateHolder(::finish)
+    private val holder = CallStateHolder(::peerChanged, ::finish)
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, failure ->
             Log.e(TAG, "The call stopped because of an unexpected failure", failure)
@@ -34,20 +36,19 @@ class CallEngine(
         }
     )
     private val audio = CallAudio(media.context)
+    private val peers = CallPeers(media)
     private val network = NetworkWatcher(media.context) { metered ->
-        peer.networkChanged(metered)
+        for (peer in peers.all) peer.networkChanged(audioBitrateLimit(options.lowData, metered))
     }
-    private val peer by lazy {
-        CallPeer(media, options, signalling, scope, holder::dispatch)
-    }
-    private val monitor by lazy { CallMonitor(peer, holder) }
+    private val voice = LocalAudio(media.factory)
+    private val firstKey = first.person.key.toHexString()
+    private val monitor = CallMonitor(peers, holder)
     private var monitoring: Job? = null
 
     val state: StateFlow<CallState> = holder.state
 
-    /** Our own picture and the other person's, while either is sent. */
-    val localVideo: StateFlow<VideoTrack?> get() = peer.video.track
-    val remoteVideo: StateFlow<VideoTrack?> get() = peer.remoteVideo
+    /** Our own picture, while we send one. */
+    val localVideo: StateFlow<VideoTrack?> get() = peers.ownPicture
 
     /** What a picture on screen needs to draw video. */
     val eglContext: EglBase.Context get() = media.eglBase.eglBaseContext
@@ -56,7 +57,7 @@ class CallEngine(
     val liveStats: StateFlow<LiveStats> get() = monitor.live
 
     /** True for a call that someone else started. */
-    val isIncoming: Boolean = options.role == CallRole.Callee
+    val isIncoming: Boolean = first.role == CallRole.Callee
 
     /** True when low data is in force on the network the call is using now. */
     val lowData: Boolean get() = isLowData(options.lowData, network.isMetered)
@@ -66,9 +67,8 @@ class CallEngine(
         CallService.start(media.context)
         audio.start(video = options.video)
         network.start()
-        val firstVideo = if (options.video) videoQuality(lowData) else null
-        scope.launch { peer.start(network.isMetered, firstVideo) }
-        scope.launch { signalling.incoming.collect { receive(it) } }
+        if (options.video) addVideo()
+        addPeer(first)
         // The speaker switch shows where the sound really goes: a headset keeps it off.
         scope.launch {
             audio.route.collect { route ->
@@ -76,50 +76,88 @@ class CallEngine(
             }
         }
         scope.launch {
-            combine(peer.video.track, peer.remoteVideo) { ours, theirs ->
-                ours != null || theirs != null
-            }.collect { showing -> holder.change { it.copy(video = showing) } }
+            peers.ownPicture.collect { ours ->
+                holder.change { it.copy(ownVideo = ours != null) }
+            }
         }
         monitoring = scope.launch { monitor.run() }
     }
 
-    /** Takes an incoming call. */
-    fun answer() {
-        holder.dispatch(CallEvent.Answered)
-        scope.launch { peer.answer() }
+    /**
+     * Connects one more person: rings them as the [CallRole.Caller], or meets someone already
+     * in the call as the [CallRole.Answerer]. Someone already connected is left as they are.
+     */
+    fun addPeer(link: PeerLink) {
+        val key = link.person.key.toHexString()
+        if (peers[key] != null) return
+        val peer = CallPeer(media, options, link, scope) { event -> holder.dispatchFor(key, event) }
+        val ringsFirst = link.role != CallRole.Answerer
+        val firstPhase = if (ringsFirst) CallPhase.Ringing else CallPhase.Connecting
+        holder.add(link.person, CallConnection(firstPhase))
+        val serving = scope.launch(start = CoroutineStart.LAZY) {
+            launch { link.signalling.incoming.collect { peer.receive(it) } }
+            launch { peer.remoteVideo.collect { holder.setVideo(key, it) } }
+            peer.sent.limitAudio(audioBitrateLimit(options.lowData, network.isMetered))
+            peer.start(voice.track(), peers.ownPicture.value, peers.pictureBitrate())
+            if (link.role != CallRole.Caller) return@launch
+            // A person who does not answer stops ringing when it would on their phone.
+            delay(RING_MILLIS)
+            val person = state.value.people.firstOrNull { it.key == key }
+            if (person?.connection?.phase == CallPhase.Ringing) {
+                peer.send(SignalMessage.HangUp)
+                holder.dispatchFor(key, CallEvent.HungUp)
+            }
+        }
+        peers.add(key, peer, serving)
+        serving.start()
     }
 
-    /** Ends the call; for an incoming call that has not been answered this declines it. */
+    /** Takes an incoming call. */
+    fun answer() {
+        holder.dispatchFor(firstKey, CallEvent.Answered)
+        scope.launch { peers[firstKey]?.answer(voice.track()) }
+    }
+
+    /** Leaves the call; for an incoming call that has not been answered this declines it. */
     fun hangUp() {
         val declining = isIncoming && state.value.phase == CallPhase.Ringing
         val signal = if (declining) SignalMessage.Decline else SignalMessage.HangUp
         val event = if (declining) CallEvent.Declined else CallEvent.HungUp
         scope.launch {
-            signalling.send(signal)
+            for (peer in peers.all) peer.send(signal)
             holder.dispatch(event)
         }
     }
 
     fun setMuted(muted: Boolean) {
-        peer.audio.setMuted(muted)
+        voice.setMuted(muted)
         holder.change { it.copy(muted = muted) }
     }
 
     fun setSpeaker(on: Boolean) = audio.setSpeaker(on)
 
-    fun addVideo() = peer.startVideo(videoQuality(lowData))
-
-    /** Stops sending our picture; the call goes on with sound only if theirs stops too. */
-    fun stopVideo() = peer.video.stop()
-
-    fun switchCamera() = peer.video.switchCamera()
-
-    private suspend fun receive(message: SignalMessage) {
-        when (message) {
-            SignalMessage.HangUp -> holder.dispatch(CallEvent.HungUp)
-            SignalMessage.Decline -> holder.dispatch(CallEvent.Declined)
-            else -> peer.receive(message)
+    /** Sends our picture to everyone; without a camera the call goes on with sound only. */
+    fun addVideo() {
+        try {
+            peers.startPicture(videoQuality(lowData))
+        } catch (failure: CameraUnavailableException) {
+            Log.w(TAG, "The call goes on with sound only", failure)
         }
+    }
+
+    /** Stops sending our picture; the call goes on with sound only if nobody else sends one. */
+    fun stopVideo() = peers.stopPicture()
+
+    fun switchCamera() = peers.switchCamera()
+
+    // The holder calls this inside its lock, so the work is handed to the scope.
+    private fun peerChanged(key: String, before: CallConnection, after: CallConnection) {
+        if (after.phase == CallPhase.Connected && before.phase != CallPhase.Connected) {
+            val connected = state.value.others.filter { it.connection.phase == CallPhase.Connected }
+            scope.launch { peers.introduce(connected.map { it.key }) }
+        }
+        val left = after.phase == CallPhase.Ended && before.phase != CallPhase.Ended
+        if (left && state.value.phase != CallPhase.Ended) scope.launch { peers.drop(key) }
     }
 
     private fun finish(reason: EndReason) {
@@ -127,7 +165,8 @@ class CallEngine(
             monitoring?.cancelAndJoin()
             network.stop()
             audio.stop()
-            peer.close()
+            peers.dropAll()
+            voice.stop()
             CallService.onHangUpRequested = null
             CallService.stop(media.context)
             val outcome = CallOutcome(state.value.elapsedSeconds, reason, holder.reconnects)

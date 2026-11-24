@@ -56,7 +56,9 @@ private fun RealMembers(center: CallCenter, padding: PaddingValues) {
     var chosen by remember { mutableStateOf<ChosenCall?>(null) }
     val askPermissions = rememberCallPermissions { granted ->
         chosen?.let { call ->
-            if (granted.microphone) center.startCall(call.person.key, call.video && granted.camera)
+            if (granted.microphone) {
+                center.startCall(listOf(call.person.key), call.video && granted.camera)
+            }
         }
     }
     Column(Modifier.padding(padding)) {

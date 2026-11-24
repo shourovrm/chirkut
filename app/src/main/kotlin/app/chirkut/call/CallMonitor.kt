@@ -7,8 +7,11 @@ import kotlinx.coroutines.flow.asStateFlow
 
 private const val ONE_SECOND_MILLIS = 1000L
 
-/** Once a second: lets the reconnect grace time run out and reads the live numbers. */
-class CallMonitor(private val peer: CallPeer, private val state: CallStateHolder) {
+/**
+ * Once a second: lets the reconnect grace time run out and reads the live numbers. With
+ * several people in the call, the numbers are those of one connection.
+ */
+class CallMonitor(private val peers: CallPeers, private val state: CallStateHolder) {
     private val sampler = StatsSampler()
     private val recorder = QualityRecorder()
     private val current = MutableStateFlow(LiveStats())
@@ -19,7 +22,8 @@ class CallMonitor(private val peer: CallPeer, private val state: CallStateHolder
         while (true) {
             delay(ONE_SECOND_MILLIS)
             state.tick()
-            val stats = sampler.sample(peer.stats())
+            val report = peers.all.firstOrNull()?.stats() ?: continue
+            val stats = sampler.sample(report)
             current.value = stats
             if (state.state.value.phase == CallPhase.Connected) recorder.add(stats)
         }

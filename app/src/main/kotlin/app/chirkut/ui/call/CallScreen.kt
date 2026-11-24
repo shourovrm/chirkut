@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.call.CallPhase
@@ -23,9 +24,16 @@ import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 import app.chirkut.ui.theme.callColors
 
-/** A voice call in progress: the person on the watermark, the controls at the bottom. */
+/**
+ * A voice call in progress: the person on the watermark, the controls at the bottom. With
+ * more than one other person, everyone in the call is shown instead.
+ */
 @Composable
 fun CallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
+    if (status.people.size > 1) {
+        GroupCallScreen(party, status, actions)
+        return
+    }
     CallGround {
         CallIdentity(party, stateLine = callStateLine(status))
         Spacer(Modifier.weight(1f))
@@ -33,9 +41,20 @@ fun CallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
     }
 }
 
-/** The line under the name: how the call stands, or the running time once it is connected. */
+/**
+ * The line under the name: how the call stands, or the running time once it is connected,
+ * and with more than one other person how many are in the call.
+ */
 @Composable
-fun callStateLine(status: CallStatus): String = when (status.phase) {
+fun callStateLine(status: CallStatus): String {
+    val line = callPhaseLine(status)
+    if (status.people.size < 2) return line
+    val count = status.people.size + 1
+    return pluralStringResource(R.plurals.call_people_count, count, line, count)
+}
+
+@Composable
+private fun callPhaseLine(status: CallStatus): String = when (status.phase) {
     CallPhase.Ringing -> stringResource(R.string.call_state_calling)
     CallPhase.Connecting -> stringResource(R.string.call_state_connecting)
     CallPhase.Reconnecting -> stringResource(R.string.call_state_reconnecting)
@@ -46,19 +65,26 @@ fun callStateLine(status: CallStatus): String = when (status.phase) {
     }
 }
 
-/** A call coming in, which the person can decline or answer. */
+/** The line under the caller's name: the kind of call, and who else is in it already. */
 @Composable
-fun IncomingCallScreen(party: CallParty, video: Boolean, actions: IncomingActions) {
-    val kind = if (video) R.string.action_video_call else R.string.call_voice
+fun incomingLine(video: Boolean, others: List<String> = emptyList()): String {
+    val kind = stringResource(if (video) R.string.action_video_call else R.string.call_voice)
+    if (others.isEmpty()) return kind
+    return stringResource(R.string.call_with, kind, others.joinToString(", "))
+}
+
+/** A call coming in, which the person can decline or answer. [line] is [incomingLine]. */
+@Composable
+fun IncomingCallScreen(party: CallParty, line: String, actions: IncomingActions) {
     CallGround {
-        CallIdentity(party, stateLine = stringResource(kind))
+        CallIdentity(party, stateLine = line)
         Spacer(Modifier.weight(1f))
         IncomingControls(actions)
     }
 }
 
 @Composable
-private fun CallGround(content: @Composable ColumnScope.() -> Unit) {
+internal fun CallGround(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()

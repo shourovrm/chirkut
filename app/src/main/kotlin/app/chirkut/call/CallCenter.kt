@@ -34,6 +34,7 @@ class CallCenter(
 ) {
     private val appContext = context.applicationContext
     private val launcher = CallLauncher(appContext, services, historyDao, onReport)
+    private val joins = CallJoins(services)
     private val ringer = CallRinger(appContext)
     private val notification = IncomingCallNotification(appContext)
     private val deciding = Mutex()
@@ -62,12 +63,27 @@ class CallCenter(
 
     suspend fun people(): List<CallPerson> = services.people()
 
-    /** Calls a member. Nothing happens when a call is already going. */
-    fun startCall(memberKey: ByteArray, video: Boolean) {
+    /**
+     * Calls one member, or the members of a group as far as the call has room. Nothing happens
+     * when a call is already going.
+     */
+    fun startCall(memberKeys: List<ByteArray>, video: Boolean) {
+        if (memberKeys.isEmpty()) return
         scope.launch {
             deciding.withLock {
                 failed.value = false
-                if (run == null) dial(memberKey, video)
+                if (run == null) dial(memberKeys.take(mostInCall(video) - 1), video)
+            }
+        }
+    }
+
+    /** Calls one more member into the running call, while it has room. */
+    fun addToCall(memberKey: ByteArray) {
+        scope.launch {
+            deciding.withLock {
+                val held = run ?: return@withLock
+                val room = held.engine?.state?.value?.roomForMore ?: false
+                if (room) joins.connect(held, memberKey, CallRole.Caller)
             }
         }
     }
@@ -90,6 +106,7 @@ class CallCenter(
                     ringing.answered = true
                     ringing.video = ringing.video && cameraAllowed
                     val engine = launcher.engineFor(ringing, session, ::ended)
+                    ringing.engine = engine
                     active.value = CurrentCall.InCall(ringing.party, engine)
                     engine.start()
                     engine.answer()
@@ -108,21 +125,19 @@ class CallCenter(
         }
     }
 
-    private suspend fun dial(memberKey: ByteArray, video: Boolean) {
+    private suspend fun dial(memberKeys: List<ByteArray>, video: Boolean) {
         val session = checkNotNull(services.session()) { "no community session" }
+        val memberKey = memberKeys.first()
         val party = CallPerson(memberKey, services.nameOf(memberKey))
         val link = CallLink(newCallId(), memberKey, services.chatWith(memberKey))
         val signalling = MessagingSignalling(session.messenger, link)
         val outgoing = CallRun(link, signalling, party, CallWay.Outgoing, video)
         run = outgoing
         val engine = launcher.engineFor(outgoing, session, ::ended)
+        outgoing.engine = engine
         active.value = CurrentCall.InCall(party, engine)
         engine.start()
-        // A call nobody answers stops ringing at the same time as it would on their phone.
-        scope.launch {
-            delay(RING_MILLIS)
-            if (engine.state.value.phase == CallPhase.Ringing) engine.hangUp()
-        }
+        for (other in memberKeys.drop(1)) joins.connect(outgoing, other, CallRole.Caller)
     }
 
     private suspend fun route(senderKey: ByteArray, raw: ByteArray, step: CallContent) {
@@ -130,7 +145,8 @@ class CallCenter(
         val isOffer = step.signal is SignalMessage.Offer
         val fresh = System.currentTimeMillis() - step.sentAtMillis < RING_MILLIS
         if (held != null && held.link.callId == step.callId) {
-            held.signalling.onCallContent(senderKey, raw)
+            joins.welcome(held, senderKey, step.signal)
+            held.signallingFor(senderKey.toHexString())?.onCallContent(senderKey, raw)
             if (step.signal == SignalMessage.HangUp) {
                 // The caller gave up before the person answered: missed, and nothing is sent.
                 held.cancelledByCaller = true
@@ -148,12 +164,14 @@ class CallCenter(
         val callerKnown = services.hasChatWith(senderKey)
         val party = CallPerson(senderKey, services.nameOf(senderKey))
         val link = CallLink(step.callId, senderKey, services.chatWith(senderKey))
-        val video = (step.signal as SignalMessage.Offer).sdp.contains("m=video")
+        val offer = step.signal as SignalMessage.Offer
+        val video = offer.sdp.contains("m=video")
+        val others = offer.with.map { services.nameOf(it.hexToByteArray()) }
         val signalling = MessagingSignalling(session.messenger, link)
         val incoming = CallRun(link, signalling, party, CallWay.Incoming, video)
         signalling.onCallContent(senderKey, raw)
         run = incoming
-        active.value = CurrentCall.Ringing(party, video)
+        active.value = CurrentCall.Ringing(party, video, others)
         CallService.onHangUpRequested = ::decline
         // On screen, the app's own ringing screen shows; a notification would cover it.
         if (!services.appOnScreen()) notification.show(party, video)

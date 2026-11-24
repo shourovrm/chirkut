@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import app.chirkut.community.Session
 import app.chirkut.storage.CallHistoryDao
+import app.chirkut.storage.CallWay
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,7 +35,9 @@ class CallLauncher(
         val media = CallMedia(context)
         run.media = media
         val options = callOptions(run, settings, relays)
-        return CallEngine(media, run.signalling, options) { report ->
+        val role = if (run.way == CallWay.Incoming) CallRole.Callee else CallRole.Caller
+        val first = PeerLink(run.party, run.signalling, role)
+        return CallEngine(media, first, options) { report ->
             media.release()
             scope.launch { historyDao.add(historyEntry(run, report)) }
             onEnded(run)

@@ -24,15 +24,24 @@ import app.chirkut.ui.theme.Spacing
 import app.chirkut.ui.theme.StartCallsSizes
 import app.chirkut.ui.theme.callColors
 
-/** A video call: their picture full-screen, ours in the corner, and a block until they show. */
+// From this many others on, our own picture takes a place in the grid instead of the corner.
+private const val GRID_FROM = 3
+
+/**
+ * A video call: with one other person their picture fills the screen and ours sits in the
+ * corner; with more, everyone's picture has a tile of its own.
+ */
 @Composable
 fun VideoCallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
+    val alone = status.people.size < 2
+    val grid = status.people.size >= GRID_FROM
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
-        status.feeds?.let { VideoView(it.remote, Modifier.fillMaxSize()) }
+        val theirs = status.people.firstOrNull()?.feed
+        if (alone && theirs != null) VideoView(theirs, Modifier.fillMaxSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -40,8 +49,16 @@ fun VideoCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
                 .padding(Spacing.dp16)
         ) {
             VideoHeader(party, status, actions)
-            Spacer(Modifier.weight(1f))
-            val ownCamera = status.feeds?.local?.track != null
+            if (alone) {
+                Spacer(Modifier.weight(1f))
+            } else {
+                VideoTiles(
+                    people = status.people,
+                    own = status.own?.takeIf { grid },
+                    modifier = Modifier.weight(1f).padding(vertical = Spacing.dp8)
+                )
+            }
+            val ownCamera = status.own?.track != null
             CallControls(videoOn = ownCamera, status = status, actions = actions)
         }
     }
@@ -49,6 +66,8 @@ fun VideoCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
 
 @Composable
 private fun VideoHeader(party: CallParty, status: CallStatus, actions: CallActions) {
+    // Our own picture shows in the corner while our camera sends one, unless it has a tile.
+    val corner = status.own?.takeIf { it.track != null && status.people.size < GRID_FROM }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -69,16 +88,14 @@ private fun VideoHeader(party: CallParty, status: CallStatus, actions: CallActio
                 tint = callColors().content
             )
         }
-        // Our own picture shows only while our camera sends one.
-        val local = status.feeds?.local?.takeIf { it.track != null }
-        if (local != null) {
+        if (corner != null) {
             Box(
                 modifier = Modifier
                     .size(StartCallsSizes.selfViewWidth, StartCallsSizes.selfViewHeight)
                     .clip(MaterialTheme.shapes.medium)
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             ) {
-                VideoView(local, Modifier.fillMaxSize())
+                VideoView(corner, Modifier.fillMaxSize())
             }
         }
     }

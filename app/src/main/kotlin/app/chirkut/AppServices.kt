@@ -55,6 +55,8 @@ internal class AppCallServices(private val app: ChirkutApplication) : CallServic
         ChatServices.current?.members?.contact(memberKey)?.name
             ?: memberKey.toBase64Url().take(SHORT_KEY_LENGTH)
 
+    override fun ownKey(): ByteArray? = app.session?.self?.publicKey
+
     override suspend fun people(): List<CallPerson> =
         ChatServices.current?.members?.everyone().orEmpty().map { CallPerson(it.key, it.name) }
 

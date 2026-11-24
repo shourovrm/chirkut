@@ -10,7 +10,10 @@ import app.chirkut.storage.CallWho
 /** How long a call rings before it counts as missed, and an offer older than this is stale. */
 const val RING_MILLIS = 45_000L
 
-/** What the call center knows of the one call it holds. */
+/**
+ * What the call center knows of the one call it holds. [party] is the person the call was
+ * made to or came from; the others in it are in [others].
+ */
 class CallRun(
     val link: CallLink,
     val signalling: MessagingSignalling,
@@ -23,10 +26,19 @@ class CallRun(
     var declined = false
     var cancelledByCaller = false
     var media: CallMedia? = null
+
+    /** The engine once the call runs: at once for an outgoing call, on answering for another. */
+    var engine: CallEngine? = null
+
+    /** The steps of everyone else in the call, by their key as hex. */
+    val others = mutableMapOf<String, MessagingSignalling>()
+
+    /** The way the steps of the person with this hex key travel, if they are in the call. */
+    fun signallingFor(key: String): MessagingSignalling? =
+        if (key == party.key.toHexString()) signalling else others[key]
 }
 
 fun callOptions(run: CallRun, settings: AppSettings, relays: List<RelayAddress>) = CallOptions(
-    role = if (run.way == CallWay.Incoming) CallRole.Callee else CallRole.Caller,
     lowData = settings.lowData,
     hideInternetAddress = settings.hideInternetAddress,
     relays = relays,

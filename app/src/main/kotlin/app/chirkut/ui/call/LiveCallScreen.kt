@@ -4,9 +4,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import app.chirkut.call.CallEngine
 import app.chirkut.call.CallPhase
 import app.chirkut.call.CallState
+import app.chirkut.call.mostInCall
 
 /**
  * The screen of a call run by [engine]: Incoming call while it rings for the person, then
@@ -20,7 +24,7 @@ fun LiveCallScreen(party: CallParty, engine: CallEngine, onFinished: () -> Unit)
     }
     if (engine.isIncoming && state.phase == CallPhase.Ringing) {
         val actions = IncomingActions(onDecline = engine::hangUp, onAnswer = engine::answer)
-        IncomingCallScreen(party, state.video, actions)
+        IncomingCallScreen(party, incomingLine(state.video), actions)
     } else {
         RunningCallScreen(party, engine, state)
     }
@@ -28,25 +32,22 @@ fun LiveCallScreen(party: CallParty, engine: CallEngine, onFinished: () -> Unit)
 
 @Composable
 private fun RunningCallScreen(party: CallParty, engine: CallEngine, state: CallState) {
-    val status = state.toStatus(engine.lowData, videoFeeds(engine))
+    val ownTrack by engine.localVideo.collectAsState()
+    val status = state.toStatus(engine.lowData, VideoFeed(ownTrack, engine.eglContext, own = true))
+    var adding by remember { mutableStateOf(false) }
     val actions = CallActions(
         onEnd = engine::hangUp,
-        onVideo = rememberVideoToggle(engine, ownCamera = status.feeds?.local?.track != null),
+        onVideo = rememberVideoToggle(engine, ownCamera = ownTrack != null),
         onSwitchCamera = engine::switchCamera,
         onMute = engine::setMuted,
-        onSpeaker = engine::setSpeaker
+        onSpeaker = engine::setSpeaker,
+        onAdd = { adding = true }
     )
     if (state.video) VideoCallScreen(party, status, actions) else CallScreen(party, status, actions)
-}
-
-@Composable
-private fun videoFeeds(engine: CallEngine): VideoFeeds {
-    val remote by engine.remoteVideo.collectAsState()
-    val local by engine.localVideo.collectAsState()
-    return VideoFeeds(
-        remote = VideoFeed(remote, engine.eglContext),
-        local = VideoFeed(local, engine.eglContext, own = true)
-    )
+    if (adding) {
+        val room = mostInCall(state.video) - 1 - state.others.size
+        AddToCallSheet(inCall = state.others.map { it.key }, room = room) { adding = false }
+    }
 }
 
 // The Video control starts our picture, which needs the camera, or stops it. It follows our

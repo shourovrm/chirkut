@@ -48,6 +48,20 @@ class CallContentTest {
     }
 
     @Test
+    fun anOfferKeepsWhoElseIsInTheCall() {
+        val offer = SignalMessage.Offer(OFFER, listOf("0a1b", "2c3d"))
+
+        assertEquals(offer, roundTrip(offer).signal)
+    }
+
+    @Test
+    fun membersKeepTheirKeysInOrder() {
+        val members = SignalMessage.Members(listOf("0a1b", "2c3d", "4e5f"))
+
+        assertEquals(members, roundTrip(members).signal)
+    }
+
+    @Test
     fun hangUpAndDeclineAreTheirOwnSteps() {
         assertEquals(SignalMessage.HangUp, roundTrip(SignalMessage.HangUp).signal)
         assertEquals(SignalMessage.Decline, roundTrip(SignalMessage.Decline).signal)

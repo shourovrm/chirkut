@@ -24,6 +24,11 @@ These points are settled.
 - Calls use WebRTC, the standard voice and video stack. A call connects
   phone to phone when the networks allow it and goes through a relay
   (a TURN server) when they do not.
+- A call with several people connects every phone directly to every other.
+  A voice call holds up to 6 people and a video call up to 4, because each
+  phone sends its own copy of its voice and picture to each other person.
+  Anyone in a call can add a member, and a call from a group chat rings its
+  members.
 - A user is a key pair generated on the phone, with no phone number.
   Two contacts confirm each other with a security code: they scan each
   other's QR code or compare a number. The number is computed from both
@@ -107,9 +112,9 @@ The look of the app is set in `docs/design-system.md`, its wording in
 
 ## Open decisions
 
-- Group calls. Direct connections work for about four to six people. Larger
-  calls need a media server, and the media must then be encrypted per frame
-  on the phone so the server cannot decode it.
+- Larger group calls. Calls bigger than direct connections allow need a media
+  server, and the media must then be encrypted per frame on the phone so the
+  server cannot decode it. The owner plans to add one later.
 - Hosts for people who cannot set up a server. A server can hold many
   communities, so one host can serve others. Who the first hosts are is not
   decided. The project running one would make it a service operator.

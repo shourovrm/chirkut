@@ -48,7 +48,8 @@ fun CallsScreen(onOpenCall: (memberKey: String) -> Unit, modifier: Modifier = Mo
     val askPermissions = rememberCallPermissions { granted ->
         chosen?.let { entry ->
             val video = entry.kind.video && granted.camera
-            if (granted.microphone) center.startCall(entry.who.memberKey.hexToByteArray(), video)
+            val memberKey = entry.who.memberKey.hexToByteArray()
+            if (granted.microphone) center.startCall(listOf(memberKey), video)
         }
     }
     LazyColumn(modifier) {

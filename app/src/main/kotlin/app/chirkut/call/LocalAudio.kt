@@ -1,59 +1,36 @@
 package app.chirkut.call
 
-import android.util.Log
 import org.webrtc.AudioSource
 import org.webrtc.AudioTrack
 import org.webrtc.MediaConstraints
-import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
-import org.webrtc.RtpSender
 
-private const val TAG = "LocalAudio"
 private const val AUDIO_TRACK_ID = "audio"
 const val CALL_STREAM_ID = "call"
 
-/** The voice we send: the microphone, its clean-up filters and its bitrate limit. */
-class LocalAudio(private val factory: PeerConnectionFactory, private val peer: PeerConnection) {
+/** The voice we send: the microphone and its clean-up filters, one track for every person. */
+class LocalAudio(private val factory: PeerConnectionFactory) {
     private var source: AudioSource? = null
-    private var track: AudioTrack? = null
-    private var sender: RtpSender? = null
-    private var bitrateLimit: Int? = null
+    private var audioTrack: AudioTrack? = null
 
-    fun start() {
-        if (sender != null) return
+    /** The voice, made the first time it is asked for. */
+    @Synchronized
+    fun track(): AudioTrack {
+        audioTrack?.let { return it }
         val audioSource = factory.createAudioSource(cleanSoundConstraints())
-        val audioTrack = factory.createAudioTrack(AUDIO_TRACK_ID, audioSource)
+        val newTrack = factory.createAudioTrack(AUDIO_TRACK_ID, audioSource)
         source = audioSource
-        track = audioTrack
-        sender = peer.addTrack(audioTrack, listOf(CALL_STREAM_ID))
-        applyBitrateLimit()
+        audioTrack = newTrack
+        return newTrack
     }
 
     fun setMuted(muted: Boolean) {
-        track?.setEnabled(!muted)
-    }
-
-    /** Sets the most bits per second the voice may use, as soon as there is a sender. */
-    fun limitBitrate(bitsPerSecond: Int) {
-        bitrateLimit = bitsPerSecond
-        applyBitrateLimit()
+        audioTrack?.setEnabled(!muted)
     }
 
     fun stop() {
-        track?.dispose()
+        audioTrack?.dispose()
         source?.dispose()
-    }
-
-    private fun applyBitrateLimit() {
-        val audioSender = sender ?: return
-        val limit = bitrateLimit ?: return
-        val parameters = audioSender.parameters
-        for (encoding in parameters.encodings) {
-            encoding.maxBitrateBps = limit
-        }
-        if (!audioSender.setParameters(parameters)) {
-            Log.w(TAG, "The audio bitrate limit was not accepted")
-        }
     }
 }
 
