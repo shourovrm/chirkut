@@ -5,8 +5,11 @@ calls on Android. A chirkut is a small handwritten note.
 
 ## Status
 
-The app builds and shows a welcome screen with the final theme, launcher icon
-and splash screen. No messaging, calling or server code exists yet.
+Chirkut is in early testing, at version 0.0.2. The Android app has
+encrypted one-to-one and group chat, voice and video calls for up to 6 and 4
+people, forwarding, and notifications with reply. The community server in
+`server/` is a Cloudflare Worker. Some screens still show sample data: the
+invite and security code screens and the notice board.
 
 ## Design
 
@@ -121,10 +124,36 @@ The look of the app is set in `docs/design-system.md`, its wording in
 - Name. No messenger named Chirkut was found on the Play Store in November
   2026. The trademark register has not been searched.
 
-## Install
+## Build
 
 The build needs JDK 17 or newer, the Android SDK with platform 37, and
-[just](https://github.com/casey/just). `ANDROID_HOME` points at the SDK.
+[just](https://github.com/casey/just). `ANDROID_HOME` points at the SDK, or
+`local.properties` in the repository root holds `sdk.dir=/path/to/sdk`. The
+Gradle wrapper (`./gradlew`) downloads Gradle itself.
+
+    git clone https://github.com/shourovrm/chirkut.git
+    cd chirkut
+
+The build stops without `app/google-services.json`, the Firebase client file
+that lets the phone receive push messages. The file is kept out of git, so each
+copy of the project needs its own:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com).
+2. Add an Android app with the package name `app.chirkut`.
+3. Download `google-services.json` and put it in `app/`.
+
+A release build is signed only when `keystore.properties` exists in the
+repository root. It holds four lines, and both files stay out of git:
+
+    storeFile=../chirkut-release.jks
+    storePassword=...
+    keyAlias=...
+    keyPassword=...
+
+Without it the debug build is signed with Android's own debug key and the
+release APKs are left unsigned. A phone refuses an update signed with a
+different key than the installed app, so an APK built on a second computer
+installs over the first one only when both use the same key file.
 
 ## Run
 
