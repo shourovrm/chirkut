@@ -6,6 +6,7 @@ import app.chirkut.community.ServerException
 import app.chirkut.media.FileTooLargeException
 import app.chirkut.media.RecordedVoice
 import app.chirkut.media.formatDuration
+import app.chirkut.messaging.react
 import app.chirkut.messaging.sendVote
 import java.io.File
 import java.io.IOException
@@ -45,6 +46,21 @@ fun ConversationState.deliver(outgoing: Outgoing) {
 fun ConversationState.vote(pollId: String, option: Int) {
     val live = link ?: return
     guarded { live.service.sendVote(live.chatId, pollId, option) }
+}
+
+/** True when the message can be reacted to: in a real chat, sent, and of a known kind. */
+fun ConversationState.canReactTo(message: ChatMessage): Boolean {
+    val settled = message.delivery != Delivery.Sending && message.delivery != Delivery.Failed
+    return link != null && settled && message.content !is UnknownContent
+}
+
+/** Gives the reaction to the message, or removes it when the reader already gave that one. */
+fun ConversationState.react(message: ChatMessage, emoji: String) {
+    val live = link
+    if (live == null || !canReactTo(message)) return
+    val given = message.reactions.any { it.emoji == emoji && it.own }
+    guarded { live.service.react(live.chatId, message.id, if (given) "" else emoji) }
+    clearSelection()
 }
 
 /** Runs the work and turns the failures a person can act on into a notice. */

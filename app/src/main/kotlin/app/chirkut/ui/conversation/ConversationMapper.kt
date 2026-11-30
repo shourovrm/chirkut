@@ -17,7 +17,6 @@ import app.chirkut.messaging.decodeContent
 import app.chirkut.messaging.nameOf
 import app.chirkut.storage.MessageState
 import app.chirkut.storage.StoredMessage
-import app.chirkut.storage.StoredVote
 import app.chirkut.ui.chats.formatClock
 import org.json.JSONException
 
@@ -30,16 +29,20 @@ class ConversationMapper(
     private val context: Context,
     private val ownKey: String,
     private val names: Map<String, String>,
-    private val votes: List<StoredVote>,
+    private val conversation: Conversation,
     private val shown: List<ShownMessage>
 ) {
+    // Grouped once, so a message does not look through every reaction of the chat.
+    private val reactionsByMessage = conversation.reactions.groupBy { it.messageId }
+
     fun messages(): List<ChatMessage> = shown.map { item ->
         ChatMessage(
             id = item.stored.id,
             sender = sender(item.stored.senderKey),
             time = formatClock(item.content.at),
             content = content(item),
-            delivery = delivery(item.stored.state)
+            delivery = delivery(item.stored.state),
+            reactions = reactionCounts(reactionsByMessage[item.stored.id].orEmpty(), ownKey)
         )
     }
 
@@ -86,7 +89,7 @@ class ConversationMapper(
     }
 
     private fun poll(body: PollBody): PollContent {
-        val cast = votes.filter { it.pollId == body.id }
+        val cast = conversation.votes.filter { it.pollId == body.id }
         val options = body.options.mapIndexed { index, text ->
             PollOption(
                 text = text,
@@ -103,7 +106,7 @@ suspend fun Conversation.toChatMessages(service: ChatService, context: Context):
     val items = messages.mapNotNull { stored -> shown(stored) }
     val keys = items.map { it.stored.senderKey }.distinct()
     val names = keys.mapNotNull { key -> service.nameOf(key)?.let { key to it } }.toMap()
-    return ConversationMapper(context, service.ownKey, names, votes, items).messages()
+    return ConversationMapper(context, service.ownKey, names, this, items).messages()
 }
 
 // A stored message that no longer reads is left out; the broken JSON is not shown as text.
