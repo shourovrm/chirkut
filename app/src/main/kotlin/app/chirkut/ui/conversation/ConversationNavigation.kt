@@ -117,9 +117,9 @@ private fun rememberSkin(link: ChatLink): ChatSkin? {
     val chosen by remember(link) { link.service.skins(link.chatId) }
         .collectAsState(initial = null)
     val settings by remember(link) { link.settings.settings }.collectAsState(initial = null)
-    val ids = chosen ?: return null
-    val loaded = settings ?: return null
-    return skinOf(ids, loaded.ownSkin)
+    val ids = chosen
+    val loaded = settings
+    return if (ids == null || loaded == null) null else skinOf(ids, loaded.ownSkin)
 }
 
 // Only a group takes more people; the announcements chat has every member already.

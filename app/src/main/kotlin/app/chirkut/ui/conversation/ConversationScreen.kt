@@ -30,17 +30,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.appearance.ChatSkin
 import app.chirkut.ui.share.PendingShare
 import app.chirkut.ui.theme.ChatSkinGround
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
-
-/**
- * What a chat is set to: how long its messages stay, and the skin they are drawn in. The skin
- * is null until it is known, and then the app's own ground shows.
- */
-class ChatChoices(val disappearAfter: DisappearAfter, val skin: ChatSkin?)
 
 /** One chat: the messages of the chat, a composer, and the actions on selected messages. */
 @Composable

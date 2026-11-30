@@ -1,6 +1,7 @@
 package app.chirkut.ui.conversation
 
 import android.util.Log
+import app.chirkut.appearance.ChatSkin
 import app.chirkut.community.ServerException
 import app.chirkut.media.fetchLinkCard
 import app.chirkut.media.firstLink
@@ -73,3 +74,9 @@ class ChatLink(val service: ChatService, val chatId: String, val settings: Setti
 }
 
 private fun OutPoll.optionTexts(): List<String> = poll.options.map { it.text }
+
+/**
+ * What a chat is set to: how long its messages stay, and the skin they are drawn in. The skin
+ * is null until it is known, and then the app's own ground shows.
+ */
+class ChatChoices(val disappearAfter: DisappearAfter, val skin: ChatSkin?)
