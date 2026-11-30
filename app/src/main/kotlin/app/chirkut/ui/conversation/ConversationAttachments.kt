@@ -33,10 +33,17 @@ suspend fun ConversationState.addPhoto(context: Context, uri: Uri) {
     }
 }
 
-/** Copies a picked file into the app and sends it. */
+/**
+ * Copies a picked file into the app and sends it. A photo or video waits in fileToCheck
+ * instead, because the person decides whether its location details go with it.
+ */
 suspend fun ConversationState.addFile(context: Context, uri: Uri) {
     val stored = copyOrNotify(context, uri) ?: return
-    deliver(OutFile(stored.file, fileDetails(context, stored.file.name, stored.bytes)))
+    if (isPhotoOrVideo(context, uri, stored.file)) {
+        fileToCheck = stored
+    } else {
+        sendOriginal(context, stored)
+    }
 }
 
 /** Makes a picked video ready, then sends it. A long video is cut, and the sender is told. */

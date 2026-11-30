@@ -23,6 +23,10 @@ export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const TURN_TTL_SECONDS = 4 * 60 * 60;
 
+// How long an invite can be used: an hour, a day or a week. A day when the app names none.
+export const INVITE_LIFETIMES_SECONDS = [60 * 60, 24 * 60 * 60, 7 * 24 * 60 * 60];
+export const INVITE_DEFAULT_SECONDS = 24 * 60 * 60;
+
 export const OWNER_SESSION_MS = 60 * 60 * 1000;
 export const OWNER_SIGN_IN_FAILURES = 5;
 export const OWNER_SIGN_IN_WINDOW_MS = 15 * 60 * 1000;

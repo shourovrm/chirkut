@@ -15,20 +15,30 @@ private const val SECONDS_PER_MINUTE = 60
 class PreparedVideo(val file: File, val seconds: Int, val keptMinutes: Int?)
 
 /**
- * Makes the picked video ready to send. A video that fits is copied as it is; a bigger one is
- * re-encoded as planVideo says. Throws IOException when that fails.
+ * Makes the picked video ready to send, without its location, device details and times. A
+ * video that fits is copied and cleaned in place; a bigger one, or one that is not MP4 and
+ * cannot be cleaned in place, is re-encoded as planVideo says. Throws IOException when that
+ * fails; a video that could not be cleaned is never returned.
  */
 suspend fun prepareVideo(context: Context, source: Uri): PreparedVideo =
     withContext(Dispatchers.IO) {
         val durationMillis = durationOf(context, source)
         val plan = planVideo(sizeOf(context, source), durationMillis)
         if (plan == null) {
-            val stored = copyIntoApp(context, source)
-            val seconds = seconds(durationMillis)
-            return@withContext PreparedVideo(stored.file, seconds, keptMinutes = null)
+            copyClean(context, source, durationMillis)
+        } else {
+            encodeWithin(context, source, plan)
         }
-        encodeWithin(context, source, plan)
     }
+
+private suspend fun copyClean(context: Context, source: Uri, durationMillis: Long): PreparedVideo {
+    val stored = copyIntoApp(context, source)
+    if (removeVideoMetadata(stored.file)) {
+        return PreparedVideo(stored.file, seconds(durationMillis), keptMinutes = null)
+    }
+    stored.file.delete()
+    return encodeWithin(context, source, planEncoding(durationMillis))
+}
 
 // Encodes, and cuts a few seconds more while the result is still over the limit.
 private suspend fun encodeWithin(context: Context, source: Uri, first: VideoPlan): PreparedVideo {
@@ -38,6 +48,7 @@ private suspend fun encodeWithin(context: Context, source: Uri, first: VideoPlan
     while (plan.keptMillis > 0) {
         output.delete()
         context.transcodeVideo(source, output, plan)
+        if (!removeVideoMetadata(output)) throw IOException("the encoded video is not MP4")
         if (output.length() <= MAX_FILE_BYTES) {
             val minutes = (plan.keptMillis / MILLIS_PER_SECOND).toInt() / SECONDS_PER_MINUTE
             return PreparedVideo(output, seconds(plan.keptMillis), minutes.takeIf { plan.cut })

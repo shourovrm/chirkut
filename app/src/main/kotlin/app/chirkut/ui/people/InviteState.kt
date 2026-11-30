@@ -20,33 +20,47 @@ sealed interface InviteState {
 
     class Failed(val problem: Problem) : InviteState
 
-    class Ready(val communityName: String, val link: String) : InviteState
+    class Ready(val communityName: String, val link: String, val lifetime: InviteLifetime) :
+        InviteState
 }
 
 /**
- * A new invite link when this phone is the admin of a real community, otherwise the sample
- * link. Opening the screen makes a new link, and the one made before stops working.
+ * A new invite link that works for [lifetime] when this phone is the admin of a real
+ * community, otherwise the sample link. Opening the screen, or choosing another lifetime,
+ * makes a new link, and the one made before stops working.
  */
 @Composable
-fun rememberInvite(): InviteState {
+fun rememberInvite(lifetime: InviteLifetime): InviteState {
     val service = rememberCommunityService()
     val community by service.community.collectAsState()
     val current = community
     return when {
-        current == null -> InviteState.Ready(SampleData.COMMUNITY_NAME, PeopleSample.INVITE_LINK)
+        current == null ->
+            InviteState.Ready(SampleData.COMMUNITY_NAME, PeopleSample.INVITE_LINK, lifetime)
         current.standingOf() != Standing.Admin -> InviteState.AdminsOnly
-        else -> madeInvite(service, current.name)
+        else -> madeInvite(service, current.name, lifetime)
     }
 }
 
 @Composable
-private fun madeInvite(service: CommunityService, communityName: String): InviteState {
-    val invite by produceState<InviteState>(InviteState.Making, service) {
+private fun madeInvite(
+    service: CommunityService,
+    communityName: String,
+    lifetime: InviteLifetime
+): InviteState {
+    // A new choice restarts this block and cancels the request of the old one, so a slow
+    // earlier answer cannot replace the later choice.
+    val invite by produceState<InviteState>(InviteState.Making, service, lifetime) {
+        // The value of the old choice stays until this one is set; the old link must not show.
+        value = InviteState.Making
         value = try {
-            InviteState.Ready(communityName, service.inviteLink(InviteLifetime.Day))
+            InviteState.Ready(communityName, service.inviteLink(lifetime), lifetime)
         } catch (failed: CommunityException) {
             InviteState.Failed(failed.problem)
         }
     }
-    return invite
+    // The block starts after the first frame of a new choice, which still holds the old link.
+    val made = invite
+    if (made is InviteState.Ready && made.lifetime != lifetime) return InviteState.Making
+    return made
 }

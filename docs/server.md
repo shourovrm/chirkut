@@ -43,7 +43,7 @@ sent it.
 | `POST /owner/reset` | owner | deletes everything a community holds, after its name is typed |
 | `POST /owner/sign-out` | owner | clears the session cookie |
 | `GET /c/{c}` | anyone | name of the community and whether an invite is needed |
-| `POST /c/{c}/invites` | admin | makes an invite code; the old one stops working |
+| `POST /c/{c}/invites` | admin | makes an invite code that works once, for an hour, a day (the default) or a week; the old one stops working |
 | `POST /c/{c}/join` | anyone with the invite code | asks to join with a member key and an encrypted profile; the owner's recovery code makes an admin at once |
 | `GET /c/{c}/members` | member | members with role and encrypted profile; admins also see people waiting |
 | `POST /c/{c}/members/{key}/approve` | admin | lets a waiting person in |
@@ -85,7 +85,7 @@ admin shared earlier and pastes it into the form.
 - Call setup travels as ordinary sealed messages. The server has no call
   request of its own.
 - A message that is not collected is deleted after 30 days, a file after 30
-  days, a used invite or key package at once.
+  days, a used invite or key package at once. An invite is refused once its time has passed.
 - When a message arrives for a member who has no open WebSocket, the server
   asks the push relay to wake that member's push address. The request holds
   the push address and nothing else.

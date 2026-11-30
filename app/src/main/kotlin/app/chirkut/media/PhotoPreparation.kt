@@ -14,8 +14,9 @@ private const val JPEG_TYPE = "image/jpeg"
 private const val GIF_TYPE = "image/gif"
 private const val LARGEST_SAMPLE_SIZE = 64
 
-// Everything that says where, when, with what or by whom a photo was taken. The picture's own
-// facts (size, orientation, colour) stay.
+// Everything that says where, when, with what or by whom a photo was taken, including the
+// fractions of a second and the time zone offsets of its dates. The picture's own facts (size,
+// orientation, colour) stay.
 private val IDENTIFYING_TAGS = listOf(
     ExifInterface.TAG_GPS_LATITUDE,
     ExifInterface.TAG_GPS_LATITUDE_REF,
@@ -49,7 +50,8 @@ private val IDENTIFYING_TAGS = listOf(
     ExifInterface.TAG_SOFTWARE,
     ExifInterface.TAG_ARTIST,
     ExifInterface.TAG_COPYRIGHT,
-    // No constant in the platform class for these; a phone that does not know one ignores it.
+    // No constant in the platform class for the names from here to the dates; a phone that does
+    // not know one ignores it.
     "CameraOwnerName",
     "BodySerialNumber",
     "LensMake",
@@ -62,13 +64,20 @@ private val IDENTIFYING_TAGS = listOf(
     ExifInterface.TAG_MAKER_NOTE,
     ExifInterface.TAG_DATETIME,
     ExifInterface.TAG_DATETIME_ORIGINAL,
-    ExifInterface.TAG_DATETIME_DIGITIZED
+    ExifInterface.TAG_DATETIME_DIGITIZED,
+    "SubSecTime",
+    "SubSecTimeOriginal",
+    "SubSecTimeDigitized",
+    "OffsetTime",
+    "OffsetTimeOriginal",
+    "OffsetTimeDigitized"
 )
 
 /**
  * Makes a copied photo ready to send, without its identifying metadata. Up to the send limit
- * the picture stays as it is: a JPEG is cleaned in place, a GIF has no such metadata and keeps
- * its animation, and any other format (PNG, WebP, HEIC, BMP) is re-encoded at full resolution
+ * the picture stays as it is: a JPEG is cleaned in place (its tags, then its XMP, IPTC and
+ * comment segments and anything after its end), a GIF is cleaned in place and keeps its
+ * animation, and any other format (PNG, WebP, HEIC, BMP) is re-encoded at full resolution
  * as high-quality JPEG, because the platform ExifInterface cannot rewrite it. Over the limit the
  * photo is re-encoded as JPEG, scaled down until it fits. Throws IOException when that fails.
  * Blocks, so call it off the main thread.
@@ -77,8 +86,8 @@ fun preparePhoto(context: Context, photo: File): StoredAttachment {
     val type = imageType(photo)
     val ready = when {
         photo.length() > MAX_FILE_BYTES -> encodeToFit(context, photo)
-        type == JPEG_TYPE -> photo.also(::removeIdentifyingTags)
-        type == GIF_TYPE -> photo
+        type == JPEG_TYPE -> photo.also(::cleanJpeg)
+        type == GIF_TYPE -> photo.also(::removeGifMetadata)
         else -> encodeJpeg(context, photo, sampleSize = 1)
     }
     if (ready != photo) photo.delete()
@@ -91,10 +100,12 @@ private fun imageType(photo: File): String? {
     return bounds.outMimeType
 }
 
-private fun removeIdentifyingTags(photo: File) {
+private fun cleanJpeg(photo: File) {
     val exif = ExifInterface(photo.path)
     for (tag in IDENTIFYING_TAGS) exif.setAttribute(tag, null)
     exif.saveAttributes()
+    // ExifInterface leaves the XMP and IPTC segments and a motion photo's video as they were.
+    removeJpegMetadata(photo)
 }
 
 // Halves the picture's sides, one step at a time, until the JPEG fits.

@@ -46,4 +46,8 @@
   <string name="media_gallery">গ্যালারি</string>
   <string name="media_camera">ক্যামেরা</string>
   <string name="media_delivered">পৌঁছেছে</string>
+  <string name="media_clean_title">অবস্থানের তথ্য ছাড়া পাঠাবেন?</string>
+  <string name="media_clean_text">আসল ফাইলে দেখা যেতে পারে এটি কোথায়, কখন আর কোন ফোনে তোলা হয়েছিল।</string>
+  <string name="media_clean_and_send">তথ্য সরিয়ে পাঠান</string>
+  <string name="media_send_original">আসলটি পাঠান</string>
 </resources>

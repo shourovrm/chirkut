@@ -46,4 +46,8 @@
   <string name="media_gallery">Gallery</string>
   <string name="media_camera">Camera</string>
   <string name="media_delivered">Delivered</string>
+  <string name="media_clean_title">Send without location details?</string>
+  <string name="media_clean_text">The original may show where and when it was taken and with which device.</string>
+  <string name="media_clean_and_send">Remove and send</string>
+  <string name="media_send_original">Send original</string>
 </resources>
