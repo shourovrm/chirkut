@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="skin_chat_title">Chat skin</string>
+  <string name="settings_community_skin">Community skin</string>
+  <string name="skin_same_as_chat">Same as the chat</string>
+  <string name="skin_same_as_each_chat">Same as each chat</string>
+  <string name="skin_section_only_me">Only for me</string>
+  <string name="skin_section_everyone">For everyone in this chat</string>
+  <string name="skin_section_community">For the whole community</string>
+  <string name="skin_own_wins_note">Your own choice always shows on your phone.</string>
+  <string name="skin_failed">Could not change the skin. Try again.</string>
+  <string name="skin_chirkut">Chirkut</string>
+  <string name="skin_river">River</string>
+  <string name="skin_mustard">Mustard field</string>
+  <string name="skin_flame_tree">Flame tree</string>
+  <string name="skin_tea_garden">Tea garden</string>
+  <string name="skin_dusk">Dusk</string>
+</resources>

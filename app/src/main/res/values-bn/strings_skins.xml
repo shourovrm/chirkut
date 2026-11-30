@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="skin_chat_title">চ্যাটের সাজ</string>
+  <string name="settings_community_skin">কমিউনিটির সাজ</string>
+  <string name="skin_same_as_chat">চ্যাটের মতোই</string>
+  <string name="skin_same_as_each_chat">প্রতিটি চ্যাটের মতো</string>
+  <string name="skin_section_only_me">শুধু আমার জন্য</string>
+  <string name="skin_section_everyone">এই চ্যাটের সবার জন্য</string>
+  <string name="skin_section_community">পুরো কমিউনিটির জন্য</string>
+  <string name="skin_own_wins_note">আপনার নিজের পছন্দই আপনার ফোনে সবসময় দেখা যায়।</string>
+  <string name="skin_failed">সাজ বদলানো যায়নি। আবার চেষ্টা করুন।</string>
+  <string name="skin_chirkut">চিরকুট</string>
+  <string name="skin_river">নদী</string>
+  <string name="skin_mustard">সরষে খেত</string>
+  <string name="skin_flame_tree">কৃষ্ণচূড়া</string>
+  <string name="skin_tea_garden">চা-বাগান</string>
+  <string name="skin_dusk">গোধূলি</string>
+</resources>

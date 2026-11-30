@@ -35,7 +35,9 @@ data class ChatBarActions(
     val onCall: () -> Unit,
     val onDisappearing: () -> Unit,
     // Null for a chat that cannot take more people.
-    val onAddPeople: (() -> Unit)? = null
+    val onAddPeople: (() -> Unit)? = null,
+    // Null for a sample chat, which has no skin to choose.
+    val onChatSkin: (() -> Unit)? = null
 )
 
 class SelectionActions(
@@ -115,6 +117,15 @@ private fun ChatMenu(actions: ChatBarActions) {
                     onClick = {
                         open = false
                         addPeople()
+                    }
+                )
+            }
+            actions.onChatSkin?.let { chatSkin ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.skin_chat_title)) },
+                    onClick = {
+                        open = false
+                        chatSkin()
                     }
                 )
             }

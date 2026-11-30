@@ -12,9 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import app.chirkut.R
+import app.chirkut.appearance.ChatSkin
 import app.chirkut.settings.AppLanguage
 import app.chirkut.settings.TextSize
 import app.chirkut.settings.ThemeChoice
+import app.chirkut.ui.components.NoSkinRow
+import app.chirkut.ui.components.SkinPicker
 import app.chirkut.ui.theme.Spacing
 
 @Composable
@@ -36,6 +39,11 @@ fun AppearanceScreen(access: SettingsAccess, nav: SettingsNav) {
             labelOf(settings.textSize),
             onClick = { nav.open(TEXT_SIZE_ROUTE) }
         )
+        ValueRow(
+            R.string.skin_chat_title,
+            ownSkinLabel(settings.ownSkin),
+            onClick = { nav.open(SKIN_ROUTE) }
+        )
     }
 }
 
@@ -53,6 +61,22 @@ fun ThemeScreen(access: SettingsAccess, nav: SettingsNav) {
         access.change { it.copy(theme = picked) }
     }
     ChoiceScreen(R.string.settings_theme, choice, nav.back)
+}
+
+/** The skin for all chats on this phone. The skin chosen for one chat on this phone is first. */
+@Composable
+fun ChatSkinSettingsScreen(access: SettingsAccess, nav: SettingsNav) {
+    val selected = ChatSkin.fromId(access.current.ownSkin)
+    SettingsPage(R.string.skin_chat_title, nav.back) {
+        SkinPicker(
+            selected,
+            onSelect = { picked -> access.change { it.copy(ownSkin = picked.id) } }
+        ) {
+            NoSkinRow(R.string.skin_same_as_each_chat, selected == null) {
+                access.change { it.copy(ownSkin = "") }
+            }
+        }
+    }
 }
 
 @Composable

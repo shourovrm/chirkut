@@ -1,18 +1,29 @@
 package app.chirkut.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.appearance.ChatSkin
 import app.chirkut.community.Standing
+import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.communitySkin
 import app.chirkut.settings.NewMembers
 import app.chirkut.settings.WhoCan
+import app.chirkut.ui.components.SkinPicker
+import app.chirkut.ui.components.label
+import app.chirkut.ui.conversation.chooseCommunitySkin
 import app.chirkut.ui.people.ROUTE_INVITE
 import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.start.rememberMembers
+import kotlinx.coroutines.launch
 
 /** Mute, Leave and, for an admin, the rules of one community. */
 @Composable
@@ -64,4 +75,32 @@ private fun AdminRows(nav: SettingsNav) {
     )
     val adminCount = members.count { it.roleOf() == Standing.Admin }
     ValueRow(R.string.section_admins, adminCount.toString(), onClick = {})
+    CommunitySkinRow(nav)
+}
+
+// Hidden where there is no community to set it for.
+@Composable
+private fun CommunitySkinRow(nav: SettingsNav) {
+    val service = remember { ChatServices.current } ?: return
+    val id by remember(service) { service.communitySkin() }.collectAsState(initial = null)
+    ValueRow(
+        R.string.settings_community_skin,
+        ChatSkin.fromId(id)?.label(),
+        onClick = { nav.open(COMMUNITY_SKIN_ROUTE) }
+    )
+}
+
+/** Picks the skin of the whole community. Only an admin reaches it. */
+@Composable
+fun CommunitySkinScreen(nav: SettingsNav) {
+    val service = remember { ChatServices.current } ?: return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val id by remember(service) { service.communitySkin() }.collectAsState(initial = null)
+    SettingsPage(R.string.settings_community_skin, nav.back) {
+        SkinPicker(
+            ChatSkin.fromId(id),
+            onSelect = { skin -> scope.launch { service.chooseCommunitySkin(skin, context) } }
+        )
+    }
 }
