@@ -9,30 +9,29 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
-private const val TYPE_GROUP = "group"
-private const val TYPE_ANNOUNCEMENTS = "announcements"
-
 /**
  * The chats of this member: lists them, starts them, sends and receives. The screens use
- * this and never the Messenger or the tables directly. onCall gets the call setup items.
+ * this and never the Messenger or the tables directly.
  */
 class ChatService(
     val storage: ChatStorage,
     internal val session: Session,
     val members: CommunityMembers,
-    val vault: FileVault,
-    onCall: suspend (ByteArray, CallBody) -> Unit = { _, _ -> }
+    val vault: FileVault
 ) {
     val ownKey: String = session.self.publicKey.toHex()
     private val outbox = ChatOutbox(storage.messages, session.messenger, ownKey)
-    private val mailbox = ChatRefresh(storage, ReceivedItems(storage, ownKey, members, onCall))
+    private val mailbox = ChatRefresh(storage, ReceivedItems(storage, ownKey, members))
 
     fun chatList(): Flow<List<ChatListRow>> = storage.chats.observeList(ownKey)
 
     fun conversation(chatId: String): Flow<Conversation> {
         val messages = storage.messages.observe(chatId)
         val votes = storage.votes.observe(chatId)
-        return combine(messages, votes) { shown, cast -> Conversation(shown, cast) }
+        val reactions = storage.votes.observeReactions(chatId)
+        return combine(messages, votes, reactions) { shown, cast, given ->
+            Conversation(shown, cast, given)
+        }
     }
 
     /** The ids of the notices with an event that this member marked Going. */
@@ -63,10 +62,7 @@ class ChatService(
         val chatId = newId()
         session.messenger.startChat(chatId, contacts.map { it.key })
         storage.chats.setInfo(chatId, title, kind)
-        if (kind != ChatKind.Person) {
-            val type = if (kind == ChatKind.Announcements) TYPE_ANNOUNCEMENTS else TYPE_GROUP
-            send(chatId, ChatInfoBody(newId(), System.currentTimeMillis(), title, type))
-        }
+        if (kind != ChatKind.Person) sendInfo(chatId, title, kind)
         return chatId
     }
 

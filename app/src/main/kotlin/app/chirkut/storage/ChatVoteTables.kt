@@ -23,7 +23,7 @@ class StoredVote(
 @Entity(tableName = "going")
 class StoredGoing(@PrimaryKey val noticeId: String)
 
-/** The votes cast in polls, and the events this member is going to. */
+/** What members answer: their votes, their reactions, and the events this member goes to. */
 @Dao
 interface VoteDao {
     @Query("SELECT * FROM vote WHERE chatId = :chatId")
@@ -31,6 +31,19 @@ interface VoteDao {
 
     @Upsert
     suspend fun save(vote: StoredVote)
+
+    @Query("SELECT * FROM reaction WHERE chatId = :chatId AND emoji != ''")
+    fun observeReactions(chatId: String): Flow<List<StoredReaction>>
+
+    @Query("SELECT * FROM reaction WHERE messageId = :messageId AND memberKey = :memberKey")
+    suspend fun reaction(messageId: String, memberKey: String): StoredReaction?
+
+    @Upsert
+    suspend fun save(reaction: StoredReaction)
+
+    /** Deletes the reactions to messages that are no longer on this phone. */
+    @Query("DELETE FROM reaction WHERE messageId NOT IN (SELECT id FROM message)")
+    suspend fun deleteOrphanReactions()
 
     @Query("SELECT noticeId FROM going")
     fun observeGoing(): Flow<List<String>>

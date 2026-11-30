@@ -19,5 +19,8 @@ class ChatRefresh(private val storage: ChatStorage, private val received: Receiv
     /** Deletes the messages whose disappear time has passed. */
     suspend fun visit() = lock.withLock { tidy() }
 
-    private suspend fun tidy() = storage.messages.deleteExpired(System.currentTimeMillis())
+    private suspend fun tidy() {
+        storage.messages.deleteExpired(System.currentTimeMillis())
+        storage.votes.deleteOrphanReactions()
+    }
 }

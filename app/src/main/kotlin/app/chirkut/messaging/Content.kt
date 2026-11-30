@@ -101,6 +101,21 @@ data class DeleteBody(override val id: String, override val at: Long, val target
     override val kind: String get() = KIND_DELETE
 }
 
+/** The sender's reaction to one message. A later one replaces it; an empty emoji removes it. */
+data class ReactionBody(
+    override val id: String,
+    override val at: Long,
+    val target: String,
+    val emoji: String
+) : Content {
+    override val kind: String get() = KIND_REACTION
+}
+
+/** The skin everyone in the chat sees. In the announcements chat it is the whole community's. */
+data class SkinBody(override val id: String, override val at: Long, val skin: String) : Content {
+    override val kind: String get() = KIND_SKIN
+}
+
 sealed interface NoticeAttachmentBody
 
 data class NoticeEventBody(val whenText: String, val place: String) : NoticeAttachmentBody
@@ -118,7 +133,7 @@ data class NoticeBody(
     override val kind: String get() = KIND_NOTICE
 }
 
-/** step is offer, answer, candidate, hangup or decline. A call is not stored. */
+/** step is one of the call steps in docs/messaging.md. */
 data class CallBody(
     override val id: String,
     override val at: Long,
@@ -159,6 +174,8 @@ const val KIND_DELETE = "delete"
 const val KIND_NOTICE = "notice"
 const val KIND_CALL = "call"
 const val KIND_CHAT = "chat"
+const val KIND_REACTION = "reaction"
+const val KIND_SKIN = "skin"
 
 /** True for contents that are shown as a message. The rest change something else. */
 val Content.isShown: Boolean
@@ -167,4 +184,6 @@ val Content.isShown: Boolean
         this !is ReceivedBody &&
         this !is DeleteBody &&
         this !is CallBody &&
+        this !is ReactionBody &&
+        this !is SkinBody &&
         this !is ChatInfoBody

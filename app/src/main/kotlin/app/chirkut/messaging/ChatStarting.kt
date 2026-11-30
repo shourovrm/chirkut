@@ -10,6 +10,8 @@ import app.chirkut.storage.StoredChat
 private const val TAG = "ChatStarting"
 private const val ANNOUNCEMENTS_TITLE = "announcements"
 private const val SELF_TITLE = "self"
+private const val TYPE_GROUP = "group"
+private const val TYPE_ANNOUNCEMENTS = "announcements"
 
 /** The chat with this person, started if there is none. */
 suspend fun ChatService.startPerson(contact: Contact): String =
@@ -37,9 +39,23 @@ suspend fun ChatService.startSelf(): String {
 suspend fun ChatService.startAnnouncements(): String =
     startChat(ANNOUNCEMENTS_TITLE, ChatKind.Announcements, members.everyone())
 
-/** Adds people to a chat that exists. Throws like [startChat]. */
-suspend fun ChatService.addPeople(chatId: String, contacts: List<Contact>) =
+/** Tells the members of a group or the announcements chat what it is called. */
+internal suspend fun ChatService.sendInfo(chatId: String, title: String, kind: ChatKind) {
+    val type = if (kind == ChatKind.Announcements) TYPE_ANNOUNCEMENTS else TYPE_GROUP
+    send(chatId, ChatInfoBody(newId(), System.currentTimeMillis(), title, type))
+}
+
+/**
+ * Adds people to a chat that exists. Throws like [startChat]. What was said before does not
+ * reach them, so the chat's name and skin are sent again.
+ */
+suspend fun ChatService.addPeople(chatId: String, contacts: List<Contact>) {
     session.messenger.addMembers(chatId, contacts.map { it.key })
+    val chat = storage.chats.chat(chatId) ?: return
+    sendInfo(chatId, chat.title, chat.kind)
+    val skin = storage.skins.shared(chatId) ?: return
+    send(chatId, SkinBody(newId(), System.currentTimeMillis(), skin))
+}
 
 /**
  * Adds the members who are not in the announcements chat yet, such as people let in after it

@@ -29,7 +29,10 @@ class ContentTest {
             NoticeBody("a", 19, "Fee", "", NoticePollBody("Raise?", listOf("Yes", "No"))),
             NoticeBody("b", 20, "Gate", "11 pm"),
             CallBody("c", 21, call = "x", step = "offer", data = "sdp"),
-            ChatInfoBody("d", 22, "Building 14", "group")
+            ChatInfoBody("d", 22, "Building 14", "group"),
+            ReactionBody("e", 23, target = "1", emoji = "❤️"),
+            ReactionBody("f", 24, target = "1", emoji = ""),
+            SkinBody("g", 25, skin = "river")
         )
         for (content in contents) assertEquals(content, roundTrip(content))
     }
@@ -53,5 +56,7 @@ class ContentTest {
         assertFalse(ReadBody("1", 1, "2").isShown)
         assertFalse(CallBody("1", 1, "x", "offer", "").isShown)
         assertFalse(ChatInfoBody("1", 1, "t", "group").isShown)
+        assertFalse(ReactionBody("1", 1, "2", "👍").isShown)
+        assertFalse(SkinBody("1", 1, "river").isShown)
     }
 }

@@ -12,8 +12,8 @@ import app.chirkut.messaging.CHAT_FILES
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.ChatStorage
 import app.chirkut.messaging.MessageNotifier
-import app.chirkut.messaging.chatStorage
 import app.chirkut.messaging.chatVault
 import app.chirkut.messaging.roomMessagingStore
 import app.chirkut.settings.SettingsRepository
@@ -85,7 +85,7 @@ class ChirkutApplication : Application() {
     }
 
     private fun chatServiceFor(session: Session) = ChatService(
-        database.chatStorage(),
+        ChatStorage(database),
         session,
         StoredMembers(database.communityMembers(), session.self.publicKey),
         chatVault(filesDir, session)

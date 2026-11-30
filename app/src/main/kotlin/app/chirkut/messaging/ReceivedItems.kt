@@ -10,12 +10,11 @@ private const val TAG = "ChatReceiving"
 private const val TYPE_ANNOUNCEMENTS = "announcements"
 private const val SHORT_KEY = 6
 
-/** Applies the items Messenger.collect returned: votes, read marks, notices, names, calls. */
+/** Applies the items Messenger.collect returned: votes, reactions, read marks, names, skins. */
 class ReceivedItems(
     private val storage: ChatStorage,
     private val ownKey: String,
-    private val members: CommunityMembers,
-    private val onCall: suspend (ByteArray, CallBody) -> Unit
+    private val members: CommunityMembers
 ) {
     suspend fun apply(items: List<ChatItem>) {
         for (item in items) {
@@ -38,9 +37,19 @@ class ReceivedItems(
             is ReadBody -> seenUpTo(item, content.upTo)
             is ReceivedBody -> receivedUpTo(item, content.upTo)
             is DeleteBody -> deleteUnseen(item, content.targets)
-            is ChatInfoBody -> rename(item, content)
+            is ChatInfoBody, is SkinBody -> changeChat(item, content)
             is NoticeBody -> dropUnlessAdmin(item, content)
-            is CallBody -> onCall(item.senderKey, content)
+            is ReactionBody -> storage.saveReaction(item.chatId, sender, content)
+            else -> Unit
+        }
+    }
+
+    // What every member of the chat sees of the chat itself: its name and its skin.
+    private suspend fun changeChat(item: ChatItem, content: Content) {
+        val fromAdmin = members.isAdmin(item.senderKey)
+        when (content) {
+            is ChatInfoBody -> rename(item, content, fromAdmin)
+            is SkinBody -> storage.saveSkin(item.chatId, content, fromAdmin)
             else -> Unit
         }
     }
@@ -77,8 +86,8 @@ class ReceivedItems(
     }
 
     // Any member of the chat may name it; only an admin may make it the announcements chat.
-    private suspend fun rename(item: ChatItem, info: ChatInfoBody) {
-        val announcements = info.type == TYPE_ANNOUNCEMENTS && members.isAdmin(item.senderKey)
+    private suspend fun rename(item: ChatItem, info: ChatInfoBody, fromAdmin: Boolean) {
+        val announcements = info.type == TYPE_ANNOUNCEMENTS && fromAdmin
         val kind = if (announcements) ChatKind.Announcements else ChatKind.Group
         storage.chats.setInfo(item.chatId, info.title, kind)
     }

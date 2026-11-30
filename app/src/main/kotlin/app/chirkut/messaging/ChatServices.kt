@@ -17,15 +17,6 @@ object ChatServices {
     var current: ChatService? = null
 }
 
-/** The tables of the chats, taken from the database. */
-fun ChirkutDatabase.chatStorage() = ChatStorage(
-    chatDao(),
-    chatMemberDao(),
-    messageDao(),
-    voteDao(),
-    keyPackageDao()
-)
-
 /** The MessagingStore for the session's Messenger. contacts is the member table's lookup. */
 fun ChirkutDatabase.roomMessagingStore(contacts: suspend (ByteArray) -> Contact?) =
     RoomMessagingStore(chatDao(), chatMemberDao(), messageDao(), keyPackageDao(), contacts)

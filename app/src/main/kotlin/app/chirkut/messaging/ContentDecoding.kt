@@ -34,17 +34,13 @@ private val decoders: Map<String, Decoder> = mapOf(
     KIND_DELETE to ::decodeDelete,
     KIND_NOTICE to ::decodeNotice,
     KIND_CALL to ::decodeCall,
-    KIND_CHAT to ::decodeChatInfo
+    KIND_CHAT to ::decodeChatInfo,
+    KIND_REACTION to ::decodeReaction,
+    KIND_SKIN to ::decodeSkin
 )
-
-internal fun decodeVote(json: JSONObject, id: String, at: Long): Content =
-    VoteBody(id, at, json.getString("poll"), json.getInt("option"))
 
 internal fun decodeCall(json: JSONObject, id: String, at: Long): Content =
     CallBody(id, at, json.getString("call"), json.getString("step"), json.getString("data"))
-
-internal fun decodeChatInfo(json: JSONObject, id: String, at: Long): Content =
-    ChatInfoBody(id, at, json.getString("title"), json.getString("type"))
 
 internal fun JSONObject.optionalString(name: String): String? =
     if (has(name)) getString(name) else null

@@ -25,6 +25,9 @@ class ConversationState(
     var confirmingDelete by mutableStateOf(false)
     var replyingTo by mutableStateOf<Quote?>(null)
     var draftPhoto by mutableStateOf<StoredAttachment?>(null)
+
+    /** A photo or video picked as a file, until the person says how to send it. */
+    var fileToCheck by mutableStateOf<StoredAttachment?>(null)
     var attaching by mutableStateOf(false)
     var writingPoll by mutableStateOf(false)
     var usingCamera by mutableStateOf(false)

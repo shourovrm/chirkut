@@ -5,6 +5,7 @@ import java.time.format.DateTimeParseException
 
 /**
  * Every setting that belongs to the phone, with the defaults of docs/settings.md.
+ * An empty ownSkin follows the skin of each chat and the community; else it is a ChatSkin id.
  * A ringtone or sound is empty for the app's own tone, otherwise the address of a phone
  * tone. Quiet hours are stored as text such as 23:00.
  */
@@ -44,6 +45,7 @@ data class AppSettings(
     val language: AppLanguage = AppLanguage.English,
     val theme: ThemeChoice = ThemeChoice.SameAsPhone,
     val textSize: TextSize = TextSize.Default,
+    val ownSkin: String = "",
     val sendReports: Boolean = false,
     val askAfterCall: Boolean = true
 ) {
@@ -98,7 +100,8 @@ data class AppSettings(
     private fun appearanceStored() = mapOf(
         "language" to language.name,
         "theme" to theme.name,
-        "textSize" to textSize.name
+        "textSize" to textSize.name,
+        "ownSkin" to ownSkin
     )
 
     private fun reportsStored() = mapOf(
@@ -165,7 +168,8 @@ private fun AppSettings.readPrivacy(stored: Map<String, String>) = copy(
 private fun AppSettings.readAppearance(stored: Map<String, String>) = copy(
     language = stored.choice("language", language),
     theme = stored.choice("theme", theme),
-    textSize = stored.choice("textSize", textSize)
+    textSize = stored.choice("textSize", textSize),
+    ownSkin = stored["ownSkin"] ?: ownSkin
 )
 
 private fun AppSettings.readReports(stored: Map<String, String>) = copy(
