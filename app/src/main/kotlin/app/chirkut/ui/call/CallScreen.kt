@@ -98,7 +98,7 @@ internal fun CallGround(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun CallIdentity(party: CallParty, stateLine: String) {
+internal fun CallIdentity(party: CallParty, stateLine: String) {
     Watermark(modifier = Modifier.fillMaxWidth()) {
         PersonAvatar(party.memberKey, Sizes.largeAvatar) {
             Avatar(party.initials, party.colorIndex, Sizes.largeAvatar)

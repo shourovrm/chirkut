@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -16,29 +17,35 @@ import org.webrtc.VideoTrack
 
 private const val TAG = "VideoView"
 
-/** Draws a [feed] from the call. It draws nothing until the feed has a track. */
+/**
+ * Draws a [feed] from the call. It draws nothing until the feed has a track. An [overlay]
+ * picture is drawn above the other pictures; by default that is our own.
+ */
 @Composable
-fun VideoView(feed: VideoFeed, modifier: Modifier = Modifier) {
-    var renderer by remember { mutableStateOf<SurfaceViewRenderer?>(null) }
-    AndroidView(
-        factory = { context -> newRenderer(context, feed).also { renderer = it } },
-        modifier = modifier
-    )
-    DisposableEffect(feed.track, renderer) {
-        val view = renderer
-        val track = feed.track
-        if (view != null) track?.addSink(view)
-        onDispose { if (view != null) dropSink(track, view) }
+fun VideoView(feed: VideoFeed, modifier: Modifier = Modifier, overlay: Boolean = feed.own) {
+    // A surface keeps its layer and mirroring from when it was made, so a change makes a new one.
+    key(overlay, feed.own) {
+        var renderer by remember { mutableStateOf<SurfaceViewRenderer?>(null) }
+        AndroidView(
+            factory = { context -> newRenderer(context, feed, overlay).also { renderer = it } },
+            modifier = modifier
+        )
+        DisposableEffect(feed.track, renderer) {
+            val view = renderer
+            val track = feed.track
+            if (view != null) track?.addSink(view)
+            onDispose { if (view != null) dropSink(track, view) }
+        }
+        DisposableEffect(Unit) { onDispose { renderer?.release() } }
     }
-    DisposableEffect(Unit) { onDispose { renderer?.release() } }
 }
 
-private fun newRenderer(context: Context, feed: VideoFeed): SurfaceViewRenderer {
+private fun newRenderer(context: Context, feed: VideoFeed, overlay: Boolean): SurfaceViewRenderer {
     val view = SurfaceViewRenderer(context)
     view.init(feed.egl, null)
     view.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
     view.setMirror(feed.own)
-    view.setZOrderMediaOverlay(feed.own)
+    view.setZOrderMediaOverlay(overlay)
     return view
 }
 
