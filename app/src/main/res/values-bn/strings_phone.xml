@@ -16,7 +16,7 @@
   <string name="phone_error_failed">কাজটি হয়নি। আবার চেষ্টা করুন।</string>
   <string name="phone_admin_only_invite">শুধু অ্যাডমিনরা মানুষকে আমন্ত্রণ জানাতে পারেন।</string>
   <string name="phone_autostart_title">অটোস্টার্ট চালু করুন</string>
-  <string name="phone_autostart_text">চিরকুট বন্ধ থাকলে এই ফোন কল ও মেসেজ আসতে দেয় না। সেগুলো পেতে চিরকুটের জন্য অটোস্টার্ট চালু করুন।</string>
+  <string name="phone_autostart_text">চিরকুট বন্ধ থাকলে এই ফোন কল ও মেসেজ আসা আটকে দিতে পারে। সেগুলো পেতে চিরকুটের জন্য অটোস্টার্ট চালু করুন। কিছু ফোনে এর নাম Auto launch বা App launch, অথবা এটি Battery-র ভেতরে থাকে।</string>
   <string name="phone_autostart_open">সেটিংস খুলুন</string>
   <string name="phone_autostart_later">এখন নয়</string>
 </resources>

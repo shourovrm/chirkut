@@ -16,7 +16,7 @@
   <string name="phone_error_failed">That did not work. Try again.</string>
   <string name="phone_admin_only_invite">Only admins can invite people.</string>
   <string name="phone_autostart_title">Turn on Autostart</string>
-  <string name="phone_autostart_text">This phone stops calls and messages from arriving while Chirkut is closed. Turn on Autostart for Chirkut to get them.</string>
+  <string name="phone_autostart_text">This phone may stop calls and messages from arriving while Chirkut is closed. Turn on Autostart for Chirkut to get them. Some phones call it Auto launch or App launch, or keep it under Battery.</string>
   <string name="phone_autostart_open">Open settings</string>
   <string name="phone_autostart_later">Not now</string>
 </resources>
