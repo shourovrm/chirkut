@@ -50,7 +50,11 @@ fun MessageItem(message: ChatMessage, state: ConversationState) {
             .padding(horizontal = Spacing.dp16, vertical = Spacing.dp4),
         horizontalArrangement = if (own) Arrangement.End else Arrangement.Start
     ) {
-        Bubble(message, own, state)
+        Column(horizontalAlignment = if (own) Alignment.End else Alignment.Start) {
+            ReactionPicker(message, state)
+            Bubble(message, own, state)
+            ReactionChips(message, state)
+        }
     }
 }
 
