@@ -40,10 +40,18 @@ it is not built yet.
 `Messenger.startChat(chatId, memberKeys)` makes a chat for two people or
 many; `chatId` is 16 random bytes as hex. `send(chatId, content)` encrypts
 once and leaves a copy in each member's mailbox. `collect()` fetches the
-mailbox, stores what it can read and returns the items.
+mailbox and stores what it can read. An item cannot be decrypted twice, so it
+is stored together with the new state of its chat, in an inbox. It leaves the
+inbox once it has been handled, and so survives a lost connection and the app
+being stopped.
 
-Until push and the live connection are wired, the app calls `collect()`
-every 5 seconds while it is on screen.
+There is one `Messenger` at a time. Two would change the state of the same
+chats at once. No lock on that state is held during a request.
+
+On screen, and through a whole call, the app listens on `/live` and collects
+when a message arrives, and every 5 seconds in any case. A wake-up collects
+once. While a call rings off screen, a foreground service keeps the app
+running. The age of a call is counted in the server's time.
 
 ## Content
 

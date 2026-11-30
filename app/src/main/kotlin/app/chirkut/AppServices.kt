@@ -63,7 +63,7 @@ internal class AppCallServices(private val app: ChirkutApplication) : CallServic
     override suspend fun settings(): AppSettings =
         SettingsRepository(app.database.settings()).settings.first()
 
-    override fun appOnScreen(): Boolean = app.onScreen
+    override fun appOnScreen(): Boolean = app.onScreen.value
 }
 
 /** Whether a received item is a step of a call, which goes to the call center. */

@@ -4,6 +4,8 @@ import android.util.Log
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private const val LOG_TAG = "CommunityMembers"
@@ -41,11 +43,14 @@ class CommunityMembers(private val context: CommunityContext) {
         refresh()
     }
 
+    // Each new invite replaces the one before, so they are made in the order asked for.
+    private val inviting = Mutex()
+
     /** A new invite link; the one made before stops working. */
-    suspend fun inviteLink(lifetime: InviteLifetime): String {
+    suspend fun inviteLink(lifetime: InviteLifetime): String = inviting.withLock {
         val record = current()
         val code = context.serverFor(record).newInvite(lifetime)
-        return InviteLink(record.serverAddress, record.id, code, record.keys.secret).text()
+        InviteLink(record.serverAddress, record.id, code, record.keys.secret).text()
     }
 
     suspend fun setBlocked(memberKey: ByteArray, blocked: Boolean) {

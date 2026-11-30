@@ -16,6 +16,7 @@ import app.chirkut.messaging.ChatStorage
 import app.chirkut.messaging.MessageNotifier
 import app.chirkut.messaging.chatVault
 import app.chirkut.messaging.roomMessagingStore
+import app.chirkut.messaging.sendReceivedMarks
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.storage.CommunityContacts
@@ -24,6 +25,10 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -36,6 +41,7 @@ class ChirkutApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         background.launch { removeOldMedia() }
+        background.launch { runCommunityWhenNeeded() }
     }
 
     /** The member in their community. Null until the person has joined and been let in. */
@@ -54,14 +60,22 @@ class ChirkutApplication : Application() {
     }
 
     /** True while MainActivity is on screen; a message that arrives then needs no notification. */
-    @Volatile
-    var onScreen = false
+    val onScreen = MutableStateFlow(false)
 
     val callCenter: CallCenter by lazy {
         val reports = TestReportSender({ AppCallServices(this).settings() }, appVersion())
         CallCenter(this, AppCallServices(this), database.callHistory()) { report ->
             background.launch { reports.send(report) }
         }
+    }
+
+    // On screen, and through a whole call even when the app has left the screen: its steps
+    // must arrive at once.
+    private suspend fun runCommunityWhenNeeded() {
+        community.resume()
+        combine(onScreen, callCenter.current) { shown, call -> shown || call != null }
+            .distinctUntilChanged()
+            .collectLatest { needed -> if (needed) community.run() }
     }
 
     // Runs at each session start; the server keeps the latest address.
@@ -93,14 +107,12 @@ class ChirkutApplication : Application() {
 
     // What the community loop read from the mailbox: call steps ring or steer a call,
     // everything else is stored in its chat.
-    private fun deliver(items: List<ChatItem>) {
-        for (item in items.filter { it.isCallStep() }) {
-            callCenter.onCallContent(item.senderKey, item.content)
-        }
-        background.launch {
-            val chats = ChatServices.current ?: return@launch
-            chats.received(items)
-            if (!onScreen) notifyMessages(chats, items)
-        }
+    private suspend fun deliver(items: List<ChatItem>) {
+        for (item in items.filter { it.isCallStep() }) callCenter.onCallContent(item)
+        val chats = ChatServices.current ?: return
+        chats.received(items)
+        if (!onScreen.value) notifyMessages(chats, items)
+        // The marks are sent on their own, so that they do not hold back the next items.
+        background.launch { chats.sendReceivedMarks(items) }
     }
 }

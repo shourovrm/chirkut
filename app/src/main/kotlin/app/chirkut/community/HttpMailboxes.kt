@@ -26,22 +26,32 @@ class HttpMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
     override suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery) {
         val headers = JsonHeaders + ("Delivery-Token" to to.deliveryToken.toBase64Url())
         val body = jsonBody(
-            mapOf("message" to message.toBase64Url(), "wake" to (delivery == Delivery.Wake))
+            mapOf(
+                "message" to message.toBase64Url(),
+                "wake" to (delivery != Delivery.Quiet),
+                "urgent" to (delivery == Delivery.Urgent)
+            )
         )
         val path = endpoint.path("/mailboxes/${to.memberKey.toBase64Url()}")
         endpoint.http.send(ApiRequest("POST", path, body, signed = false, headers = headers))
     }
 
     override suspend fun waitingMessages(): List<WaitingMessage> {
-        val answer = endpoint.http.send(ApiRequest("GET", endpoint.path("/mailbox"))).json()
-        return answer.getJSONArray("messages").objects().map {
+        val response = endpoint.http.send(ApiRequest("GET", endpoint.path("/mailbox")))
+        val ahead = clockAhead(response)
+        return response.json().getJSONArray("messages").objects().map {
             WaitingMessage(
                 it.getLong("id").toString(),
                 it.getString("message").fromBase64Url(),
-                it.getLong("receivedAt")
+                it.getLong("receivedAt") + ahead
             )
         }
     }
+
+    // How far this phone's clock is ahead of the server's, so that the age of a message, such
+    // as a new call, does not depend on either clock being right.
+    private fun clockAhead(response: ApiResponse): Long =
+        if (response.sentAtMillis == 0L) 0 else System.currentTimeMillis() - response.sentAtMillis
 
     override suspend fun acknowledge(messageIds: List<String>) {
         if (messageIds.isEmpty()) return

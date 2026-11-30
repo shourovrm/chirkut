@@ -42,9 +42,9 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
     val failures: SharedFlow<Problem> = failed
 
     /** Receives what each visit to the mailbox read. The main session connects it. */
-    var onItems: (List<ChatItem>) -> Unit by loop::onItems
+    var onItems: suspend (List<ChatItem>) -> Unit by loop::onItems
 
-    /** Call once at app start: loads the saved community and rebuilds its Session. */
+    /** Loads the saved community and its Session, unless that was done already. */
     suspend fun resume() = activator.resume()
 
     /** Starts a community with the setup link of a server. Throws CommunityException. */
@@ -69,11 +69,14 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
     suspend fun inviteLink(lifetime: InviteLifetime): String =
         guarded { members.inviteLink(lifetime) }
 
-    /** One visit of the loop, for when a wake-up arrives while the app is not on screen. */
-    suspend fun visitOnce() = loop.visit()
+    /** For when a wake-up arrives while the app is not on screen: the mailbox comes first. */
+    suspend fun visitOnce() {
+        loop.visit()
+        loop.upkeep()
+    }
 
-    /** Runs the loop; cancel it when the app leaves the screen. */
-    suspend fun runWhileVisible() = loop.run()
+    /** Runs the loop; cancel it when the app is neither on screen nor in a call. */
+    suspend fun run() = loop.run()
 
     fun approve(memberKey: ByteArray) = act { members.approve(memberKey) }
 

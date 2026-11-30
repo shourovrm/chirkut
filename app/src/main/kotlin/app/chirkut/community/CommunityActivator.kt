@@ -3,14 +3,26 @@ package app.chirkut.community
 import app.chirkut.encryption.GroupEncryption
 import app.chirkut.messaging.Messenger
 import app.chirkut.storage.CommunityRecord
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private const val FORBIDDEN = 403
 private const val KEY_PACKAGES_AT_START = 20
 
 /** Turns a member who was let in into an active one, with a Session. */
 class CommunityActivator(private val context: CommunityContext) {
-    /** Loads the saved community at app start and rebuilds its Session if it was active. */
-    suspend fun resume() {
+    private val resuming = Mutex()
+
+    /**
+     * Loads the saved community and rebuilds its Session if it was active. The screen, a
+     * wake-up and a reply each call this. Only the first makes a Session: two would change
+     * the encrypted state of the same chats at once and make later messages unreadable.
+     */
+    suspend fun resume() = resuming.withLock {
+        if (context.app.session == null) load()
+    }
+
+    private suspend fun load() {
         dropUnboundKeyPackages()
         val record = context.communities.get() ?: return
         context.state.value = record
@@ -56,6 +68,7 @@ class CommunityActivator(private val context: CommunityContext) {
     private fun sessionFor(record: CommunityRecord): Session {
         val identity = identityOf(record.keys)
         val server = context.serverFor(record)
-        return Session(identity, server, Messenger(identity, server, context.store))
+        val live = LiveConnection(record.serverAddress, record.id, identity)
+        return Session(identity, server, Messenger(identity, server, context.store), live)
     }
 }

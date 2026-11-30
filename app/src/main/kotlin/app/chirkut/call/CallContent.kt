@@ -68,7 +68,7 @@ fun readCallContent(bytes: ByteArray): CallContent? = try {
     null
 }
 
-private fun stepName(signal: SignalMessage) = when (signal) {
+internal fun stepName(signal: SignalMessage) = when (signal) {
     is SignalMessage.Offer -> "offer"
     SignalMessage.Ringing -> "ringing"
     is SignalMessage.Answer -> "answer"

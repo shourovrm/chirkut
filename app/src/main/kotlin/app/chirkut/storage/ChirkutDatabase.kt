@@ -30,6 +30,7 @@ private const val VERSION_6 = 6
         StoredReaction::class,
         StoredChatSkin::class,
         StoredKeyPackage::class,
+        StoredItem::class,
         CallHistoryEntry::class
     ],
     version = VERSION_6,
@@ -55,7 +56,7 @@ abstract class ChirkutDatabase : RoomDatabase() {
 
     abstract fun chatSkinDao(): ChatSkinDao
 
-    abstract fun keyPackageDao(): KeyPackageDao
+    abstract fun messengerDao(): MessengerDao
 
     abstract fun callHistory(): CallHistoryDao
 }
@@ -78,7 +79,7 @@ private val MIGRATION_4_5 = object : Migration(VERSION_4, VERSION_5) {
     }
 }
 
-// Version 6: reactions to messages, and the skin of a chat.
+// Version 6: reactions to messages, the skin of a chat, and received items still to handle.
 private val MIGRATION_5_6 = object : Migration(VERSION_5, VERSION_6) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL(
@@ -89,6 +90,11 @@ private val MIGRATION_5_6 = object : Migration(VERSION_5, VERSION_6) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS chat_skin (chatId TEXT NOT NULL, shared TEXT, own TEXT, " +
                 "PRIMARY KEY(chatId))"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS inbox (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "chatId TEXT NOT NULL, senderKey TEXT NOT NULL, receivedAt INTEGER NOT NULL, " +
+                "content BLOB NOT NULL)"
         )
     }
 }

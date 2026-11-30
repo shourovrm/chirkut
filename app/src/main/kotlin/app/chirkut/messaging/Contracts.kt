@@ -10,11 +10,14 @@ class Contact(
     val photo: SealedFile? = null
 )
 
-/** A decrypted item of a chat. Each kind's fields are described in docs/messaging.md. */
+/**
+ * A decrypted item of a chat. Each kind's fields are described in docs/messaging.md.
+ * receivedAtMillis is when the server got it, told in this phone's clock.
+ */
 class ChatItem(
     val chatId: String,
     val senderKey: ByteArray,
-    val sentAtMillis: Long,
+    val receivedAtMillis: Long,
     val content: ByteArray
 )
 
@@ -40,5 +43,9 @@ interface MessagingStore {
 
     suspend fun deleteOwnKeyPackage(keyPackage: OwnKeyPackage)
 
-    suspend fun saveReceived(item: ChatItem)
+    /**
+     * Keeps [item] together with the state of its chat after reading it, or neither. The item
+     * cannot be decrypted a second time, so it stays in the inbox until it has been handled.
+     */
+    suspend fun saveReceived(item: ChatItem, chatState: ByteArray)
 }

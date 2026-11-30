@@ -14,9 +14,10 @@ private const val LOG_TAG = "HttpTransport"
 private const val NOT_REACHED = 0
 private const val FIRST_REFUSAL = 400
 private const val TIMEOUT_MILLIS = 20_000
-private const val MILLIS_PER_SECOND = 1000L
+internal const val MILLIS_PER_SECOND = 1000L
 
-class ApiResponse(val status: Int, val body: ByteArray) {
+/** [sentAtMillis] is the server's clock when it answered, or 0 when it did not say. */
+class ApiResponse(val status: Int, val body: ByteArray, val sentAtMillis: Long) {
     fun json(): JSONObject = JSONObject(body.decodeToString())
 }
 
@@ -72,7 +73,7 @@ class HttpTransport(private val origin: String, private val identity: Identity) 
         val stream = if (status < FIRST_REFUSAL) connection.inputStream else connection.errorStream
         val body = stream?.use { it.readBytes() } ?: ByteArray(0)
         if (status >= FIRST_REFUSAL) throw ServerException(status, errorText(body))
-        return ApiResponse(status, body)
+        return ApiResponse(status, body, connection.date)
     }
 
     // The server answers a refusal with {"error": "..."}.

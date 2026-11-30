@@ -19,7 +19,7 @@ object ChatServices {
 
 /** The MessagingStore for the session's Messenger. contacts is the member table's lookup. */
 fun ChirkutDatabase.roomMessagingStore(contacts: suspend (ByteArray) -> Contact?) =
-    RoomMessagingStore(chatDao(), chatMemberDao(), messageDao(), keyPackageDao(), contacts)
+    RoomMessagingStore(this, contacts)
 
 /** Where sealed files are opened to, inside the app's own files. */
 fun chatVault(filesDir: File, session: Session) =

@@ -3,10 +3,16 @@ package app.chirkut.messaging
 import app.chirkut.community.Delivery
 import app.chirkut.community.MailboxAddress
 import app.chirkut.community.Mailboxes
+import app.chirkut.community.ServerException
 import app.chirkut.community.WaitingMessage
 import app.chirkut.encryption.Identity
 import app.chirkut.encryption.OwnKeyPackage
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +27,12 @@ private class FakeServerState {
     val keyPackages = mutableMapOf<String, MutableList<ByteArray>>()
     var nextId = 0
     val deliveries = mutableListOf<Delivery>()
+
+    /** When set, clearing a mailbox fails as it does when the connection is lost. */
+    var offlineWhenClearing = false
+
+    /** When set, leaving a message waits for it, as on a slow connection. */
+    var slowDelivery: CompletableDeferred<Unit>? = null
 }
 
 private class FakeServer(private val state: FakeServerState, private val owner: ByteArray) :
@@ -33,6 +45,7 @@ private class FakeServer(private val state: FakeServerState, private val owner: 
         state.keyPackages[memberKey.hex()]?.removeFirstOrNull()
 
     override suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery) {
+        state.slowDelivery?.await()
         state.deliveries += delivery
         val id = "m${state.nextId++}"
         val box = state.mailboxes.getOrPut(to.memberKey.hex()) { mutableListOf() }
@@ -43,6 +56,7 @@ private class FakeServer(private val state: FakeServerState, private val owner: 
         state.mailboxes[owner.hex()].orEmpty().toList()
 
     override suspend fun acknowledge(messageIds: List<String>) {
+        if (state.offlineWhenClearing) throw ServerException(0, "offline")
         state.mailboxes[owner.hex()]?.removeAll { it.id in messageIds }
     }
 }
@@ -79,7 +93,8 @@ private class MemoryStore(private val everyone: List<Identity>) : MessagingStore
         keyPackages -= keyPackage
     }
 
-    override suspend fun saveReceived(item: ChatItem) {
+    override suspend fun saveReceived(item: ChatItem, chatState: ByteArray) {
+        states[item.chatId] = chatState
         received += item
     }
 }
@@ -163,6 +178,55 @@ class MessengerTest {
 
         assertEquals(0, bob.messenger.collect().items.size)
         assertEquals(1, bob.store.keyPackages.size)
+    }
+
+    @Test
+    fun aMessageIsKeptWhenClearingTheMailboxFails() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+
+        server.offlineWhenClearing = true
+        assertTrue(runCatching { bob.messenger.collect() }.isFailure)
+        server.offlineWhenClearing = false
+        bob.messenger.collect()
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+        bob.messenger.collect()
+
+        assertEquals(2, bob.store.received.size)
+    }
+
+    @Test
+    fun aSlowDeliveryDoesNotHoldBackReceiving() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+        bob.messenger.send("chat-1", hello, Delivery.Wake)
+
+        val slow = CompletableDeferred<Unit>()
+        server.slowDelivery = slow
+        val sending = launch { alice.messenger.send("chat-1", hello, Delivery.Wake) }
+        yield()
+        val collected = withTimeout(5_000) { alice.messenger.collect() }
+        slow.complete(Unit)
+        sending.join()
+
+        assertArrayEquals(hello, collected.items.single().content)
+    }
+
+    @Test
+    fun messagesOfOneChatArriveInTheOrderTheyWereSent() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        val texts = List(20) { "message $it" }
+
+        texts.map { text ->
+            launch { alice.messenger.send("chat-1", text.encodeToByteArray(), Delivery.Quiet) }
+        }.joinAll()
+
+        val items = bob.messenger.collect().items
+        assertEquals(texts, items.map { it.content.decodeToString() })
     }
 
     @Test

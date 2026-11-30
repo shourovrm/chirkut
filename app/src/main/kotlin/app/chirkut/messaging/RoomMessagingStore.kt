@@ -1,29 +1,33 @@
 package app.chirkut.messaging
 
+import android.util.Log
+import androidx.room.withTransaction
 import app.chirkut.encryption.OwnKeyPackage
-import app.chirkut.storage.ChatDao
 import app.chirkut.storage.ChatKind
-import app.chirkut.storage.ChatMemberDao
 import app.chirkut.storage.ChatSettings
-import app.chirkut.storage.KeyPackageDao
-import app.chirkut.storage.MessageDao
+import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.storage.MessageState
 import app.chirkut.storage.StoredBody
 import app.chirkut.storage.StoredChat
+import app.chirkut.storage.StoredItem
 import app.chirkut.storage.StoredKeyPackage
 import app.chirkut.storage.StoredMessage
+import org.json.JSONException
+
+private const val TAG = "RoomMessagingStore"
 
 /**
  * The MessagingStore on the encrypted database. contacts finds a member's name and delivery
  * token in the member table.
  */
 class RoomMessagingStore(
-    private val chats: ChatDao,
-    private val members: ChatMemberDao,
-    private val messages: MessageDao,
-    private val keyPackages: KeyPackageDao,
+    private val database: ChirkutDatabase,
     private val contacts: suspend (ByteArray) -> Contact?
 ) : MessagingStore {
+    private val chats = database.chatDao()
+    private val members = database.chatMemberDao()
+    private val messenger = database.messengerDao()
+
     override suspend fun groupState(chatId: String): ByteArray? = chats.groupState(chatId)
 
     // A chat that arrives by welcome has no row yet: it starts unnamed and ChatService names it.
@@ -49,24 +53,37 @@ class RoomMessagingStore(
     override suspend fun contact(memberKey: ByteArray): Contact? = contacts(memberKey)
 
     override suspend fun saveOwnKeyPackage(keyPackage: OwnKeyPackage) =
-        keyPackages.save(StoredKeyPackage(0, keyPackage.publicBytes, keyPackage.privateBytes))
+        messenger.save(StoredKeyPackage(0, keyPackage.publicBytes, keyPackage.privateBytes))
 
     override suspend fun ownKeyPackages(): List<OwnKeyPackage> =
-        keyPackages.all().map { OwnKeyPackage(it.publicBytes, it.privateBytes) }
+        messenger.keyPackages().map { OwnKeyPackage(it.publicBytes, it.privateBytes) }
 
     override suspend fun deleteOwnKeyPackage(keyPackage: OwnKeyPackage) =
-        keyPackages.delete(keyPackage.publicBytes)
+        messenger.deleteKeyPackage(keyPackage.publicBytes)
 
-    /**
-     * Keeps the contents that are shown as messages. Votes, read marks, chat names and calls
-     * are not messages: ChatService applies them from the items Messenger.collect returns.
-     */
-    override suspend fun saveReceived(item: ChatItem) {
-        val content = decodeContent(item.content)
-        if (!content.isShown) return
-        val body = StoredBody(content.at, content.kind, item.content.decodeToString())
+    override suspend fun saveReceived(item: ChatItem, chatState: ByteArray) {
         val sender = item.senderKey.toHex()
-        val message = StoredMessage(content.id, item.chatId, sender, body, MessageState.Delivered)
-        messages.insert(message)
+        val waiting = StoredItem(0, item.chatId, sender, item.receivedAtMillis, item.content)
+        val message = shownMessage(item, sender)
+        database.withTransaction {
+            saveGroupState(item.chatId, chatState)
+            messenger.save(waiting)
+            if (message != null) database.messageDao().insert(message)
+        }
+    }
+
+    private fun contentOf(item: ChatItem): Content? = try {
+        decodeContent(item.content)
+    } catch (unreadable: JSONException) {
+        Log.w(TAG, "an item of chat ${item.chatId} is not readable", unreadable)
+        null
+    }
+
+    // Votes, read marks, chat names and calls are not shown as messages: they are applied when
+    // the inbox is handled.
+    private fun shownMessage(item: ChatItem, sender: String): StoredMessage? {
+        val content = contentOf(item)?.takeIf { it.isShown } ?: return null
+        val body = StoredBody(content.at, content.kind, item.content.decodeToString())
+        return StoredMessage(content.id, item.chatId, sender, body, MessageState.Delivered)
     }
 }

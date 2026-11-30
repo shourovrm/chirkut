@@ -4,20 +4,33 @@ import android.util.Log
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.addNewMembersToAnnouncements
+import app.chirkut.messaging.hexToBytes
 import app.chirkut.storage.CommunityRecord
+import app.chirkut.storage.StoredItem
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val LOG_TAG = "CommunityLoop"
+
+// How often the mailbox is checked when the live connection says nothing.
 private const val POLL_MILLIS = 5_000L
+private const val RECONNECT_MILLIS = 3_000L
+private const val UPKEEP_MILLIS = 10_000L
 private const val FORBIDDEN = 403
-private const val VISITS_PER_MEMBER_REFRESH = 2
 private const val MIN_KEY_PACKAGES = 5
 private const val KEY_PACKAGES_TOP_UP = 20
 
 /**
- * What the app does while it is on screen: every 5 seconds it checks for approval, or
- * collects the mailbox and hands what it read to [onItems]. It also keeps key packages in
- * stock and refreshes the member list now and then.
+ * What the app does while it is on screen or in a call: it checks for approval, or collects
+ * the mailbox when the live connection says so and every 5 seconds, and hands what it read
+ * to [onItems]. Beside that it keeps key packages in stock and the member list fresh.
  */
 class CommunityLoop(
     private val context: CommunityContext,
@@ -25,25 +38,55 @@ class CommunityLoop(
     private val members: CommunityMembers,
     private val publisher: ProfilePublisher
 ) {
-    var onItems: (List<ChatItem>) -> Unit = {}
+    var onItems: suspend (List<ChatItem>) -> Unit = {}
 
-    private var visits = 0
+    // A wake-up may visit while the loop does, and each item must be handled once.
+    private val visiting = Mutex()
+    private val news = Channel<Unit>(Channel.CONFLATED)
+    private var published = false
 
-    /** Runs until the caller cancels it, for example when the app leaves the screen. */
-    suspend fun run() {
+    /** Runs until the caller cancels it. */
+    suspend fun run() = coroutineScope {
+        launch { stayConnected() }
+        // Apart from the visits, so that a slow request here does not hold back a call.
+        launch {
+            while (true) {
+                upkeep()
+                delay(UPKEEP_MILLIS)
+            }
+        }
         while (true) {
             visit()
-            delay(POLL_MILLIS)
+            withTimeoutOrNull(POLL_MILLIS) { news.receive() }
         }
     }
 
-    // A visit that fails because the server is unreachable is tried again at the next one.
-    suspend fun visit() {
+    private suspend fun stayConnected() {
+        while (true) {
+            context.app.session?.live?.listen { news.trySend(Unit) }
+            delay(RECONNECT_MILLIS)
+        }
+    }
+
+    /** One visit to the mailbox, or one question whether an admin has let this member in. */
+    suspend fun visit() = visiting.withLock {
+        attempt { record ->
+            if (record.standingOf() == Standing.Waiting) waitForApproval(record) else collect()
+        }
+    }
+
+    /** Keeps key packages, the own photo and the member list up to date. */
+    suspend fun upkeep() = attempt { record ->
+        if (record.standingOf() != Standing.Waiting) refresh()
+    }
+
+    // What fails because the server is unreachable is tried again the next time.
+    private suspend fun attempt(work: suspend (CommunityRecord) -> Unit) {
         val record = context.state.value ?: return
         try {
-            if (record.standingOf() == Standing.Waiting) waitForApproval(record) else work()
+            work(record)
         } catch (refused: ServerException) {
-            Log.w(LOG_TAG, "A visit to the community failed with status ${refused.status}", refused)
+            Log.w(LOG_TAG, "A request to the community failed: ${refused.status}", refused)
             val wasMember = record.standingOf() != Standing.Waiting
             if (refused.status == FORBIDDEN && wasMember) members.leave()
         }
@@ -54,21 +97,45 @@ class CommunityLoop(
         members.store(listed)
     }
 
-    private suspend fun work() {
+    // What was read is handed over even when the visit fails or is stopped halfway, and so is
+    // what an earlier run of the app could not hand over.
+    private suspend fun collect() {
         val session = context.app.session ?: return
-        val collected = session.messenger.collect()
-        if (collected.unreadable.isNotEmpty()) {
-            Log.w(LOG_TAG, "${collected.unreadable.size} messages could not be read")
+        try {
+            val unreadable = session.messenger.collect().unreadable
+            if (unreadable.isNotEmpty()) {
+                Log.w(LOG_TAG, "${unreadable.size} messages could not be read")
+            }
+        } finally {
+            withContext(NonCancellable) { handOver() }
         }
-        if (collected.items.isNotEmpty()) onItems(collected.items)
+    }
+
+    // An item leaves the inbox after it was handled, so it survives the app being stopped. It
+    // also leaves when handling it fails, or it would fail again at every start.
+    private suspend fun handOver() {
+        val inbox = context.app.database.messengerDao()
+        val waiting = inbox.inbox()
+        if (waiting.isEmpty()) return
+        try {
+            onItems(waiting.map(::chatItem))
+        } finally {
+            inbox.deleteItems(waiting.map { it.id })
+        }
+    }
+
+    private suspend fun refresh() {
+        val session = context.app.session ?: return
         if (context.store.ownKeyPackages().size < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
         // Checked once per run of the app, so the photo is on the server again before it expires.
-        if (visits == 0) publisher.publishWhenDue()
-        if (visits++ % VISITS_PER_MEMBER_REFRESH == 0) {
-            members.refresh()
-            ChatServices.current?.addNewMembersToAnnouncements()
-        }
+        if (!published) publisher.publishWhenDue()
+        published = true
+        members.refresh()
+        ChatServices.current?.addNewMembersToAnnouncements()
     }
 }
+
+private fun chatItem(stored: StoredItem) =
+    ChatItem(stored.chatId, stored.senderKey.hexToBytes(), stored.receivedAt, stored.content)

@@ -24,7 +24,7 @@ class WaitingPerson(val key: ByteArray, val profile: ByteArray)
 
 class MemberList(val members: List<ListedMember>, val waiting: List<WaitingPerson>)
 
-/** One sealed message waiting in the mailbox. */
+/** One sealed message waiting in the mailbox. receivedAt is told in this phone's clock. */
 class WaitingMessage(val id: String, val message: ByteArray, val receivedAt: Long)
 
 class CallRelay(val address: String, val username: String?, val password: String?)
@@ -56,10 +56,11 @@ interface MemberDirectory {
 }
 
 /**
- * Whether a message wakes the recipient's phone: a message they will see or a call step does,
- * a read mark, a vote or a change of chat members does not.
+ * Whether a message wakes the recipient's phone. A message they will see does. A step that
+ * starts, answers or ends a call is urgent: it also skips the wait between two wake-ups. A
+ * read mark, a vote or a change of chat members does not wake it.
  */
-enum class Delivery { Wake, Quiet }
+enum class Delivery { Urgent, Wake, Quiet }
 
 /** Where a sealed message goes: the recipient's member key and their delivery token. */
 class MailboxAddress(val memberKey: ByteArray, val deliveryToken: ByteArray)

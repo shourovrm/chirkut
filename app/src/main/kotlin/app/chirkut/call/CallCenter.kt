@@ -2,9 +2,11 @@ package app.chirkut.call
 
 import android.content.Context
 import android.util.Log
+import app.chirkut.messaging.ChatItem
 import app.chirkut.storage.CallHistoryDao
 import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.storage.CallWay
+import app.chirkut.testreports.traceCall
 import java.time.LocalTime
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -88,10 +90,14 @@ class CallCenter(
         }
     }
 
-    /** The main session calls this with each received item of kind call. */
-    fun onCallContent(senderKey: ByteArray, content: ByteArray) {
-        val step = readCallContent(content) ?: return
-        scope.launch { deciding.withLock { route(senderKey, content, step) } }
+    /**
+     * Takes a received item of kind call. It returns once the step has had its effect, such
+     * as the phone ringing, so that a wake-up does not end before that.
+     */
+    suspend fun onCallContent(item: ChatItem) {
+        val step = readCallContent(item.content) ?: return
+        traceCall(step.callId, "received " + stepName(step.signal))
+        scope.launch { deciding.withLock { route(item, step) } }.join()
     }
 
     /** Answers the ringing call. [cameraAllowed] is false when the camera is not permitted. */
@@ -140,26 +146,29 @@ class CallCenter(
         for (other in memberKeys.drop(1)) joins.connect(outgoing, other, CallRole.Caller)
     }
 
-    private suspend fun route(senderKey: ByteArray, raw: ByteArray, step: CallContent) {
+    private suspend fun route(item: ChatItem, step: CallContent) {
         val held = run
+        val senderKey = item.senderKey
         val isOffer = step.signal is SignalMessage.Offer
-        val fresh = System.currentTimeMillis() - step.sentAtMillis < RING_MILLIS
+        // Not the sender's time: the clocks of two phones can be minutes apart.
+        val fresh = System.currentTimeMillis() - item.receivedAtMillis < RING_MILLIS
         if (held != null && held.link.callId == step.callId) {
             joins.welcome(held, senderKey, step.signal)
-            held.signallingFor(senderKey.toHexString())?.onCallContent(senderKey, raw)
+            held.signallingFor(senderKey.toHexString())?.onCallContent(senderKey, item.content)
             if (step.signal == SignalMessage.HangUp) {
                 // The caller gave up before the person answered: missed, and nothing is sent.
                 held.cancelledByCaller = true
                 endRinging(held)
             }
         } else if (isOffer && fresh && held == null) {
-            ring(senderKey, raw, step)
+            ring(item, step)
         } else if (isOffer && fresh) {
             launcher.replyBusy(senderKey, step.callId)
         }
     }
 
-    private suspend fun ring(senderKey: ByteArray, raw: ByteArray, step: CallContent) {
+    private suspend fun ring(item: ChatItem, step: CallContent) {
+        val senderKey = item.senderKey
         val session = checkNotNull(services.session()) { "no community session" }
         val callerKnown = services.hasChatWith(senderKey)
         val party = CallPerson(senderKey, services.nameOf(senderKey))
@@ -169,13 +178,14 @@ class CallCenter(
         val others = offer.with.map { services.nameOf(it.hexToByteArray()) }
         val signalling = MessagingSignalling(session.messenger, link)
         val incoming = CallRun(link, signalling, party, CallWay.Incoming, video)
-        signalling.onCallContent(senderKey, raw)
+        signalling.onCallContent(senderKey, item.content)
         run = incoming
         active.value = CurrentCall.Ringing(party, video, others)
         CallService.onHangUpRequested = ::decline
         // On screen, the app's own ringing screen shows; a notification would cover it.
         if (!services.appOnScreen()) notification.show(party, video)
         ringer.start(services.settings(), LocalTime.now(), callerKnown)
+        scope.launch { signalling.send(SignalMessage.Ringing) }
         scope.launch {
             delay(RING_MILLIS)
             deciding.withLock { endRinging(incoming) }
@@ -187,7 +197,6 @@ class CallCenter(
         ringer.stop()
         notification.cancel()
         CallService.onHangUpRequested = null
-        CallService.stop(appContext)
         run = null
         active.value = null
         launcher.record(ringing)

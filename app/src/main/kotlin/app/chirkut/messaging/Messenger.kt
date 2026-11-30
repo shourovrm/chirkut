@@ -7,6 +7,9 @@ import app.chirkut.encryption.GroupEncryption
 import app.chirkut.encryption.Identity
 import app.chirkut.encryption.OwnKeyPackage
 import app.chirkut.encryption.Received
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -22,22 +25,27 @@ class Messenger(
     private val server: Mailboxes,
     private val store: MessagingStore
 ) {
-    // Each call loads a chat's state, changes it and saves it, so calls must not overlap.
+    // Changing a chat's state is loading, changing and saving it, which must not overlap.
+    // It is never held during a request, so a slow one does not hold back the other chats.
     private val oneAtATime = Mutex()
 
+    private val sending = SendOrder()
+    private val collecting = Mutex()
+
     /** Publishes fresh one-use key packages, so others can start a chat with this phone. */
-    suspend fun publishKeyPackages(count: Int) = oneAtATime.withLock {
+    suspend fun publishKeyPackages(count: Int) {
         val fresh = List(count) { GroupEncryption.newKeyPackage(self) }
         for (keyPackage in fresh) store.saveOwnKeyPackage(keyPackage)
         server.uploadKeyPackages(fresh.map { it.publicBytes })
     }
 
     /** Starts a chat with the given members, for two people or many. */
-    suspend fun startChat(chatId: String, memberKeys: List<ByteArray>) = oneAtATime.withLock {
-        val group = GroupEncryption.create(self)
-        val added = group.add(memberKeys, server.takeKeyPackages(memberKeys))
-        store.saveGroupState(chatId, group.save())
-        store.saveChatMembers(chatId, group.members())
+    suspend fun startChat(chatId: String, memberKeys: List<ByteArray>) = sending.inOrder(chatId) {
+        val keyPackages = server.takeKeyPackages(memberKeys)
+        val added = oneAtATime.withLock {
+            val group = GroupEncryption.create(self)
+            group.add(memberKeys, keyPackages).also { store.saveGroup(chatId, group) }
+        }
         val welcome = Envelope(EnvelopeKind.Welcome, chatId, added.welcome).encode()
         for (key in memberKeys) leave(key, welcome, Delivery.Quiet)
     }
@@ -47,34 +55,48 @@ class Messenger(
      * welcome to the new ones. Throws IllegalStateException when a new member has no key
      * package left.
      */
-    suspend fun addMembers(chatId: String, memberKeys: List<ByteArray>) = oneAtATime.withLock {
-        val group = open(chatId)
-        val oldMembers = group.members().filterNot { it.contentEquals(self.publicKey) }
-        val added = group.add(memberKeys, server.takeKeyPackages(memberKeys))
-        store.saveGroupState(chatId, group.save())
-        store.saveChatMembers(chatId, group.members())
+    suspend fun addMembers(chatId: String, memberKeys: List<ByteArray>) = sending.inOrder(chatId) {
+        val keyPackages = server.takeKeyPackages(memberKeys)
+        val (oldMembers, added) = oneAtATime.withLock {
+            val group = open(chatId)
+            val before = group.members().filterNot { it.contentEquals(self.publicKey) }
+            before to group.add(memberKeys, keyPackages).also { store.saveGroup(chatId, group) }
+        }
         val commit = Envelope(EnvelopeKind.Chat, chatId, added.commit).encode()
         for (key in oldMembers) leave(key, commit, Delivery.Quiet)
         val welcome = Envelope(EnvelopeKind.Welcome, chatId, added.welcome).encode()
         for (key in memberKeys) leave(key, welcome, Delivery.Quiet)
     }
 
-    suspend fun send(chatId: String, content: ByteArray, delivery: Delivery) = oneAtATime.withLock {
-        val group = open(chatId)
-        val sealed = Envelope(EnvelopeKind.Chat, chatId, group.encrypt(content)).encode()
-        store.saveGroupState(chatId, group.save())
+    suspend fun send(chatId: String, content: ByteArray, delivery: Delivery) =
+        sending.inOrder(chatId) { sealAndLeave(chatId, content, delivery) }
+
+    private suspend fun sealAndLeave(chatId: String, content: ByteArray, delivery: Delivery) {
+        val sealed = oneAtATime.withLock {
+            val group = open(chatId)
+            val encrypted = group.encrypt(content)
+            store.saveGroupState(chatId, group.save())
+            Envelope(EnvelopeKind.Chat, chatId, encrypted).encode()
+        }
         for (key in store.chatMembers(chatId)) {
             if (!key.contentEquals(self.publicKey)) leave(key, sealed, delivery)
         }
     }
 
-    /** Fetches what waits in the mailbox, stores what can be read and clears the mailbox. */
-    suspend fun collect(): Collected = oneAtATime.withLock {
+    /**
+     * Fetches what waits in the mailbox, stores what can be read and clears the mailbox. What
+     * was read stays in the store's inbox, so it is not lost when clearing fails.
+     */
+    suspend fun collect(): Collected = collecting.withLock {
         val waiting = server.waitingMessages()
         val unreadable = mutableListOf<String>()
         val items = mutableListOf<ChatItem>()
         for (message in waiting) {
-            val item = runCatching { read(message.message, message.receivedAt) }
+            val item = runCatching {
+                oneAtATime.withLock { read(message.message, message.receivedAt) }
+            }
+            // Being stopped is not a sign that the message is unreadable.
+            currentCoroutineContext().ensureActive()
             if (item.isFailure) unreadable += message.id
             item.getOrNull()?.let { items += it }
         }
@@ -96,15 +118,12 @@ class Messenger(
     private suspend fun readChat(envelope: Envelope, receivedAt: Long): ChatItem? {
         val group = open(envelope.chatId)
         val received = group.receive(envelope.payload)
-        store.saveGroupState(envelope.chatId, group.save())
-        val item = (received as? Received.Message)?.let { message ->
-            ChatItem(envelope.chatId, message.sender, receivedAt, message.content)
+        if (received !is Received.Message) {
+            store.saveGroup(envelope.chatId, group)
+            return null
         }
-        if (item == null) {
-            store.saveChatMembers(envelope.chatId, group.members())
-        } else {
-            store.saveReceived(item)
-        }
+        val item = ChatItem(envelope.chatId, received.sender, receivedAt, received.content)
+        store.saveReceived(item, group.save())
         return item
     }
 
@@ -113,16 +132,12 @@ class Messenger(
     private suspend fun join(envelope: Envelope) {
         for (keyPackage in store.ownKeyPackages()) {
             val group = joinWith(envelope.payload, keyPackage) ?: continue
-            store.saveGroupState(envelope.chatId, group.save())
-            store.saveChatMembers(envelope.chatId, group.members())
+            store.saveGroup(envelope.chatId, group)
             store.deleteOwnKeyPackage(keyPackage)
             return
         }
         error("no key package of this phone opens the welcome")
     }
-
-    private fun joinWith(welcome: ByteArray, keyPackage: OwnKeyPackage): GroupEncryption? =
-        runCatching { GroupEncryption.join(welcome, keyPackage) }.getOrNull()
 
     private suspend fun open(chatId: String): GroupEncryption {
         val state = checkNotNull(store.groupState(chatId)) { "no chat with id $chatId" }
@@ -134,6 +149,22 @@ class Messenger(
             checkNotNull(store.contact(memberKey)) { "a chat member is not a known contact" }
         server.leaveMessage(MailboxAddress(memberKey, contact.deliveryToken), sealed, delivery)
     }
+}
+
+private fun joinWith(welcome: ByteArray, keyPackage: OwnKeyPackage): GroupEncryption? =
+    runCatching { GroupEncryption.join(welcome, keyPackage) }.getOrNull()
+
+/** Lets what is sent to one chat arrive in the order it was encrypted. */
+private class SendOrder {
+    private val chats = ConcurrentHashMap<String, Mutex>()
+
+    suspend fun inOrder(chatId: String, send: suspend () -> Unit) =
+        chats.computeIfAbsent(chatId) { Mutex() }.withLock { send() }
+}
+
+private suspend fun MessagingStore.saveGroup(chatId: String, group: GroupEncryption) {
+    saveGroupState(chatId, group.save())
+    saveChatMembers(chatId, group.members())
 }
 
 private suspend fun Mailboxes.takeKeyPackages(memberKeys: List<ByteArray>): List<ByteArray> =
