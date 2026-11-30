@@ -3,6 +3,7 @@ package app.chirkut.ui.start
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.chirkut.ChirkutApplication
 import app.chirkut.community.CommunityService
@@ -26,5 +27,6 @@ fun rememberCommunity(): State<CommunityRecord?> =
 @Composable
 fun rememberMembers(): State<List<MemberRecord>> {
     val application = LocalContext.current.applicationContext as ChirkutApplication
-    return application.database.communityMembers().observe().collectAsState(initial = emptyList())
+    val members = remember { application.database.communityMembers().observe() }
+    return members.collectAsState(initial = emptyList())
 }

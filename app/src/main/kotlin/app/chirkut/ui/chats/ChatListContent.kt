@@ -3,6 +3,7 @@ package app.chirkut.ui.chats
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.chirkut.messaging.ChatService
 import app.chirkut.storage.ChatKind
@@ -16,7 +17,9 @@ class ChatListContent(val announcements: AnnouncementsLine, val chats: List<Chat
 /** What the Chats tab lists: the chats the ChatService stores. */
 @Composable
 fun rememberChatListContent(service: ChatService): ChatListContent {
-    val rows by service.chatList().collectAsState(initial = emptyList())
+    // One query for as long as the list is open. A new one at each redraw would answer, which
+    // redraws the list, without end.
+    val rows by remember(service) { service.chatList() }.collectAsState(initial = emptyList())
     return liveContent(rows)
 }
 
