@@ -156,6 +156,8 @@ class CallEngine(
     fun addVideo() {
         try {
             peers.startPicture(videoQuality(lowData))
+            // The camera may have been allowed only now, and the service has to say it uses it.
+            CallService.update(media.context)
         } catch (failure: CameraUnavailableException) {
             Log.w(TAG, "The call goes on with sound only", failure)
         }

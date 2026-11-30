@@ -1,5 +1,6 @@
 package app.chirkut.call
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,9 +8,12 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -19,6 +23,7 @@ import app.chirkut.R
 // A call is never longer than four hours; the locks give themselves up after that.
 const val MAX_CALL_MILLIS = 14_400_000L
 
+private const val TAG = "CallService"
 private const val CHANNEL_ID = "call"
 private const val NOTIFICATION_ID = 1
 private const val ACTION_HANG_UP = "app.chirkut.call.HANG_UP"
@@ -61,12 +66,11 @@ class CallService : Service() {
         val incoming = intent?.let {
             IntentCompat.getParcelableExtra(it, EXTRA_INCOMING, Notification::class.java)
         }
-        ServiceCompat.startForeground(
-            this,
-            if (incoming == null) NOTIFICATION_ID else INCOMING_NOTIFICATION_ID,
-            incoming ?: notification(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
-        )
+        if (incoming == null) {
+            showCall()
+        } else {
+            show(INCOMING_NOTIFICATION_ID, incoming, ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL)
+        }
         inForeground = true
         // The call ended before the service could show its notification.
         if (use == CallUse.None) stopSelf()
@@ -78,6 +82,38 @@ class CallService : Service() {
         if (wakeLock.isHeld) wakeLock.release()
         super.onDestroy()
     }
+
+    // Android refuses the microphone and the camera when the app has left the screen before
+    // the service started. The call then goes on without them while off screen.
+    private fun showCall() {
+        try {
+            show(NOTIFICATION_ID, notification(), callTypes())
+        } catch (refused: SecurityException) {
+            Log.w(TAG, "The call has no microphone or camera while off screen", refused)
+            val phoneCall = ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+            show(NOTIFICATION_ID, notification(), phoneCall)
+        }
+    }
+
+    private fun show(id: Int, notification: Notification, types: Int) =
+        ServiceCompat.startForeground(this, id, notification, types)
+
+    // Without these types Android silences the microphone and stops the camera once the app
+    // has left the screen. It refuses a type whose permission was not given.
+    private fun callTypes(): Int {
+        var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return types
+        if (isAllowed(Manifest.permission.RECORD_AUDIO)) {
+            types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+        }
+        if (isAllowed(Manifest.permission.CAMERA)) {
+            types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        }
+        return types
+    }
+
+    private fun isAllowed(permission: String) =
+        checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     // Declining can start this service only for that. It must not stay behind: Android stops
     // apps that keep a service running in the background.
@@ -112,6 +148,14 @@ class CallService : Service() {
         fun start(context: Context) {
             use = CallUse.Call
             ContextCompat.startForegroundService(context, Intent(context, CallService::class.java))
+        }
+
+        /**
+         * Tells Android again what a running call uses. It is a plain start, because Android
+         * ends the app when a foreground start is stopped before it is handled.
+         */
+        fun update(context: Context) {
+            if (inForeground) context.startService(Intent(context, CallService::class.java))
         }
 
         /**
