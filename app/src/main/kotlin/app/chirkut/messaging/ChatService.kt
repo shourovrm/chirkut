@@ -8,6 +8,7 @@ import app.chirkut.storage.StoredGoing
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
 
 /**
  * The chats of this member: lists them, starts them, sends and receives. The screens use
@@ -21,7 +22,8 @@ class ChatService(
 ) {
     val ownKey: String = session.self.publicKey.toHex()
     private val outbox = ChatOutbox(storage.messages, session.messenger, ownKey)
-    private val mailbox = ChatRefresh(storage, ReceivedItems(storage, ownKey, members))
+    private val mailbox = ChatRefresh(storage, ReceivedItems(storage, ownKey, members), ownKey)
+    internal val startingPerson = Mutex()
 
     fun chatList(): Flow<List<ChatListRow>> = storage.chats.observeList(ownKey)
 

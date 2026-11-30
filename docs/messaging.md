@@ -45,6 +45,10 @@ is stored together with the new state of its chat, in an inbox. It leaves the
 inbox once it has been handled, and so survives a lost connection and the app
 being stopped.
 
+Two phones can start a chat with each other at the same moment. Each phone then
+shows the messages of both chats in the one used last, when both have the same
+disappear time. The other chat keeps its encrypted state for late messages.
+
 There is one `Messenger` at a time. Two would change the state of the same
 chats at once. No lock on that state is held during a request.
 

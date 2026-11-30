@@ -4,6 +4,7 @@ import android.util.Log
 import app.chirkut.community.ServerException
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.StoredChat
+import kotlinx.coroutines.sync.withLock
 
 // A name for the announcements chat that is stored but never shown: the screens use their own
 // words for it.
@@ -14,9 +15,15 @@ private const val TYPE_GROUP = "group"
 private const val TYPE_ANNOUNCEMENTS = "announcements"
 
 /** The chat with this person, started if there is none. */
-suspend fun ChatService.startPerson(contact: Contact): String =
-    storage.members.personChatWith(contact.key.toHex())
-        ?: startChat(contact.name, ChatKind.Person, listOf(contact))
+suspend fun ChatService.startPerson(contact: Contact): String {
+    val key = contact.key.toHex()
+    storage.members.personChatWith(key)?.let { return it }
+    // Two starts at once, such as from a double tap, must not make two chats.
+    return startingPerson.withLock {
+        storage.members.personChatWith(key)
+            ?: startChat(contact.name, ChatKind.Person, listOf(contact))
+    }
+}
 
 suspend fun ChatService.startGroup(title: String, contacts: List<Contact>): String =
     startChat(title, ChatKind.Group, contacts)

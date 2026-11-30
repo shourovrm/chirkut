@@ -45,6 +45,9 @@ interface VoteDao {
     @Query("DELETE FROM reaction WHERE messageId NOT IN (SELECT id FROM message)")
     suspend fun deleteOrphanReactions()
 
+    @Query("UPDATE vote SET chatId = :to WHERE chatId = :from")
+    suspend fun moveVotes(from: String, to: String)
+
     @Query("SELECT noticeId FROM going")
     fun observeGoing(): Flow<List<String>>
 
