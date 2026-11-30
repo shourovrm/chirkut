@@ -43,8 +43,11 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         endpoint.http.send(ApiRequest("POST", path, body, headers = JsonHeaders))
     }
 
-    override suspend fun newInvite(): String {
-        val answer = endpoint.http.send(ApiRequest("POST", endpoint.path("/invites"))).json()
+    override suspend fun newInvite(lifetime: InviteLifetime): String {
+        val body = jsonBody(mapOf("expiresInSeconds" to lifetime.seconds))
+        val request =
+            ApiRequest("POST", endpoint.path("/invites"), body, headers = JsonHeaders)
+        val answer = endpoint.http.send(request).json()
         return answer.getString("inviteCode")
     }
 

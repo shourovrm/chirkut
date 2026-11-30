@@ -66,7 +66,8 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
     }
 
     /** A new invite link for the admin to share. */
-    suspend fun inviteLink(): String = guarded { members.inviteLink() }
+    suspend fun inviteLink(lifetime: InviteLifetime): String =
+        guarded { members.inviteLink(lifetime) }
 
     /** One visit of the loop, for when a wake-up arrives while the app is not on screen. */
     suspend fun visitOnce() = loop.visit()

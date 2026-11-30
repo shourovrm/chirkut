@@ -42,9 +42,9 @@ class CommunityMembers(private val context: CommunityContext) {
     }
 
     /** A new invite link; the one made before stops working. */
-    suspend fun inviteLink(): String {
+    suspend fun inviteLink(lifetime: InviteLifetime): String {
         val record = current()
-        val code = context.serverFor(record).newInvite()
+        val code = context.serverFor(record).newInvite(lifetime)
         return InviteLink(record.serverAddress, record.id, code, record.keys.secret).text()
     }
 

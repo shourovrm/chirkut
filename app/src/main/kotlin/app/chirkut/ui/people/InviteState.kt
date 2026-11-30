@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import app.chirkut.community.CommunityException
 import app.chirkut.community.CommunityService
+import app.chirkut.community.InviteLifetime
 import app.chirkut.community.Problem
 import app.chirkut.community.Standing
 import app.chirkut.sample.SampleData
@@ -42,7 +43,7 @@ fun rememberInvite(): InviteState {
 private fun madeInvite(service: CommunityService, communityName: String): InviteState {
     val invite by produceState<InviteState>(InviteState.Making, service) {
         value = try {
-            InviteState.Ready(communityName, service.inviteLink())
+            InviteState.Ready(communityName, service.inviteLink(InviteLifetime.Day))
         } catch (failed: CommunityException) {
             InviteState.Failed(failed.problem)
         }

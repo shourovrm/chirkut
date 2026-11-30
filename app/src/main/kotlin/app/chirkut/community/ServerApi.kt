@@ -5,6 +5,17 @@ data class CommunityInfo(val name: String, val inviteRequired: Boolean)
 
 enum class Role { Admin, Member }
 
+private const val HOUR_SECONDS = 3_600L
+private const val DAY_SECONDS = 24 * HOUR_SECONDS
+private const val WEEK_SECONDS = 7 * DAY_SECONDS
+
+/** How long an invite can be used. The server allows these three. */
+enum class InviteLifetime(val seconds: Long) {
+    Hour(HOUR_SECONDS),
+    Day(DAY_SECONDS),
+    Week(WEEK_SECONDS)
+}
+
 /** A member as the server lists them. profile is sealed: see docs/messaging.md. */
 class ListedMember(val key: ByteArray, val role: Role, val profile: ByteArray)
 
@@ -39,7 +50,7 @@ interface MemberDirectory {
 
     suspend fun setRole(memberKey: ByteArray, role: Role)
 
-    suspend fun newInvite(): String
+    suspend fun newInvite(lifetime: InviteLifetime): String
 
     suspend fun updateOwnRecord(record: OwnRecord)
 }
