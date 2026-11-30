@@ -1,9 +1,15 @@
 package app.chirkut.call
 
+import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import org.webrtc.VideoTrack
+
+private const val TAG = "CallPeers"
 
 /**
  * The connections of one call, by the other person's hex key, with the work that serves each,
@@ -71,8 +77,27 @@ class CallPeers(media: CallMedia) {
         for (key in connected) connections[key]?.send(SignalMessage.Members(connected))
     }
 
+    /**
+     * Sends [signal] to everyone at once. A slow or failing connection does not keep it from
+     * the others.
+     */
+    suspend fun sendToAll(signal: SignalMessage) = coroutineScope {
+        for (peer in connections.values) launch { peer.sendOrLog(signal) }
+    }
+
     private fun refitPictures() {
         val bitrate = pictureBitrate()
         for (peer in connections.values) peer.sent.limitVideo(bitrate)
+    }
+}
+
+private suspend fun CallPeer.sendOrLog(signal: SignalMessage) {
+    try {
+        send(signal)
+    } catch (e: CancellationException) {
+        // A cancellation is an IllegalStateException too; it is not a failed send.
+        throw e
+    } catch (e: IllegalStateException) {
+        Log.w(TAG, "A call step was not sent", e)
     }
 }
