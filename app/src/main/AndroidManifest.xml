@@ -40,9 +40,11 @@
 
     <activity
       android:name=".MainActivity"
+      android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
       android:exported="true"
       android:launchMode="singleTop"
       android:showWhenLocked="true"
+      android:supportsPictureInPicture="true"
       android:turnScreenOn="true">
       <!-- The setup page's "Open in Chirkut" link. -->
       <intent-filter>

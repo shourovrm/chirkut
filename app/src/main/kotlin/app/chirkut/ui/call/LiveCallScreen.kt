@@ -1,5 +1,8 @@
 package app.chirkut.ui.call
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -7,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.chirkut.call.CallEngine
 import app.chirkut.call.CallPhase
 import app.chirkut.call.CallState
@@ -44,6 +48,12 @@ private fun RunningCallScreen(party: CallParty, engine: CallEngine, state: CallS
         onSpeaker = engine::setSpeaker,
         onAdd = { adding = true }
     )
+    if (rememberCallWindow(state.video)) {
+        // Only the others' pictures fit, and the small window takes no taps on controls.
+        val ground = MaterialTheme.colorScheme.surfaceContainerHigh
+        VideoTiles(status.people, own = null, Modifier.fillMaxSize().background(ground))
+        return
+    }
     val named = personToName(state.others, party.memberKey)?.toParty() ?: party
     if (state.video) VideoCallScreen(named, status, actions) else CallScreen(named, status, actions)
     if (adding) {

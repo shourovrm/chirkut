@@ -3,6 +3,7 @@ package app.chirkut
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -19,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
 import app.chirkut.appearance.AppliedSettings
 import app.chirkut.appearance.LockGate
 import app.chirkut.appearance.setScreenSecurity
@@ -39,7 +41,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        app.onScreen.value = true
+        app.onScreen.value = !isInPictureInPictureMode
         // On screen, the app's own ringing screen replaces the call notification.
         callNotification.cancel()
     }
@@ -57,6 +59,18 @@ class MainActivity : ComponentActivity() {
         ringing?.let { callNotification.show(it.party, it.video) }
         super.onStop()
     }
+
+    // The chats cannot be seen in the small window of a call, so messages notify as usual.
+    // Closing that window stops the activity first, and it is then off screen too.
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        val started = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        app.onScreen.value = started && !isInPictureInPictureMode
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

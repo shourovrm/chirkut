@@ -1,6 +1,7 @@
 package app.chirkut.appearance
 
 import android.os.SystemClock
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -17,9 +18,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableLongState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -55,29 +60,53 @@ fun LockGate(settings: AppSettings, content: @Composable () -> Unit) {
     }
 }
 
+/** Times how long the app is away. Leaving again before it is back keeps the first time. */
+private class Absence(private val leftAt: MutableLongState) {
+    fun begin() {
+        if (leftAt.longValue == NOT_LEFT) leftAt.longValue = SystemClock.elapsedRealtime()
+    }
+
+    /** Ends the absence, if there is one. Returns whether it was long enough to lock the app. */
+    fun endsLocked(settings: AppSettings): Boolean {
+        if (leftAt.longValue == NOT_LEFT) return false
+        val away = Away(settings.appLock, SystemClock.elapsedRealtime() - leftAt.longValue)
+        leftAt.longValue = NOT_LEFT
+        return shouldLock(away, settings.lockAfter)
+    }
+}
+
 @Composable
 private fun LockWhenAway(settings: AppSettings, onLock: () -> Unit) {
-    val activity = LocalContext.current.findActivity()
+    val activity = LocalContext.current.findActivity() as ComponentActivity
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val currentSettings by rememberUpdatedState(settings)
     val currentOnLock by rememberUpdatedState(onLock)
     // Saved with the screen state, so the time survives the system ending the app's process.
     val leftAt = rememberSaveable { mutableLongStateOf(NOT_LEFT) }
+    val absence = remember { Absence(leftAt) }
     DisposableEffect(lifecycle) {
+        fun comeBack() {
+            if (activity.isInPictureInPictureMode) return
+            if (absence.endsLocked(currentSettings)) currentOnLock()
+        }
         val observer = LifecycleEventObserver { _, event ->
             val leaving = event == Lifecycle.Event.ON_STOP && !activity.isChangingConfigurations
-            if (leaving) leftAt.longValue = SystemClock.elapsedRealtime()
-            if (event == Lifecycle.Event.ON_START && leftAt.longValue != NOT_LEFT) {
-                val away = Away(
-                    appLock = currentSettings.appLock,
-                    millis = SystemClock.elapsedRealtime() - leftAt.longValue
-                )
-                leftAt.longValue = NOT_LEFT
-                if (shouldLock(away, currentSettings.lockAfter)) currentOnLock()
-            }
+            if (leaving) absence.begin()
+            if (event == Lifecycle.Event.ON_START) comeBack()
+        }
+        // The small window of a call counts as away. Closing it stops the app first, so that
+        // is not coming back.
+        val onWindow = Consumer<PictureInPictureModeChangedInfo> { change ->
+            val started = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if (change.isInPictureInPictureMode) absence.begin()
+            if (started) comeBack()
         }
         lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
+        activity.addOnPictureInPictureModeChangedListener(onWindow)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            activity.removeOnPictureInPictureModeChangedListener(onWindow)
+        }
     }
 }
 
