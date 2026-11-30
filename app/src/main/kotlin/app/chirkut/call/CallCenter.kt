@@ -111,7 +111,8 @@ class CallCenter(
                     ringing.video = ringing.video && cameraAllowed
                     val engine = launcher.engineFor(ringing, session, ::ended)
                     ringing.engine = engine
-                    active.value = CurrentCall.InCall(ringing.party, engine)
+                    val startedHere = ringing.starter == services.ownKey()?.toHexString()
+                    active.value = CurrentCall.InCall(ringing.party, engine, startedHere)
                     engine.start()
                     engine.answer()
                 }
@@ -136,10 +137,11 @@ class CallCenter(
         val link = CallLink(newCallId(), memberKey, services.chatWith(memberKey))
         val signalling = MessagingSignalling(session.messenger, link)
         val outgoing = CallRun(link, signalling, party, CallWay.Outgoing, video)
+        outgoing.starter = services.ownKey()?.toHexString()
         run = outgoing
         val engine = launcher.engineFor(outgoing, session, ::ended)
         outgoing.engine = engine
-        active.value = CurrentCall.InCall(party, engine)
+        active.value = CurrentCall.InCall(party, engine, startedHere = true)
         engine.start()
         for (other in memberKeys.drop(1)) joins.connect(outgoing, other, CallRole.Caller)
     }
@@ -153,7 +155,8 @@ class CallCenter(
         if (held != null && held.link.callId == step.callId) {
             joins.welcome(held, senderKey, step.signal)
             held.signallingFor(senderKey.toHexString())?.onCallContent(senderKey, item.content)
-            if (step.signal == SignalMessage.HangUp) {
+            val leaves = setOf(SignalMessage.HangUp, SignalMessage.EndForEveryone)
+            if (step.signal in leaves) {
                 // The caller gave up before the person answered: missed, and nothing is sent.
                 held.cancelledByCaller = true
                 endRinging(held)
@@ -176,6 +179,7 @@ class CallCenter(
         val others = offer.with.map { services.nameOf(it.hexToByteArray()) }
         val signalling = MessagingSignalling(session.messenger, link)
         val incoming = CallRun(link, signalling, party, CallWay.Incoming, video)
+        incoming.starter = offer.starter ?: senderKey.toHexString()
         signalling.onCallContent(senderKey, item.content)
         run = incoming
         active.value = CurrentCall.Ringing(party, video, others)

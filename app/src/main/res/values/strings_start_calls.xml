@@ -26,6 +26,9 @@
   <string name="call_speaker">Speaker</string>
   <string name="call_video">Video</string>
   <string name="call_end">End</string>
+  <string name="call_leave">Leave call</string>
+  <string name="call_end_for_everyone">End for everyone</string>
+  <string name="call_cancel">Cancel</string>
   <string name="call_decline">Decline</string>
   <string name="call_answer">Answer</string>
   <string name="call_voice">Voice call</string>

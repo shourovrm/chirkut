@@ -21,11 +21,13 @@ data class CallOptions(
 
 /**
  * The connection with one person: who they are, the way their steps travel, who offers first,
- * and the hex keys of the others in the call when the connection begins.
+ * the hex keys of the others in the call when the connection begins, and the hex key of
+ * whoever started the call, or null when the one who offers did.
  */
 class PeerLink(
     val person: CallPerson,
     val signalling: CallSignalling,
     val role: CallRole,
-    val with: List<String> = emptyList()
+    val with: List<String> = emptyList(),
+    val starter: String? = null
 )

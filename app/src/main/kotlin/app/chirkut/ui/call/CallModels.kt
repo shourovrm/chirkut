@@ -52,7 +52,9 @@ data class CallActions(
     val onSwitchCamera: () -> Unit = {},
     val onMute: (Boolean) -> Unit = {},
     val onSpeaker: (Boolean) -> Unit = {},
-    val onAdd: () -> Unit = {}
+    val onAdd: () -> Unit = {},
+    // Null unless this person may end the call for everyone.
+    val onEndForEveryone: (() -> Unit)? = null
 )
 
 /** The camera switch of an incoming video call: on, unless turned off before answering. */

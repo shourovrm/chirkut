@@ -9,6 +9,10 @@ import org.json.JSONObject
 private const val TAG = "CallContent"
 private const val KIND_CALL = "call"
 private const val ID_BYTES = 16
+
+// The data of a hang-up that ends the call for everyone. A version that does not know it
+// reads a plain hang-up.
+private const val EVERYONE = "everyone"
 private val random = SecureRandom()
 
 /** One step of a call as it travels inside a chat: the content of kind call. */
@@ -33,6 +37,7 @@ fun encodeCallContent(content: CallContent): ByteArray {
     if (signal is SignalMessage.Offer && signal.with.isNotEmpty()) {
         json.put("with", JSONArray(signal.with))
     }
+    if (signal is SignalMessage.Offer) json.putOpt("starter", signal.starter)
     return json.toString().encodeToByteArray()
 }
 
@@ -42,11 +47,11 @@ fun decodeCallContent(bytes: ByteArray): CallContent {
     require(json.getString("kind") == KIND_CALL) { "this content is not of kind call" }
     val data = json.optString("data")
     val signal = when (val step = json.getString("step")) {
-        "offer" -> SignalMessage.Offer(data, keysOf(json.optJSONArray("with")))
+        "offer" -> offerOf(json, data)
         "ringing" -> SignalMessage.Ringing
         "answer" -> SignalMessage.Answer(data)
         "candidate" -> candidateOf(data)
-        "hangup" -> SignalMessage.HangUp
+        "hangup" -> hangUpOf(data)
         "decline" -> SignalMessage.Decline
         "members" -> SignalMessage.Members(keysOf(JSONArray(data)))
         else -> throw IllegalArgumentException("unknown call step $step")
@@ -73,7 +78,7 @@ internal fun stepName(signal: SignalMessage) = when (signal) {
     SignalMessage.Ringing -> "ringing"
     is SignalMessage.Answer -> "answer"
     is SignalMessage.Candidate -> "candidate"
-    SignalMessage.HangUp -> "hangup"
+    SignalMessage.HangUp, SignalMessage.EndForEveryone -> "hangup"
     SignalMessage.Decline -> "decline"
     is SignalMessage.Members -> "members"
 }
@@ -83,8 +88,17 @@ private fun stepData(signal: SignalMessage): String = when (signal) {
     is SignalMessage.Answer -> signal.sdp
     is SignalMessage.Candidate -> candidateText(signal)
     SignalMessage.Ringing, SignalMessage.HangUp, SignalMessage.Decline -> ""
+    SignalMessage.EndForEveryone -> EVERYONE
     is SignalMessage.Members -> JSONArray(signal.keys).toString()
 }
+
+private fun offerOf(json: JSONObject, sdp: String): SignalMessage.Offer {
+    val starter = if (json.has("starter")) json.getString("starter") else null
+    return SignalMessage.Offer(sdp, keysOf(json.optJSONArray("with")), starter)
+}
+
+private fun hangUpOf(data: String): SignalMessage =
+    if (data == EVERYONE) SignalMessage.EndForEveryone else SignalMessage.HangUp
 
 private fun keysOf(array: JSONArray?): List<String> {
     if (array == null) return emptyList()

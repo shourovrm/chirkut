@@ -4,8 +4,15 @@ import kotlinx.coroutines.flow.Flow
 
 /** What two phones tell each other to set a call up and to end it. */
 sealed interface SignalMessage {
-    /** [with] holds the hex keys of the others already in the call, for the ringing screen. */
-    data class Offer(val sdp: String, val with: List<String> = emptyList()) : SignalMessage
+    /**
+     * [with] holds the hex keys of the others already in the call, for the ringing screen.
+     * [starter] is the hex key of whoever started the call; null means the sender did.
+     */
+    data class Offer(
+        val sdp: String,
+        val with: List<String> = emptyList(),
+        val starter: String? = null
+    ) : SignalMessage
 
     /** The callee's phone has started to ring. */
     data object Ringing : SignalMessage
@@ -16,6 +23,9 @@ sealed interface SignalMessage {
         SignalMessage
 
     data object HangUp : SignalMessage
+
+    /** The person who started the call ends it for everyone. From anyone else it is a hang-up. */
+    data object EndForEveryone : SignalMessage
 
     /** The callee refuses a call that has not been answered, or is busy. */
     data object Decline : SignalMessage

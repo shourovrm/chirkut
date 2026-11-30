@@ -41,6 +41,17 @@ class CallPeopleTest {
     }
 
     @Test
+    fun onlyConnectedPeopleAndThePersonThemselvesAreCounted() {
+        val people = listOf(
+            participant(1, connected),
+            participant(2, ringing),
+            participant(3, hungUp)
+        )
+
+        assertEquals(2, CallState(people = people).connectedCount)
+    }
+
+    @Test
     fun theCallNamesThePersonItStartedWith() {
         val others = listOf(participant(2, connected), participant(1, connected))
 

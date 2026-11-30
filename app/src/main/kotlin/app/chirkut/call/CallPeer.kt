@@ -79,7 +79,7 @@ class CallPeer(
                 IceCandidate(message.sdpMid, message.sdpMLineIndex, message.sdp)
             )
             SignalMessage.Ringing -> onEvent(CallEvent.Rang)
-            SignalMessage.HangUp -> onEvent(CallEvent.HungUp)
+            SignalMessage.HangUp, SignalMessage.EndForEveryone -> onEvent(CallEvent.HungUp)
             SignalMessage.Decline -> onEvent(CallEvent.Declined)
             // The call center introduces the people a Members step names.
             is SignalMessage.Members -> Unit
@@ -123,7 +123,7 @@ class CallPeer(
         if (!mayOffer) return@withLock
         val offer = peer.awaitOffer().withOpusProtection()
         peer.awaitLocalDescription(offer)
-        link.signalling.send(SignalMessage.Offer(offer.description, link.with))
+        link.signalling.send(SignalMessage.Offer(offer.description, link.with, link.starter))
     }
 
     private inner class Observer : PeerObserver() {

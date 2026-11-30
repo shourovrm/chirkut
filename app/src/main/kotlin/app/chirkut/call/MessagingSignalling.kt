@@ -73,7 +73,8 @@ private val SignalMessage.needed: Boolean
 private val SignalMessage.delivery: Delivery
     get() = when (this) {
         is SignalMessage.Offer, is SignalMessage.Answer -> Delivery.Urgent
-        SignalMessage.HangUp, SignalMessage.Decline -> Delivery.Urgent
+        SignalMessage.HangUp, SignalMessage.EndForEveryone, SignalMessage.Decline ->
+            Delivery.Urgent
         SignalMessage.Ringing, is SignalMessage.Candidate, is SignalMessage.Members ->
             Delivery.Quiet
     }

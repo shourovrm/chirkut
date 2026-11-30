@@ -1,12 +1,18 @@
 package app.chirkut.ui.call
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
@@ -14,6 +20,7 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,8 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import app.chirkut.R
 import app.chirkut.ui.theme.EndCallColor
+import app.chirkut.ui.theme.Spacing
 import app.chirkut.ui.theme.StartCallsSizes
 import app.chirkut.ui.theme.callColors
 
@@ -41,11 +50,68 @@ private fun videoLook(on: Boolean): ControlLook {
 }
 
 /**
+ * The controls of a running call. For a person who may end the call for everyone, End first
+ * puts the choice between that and leaving in the place of the controls.
+ */
+@Composable
+fun CallControls(videoOn: Boolean, status: CallStatus, actions: CallActions) {
+    val endForEveryone = actions.onEndForEveryone
+    if (endForEveryone == null) {
+        ControlRow(videoOn, status, actions)
+        return
+    }
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) {
+        EndChoice(actions.onEnd, endForEveryone, onCancel = { choosing = false })
+    } else {
+        ControlRow(videoOn, status, actions.copy(onEnd = { choosing = true }))
+    }
+}
+
+@Composable
+private fun EndChoice(onLeave: () -> Unit, onEndForEveryone: () -> Unit, onCancel: () -> Unit) {
+    BackHandler(onBack = onCancel)
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
+            val leaveColors = ButtonDefaults.buttonColors(
+                containerColor = callColors().content.copy(alpha = RESTING_ALPHA),
+                contentColor = callColors().content
+            )
+            ChoiceButton(R.string.call_leave, leaveColors, onLeave)
+            val endColors = ButtonDefaults.buttonColors(EndCallColor, Color.White)
+            ChoiceButton(R.string.call_end_for_everyone, endColors, onEndForEveryone)
+        }
+        TextButton(onClick = onCancel) {
+            Text(stringResource(R.string.call_cancel), color = callColors().content)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ChoiceButton(
+    @StringRes label: Int,
+    colors: ButtonColors,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.weight(1f).heightIn(min = StartCallsSizes.callButton),
+        shape = MaterialTheme.shapes.large,
+        colors = colors
+    ) {
+        Text(stringResource(label), textAlign = TextAlign.Center)
+    }
+}
+
+/**
  * Mute, Speaker, Video, Add and End in one row. The switches start from [status] and follow
  * it when it changes, and answer a tap at once.
  */
 @Composable
-fun CallControls(videoOn: Boolean, status: CallStatus, actions: CallActions) {
+private fun ControlRow(videoOn: Boolean, status: CallStatus, actions: CallActions) {
     var muted by remember(status.switches.muted) { mutableStateOf(status.switches.muted) }
     var speaker by remember(status.switches.speaker) { mutableStateOf(status.switches.speaker) }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {

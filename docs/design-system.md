@@ -158,7 +158,9 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   New notice button.
 - Call and Incoming call: full-screen, no app bar. The photo sits in the
   centre of the watermark, the name and one state line below it, and the
-  controls in one row at the bottom.
+  controls in one row at the bottom. While more than two people are connected,
+  End on the phone of the person who started the call puts Leave call, End for
+  everyone and Cancel in the place of the controls.
 - Profile: photo, name and about line, then Message, Call and Video.
 - Forms (Join, Your profile, New notice): fields from the top, the primary
   button at the bottom or in the app bar.

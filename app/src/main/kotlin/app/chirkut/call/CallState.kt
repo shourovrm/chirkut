@@ -16,6 +16,10 @@ data class CallState(
     val others: List<CallParticipant>
         get() = people.filter { it.connection.phase != CallPhase.Ended }
 
+    /** How many people are connected, the person themselves included. */
+    val connectedCount: Int
+        get() = others.count { it.connection.phase == CallPhase.Connected } + 1
+
     /** A video call while any picture is sent, ours or someone else's. */
     val video: Boolean get() = ownVideo || others.any { it.video != null }
 }

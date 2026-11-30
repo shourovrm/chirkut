@@ -57,7 +57,7 @@ fun CallHost(center: CallCenter, onFinished: (FinishedCall?) -> Unit) {
         is CurrentCall.Ringing -> RingingScreen(center, shown)
         is CurrentCall.InCall -> {
             SideEffect { lastInCall = shown }
-            LiveCallScreen(shown.party.toParty(), shown.engine) {}
+            LiveCallScreen(shown.party.toParty(), shown.engine, shown.startedHere)
         }
     }
 }

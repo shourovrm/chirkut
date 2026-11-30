@@ -75,7 +75,7 @@ milliseconds) and `"kind"`:
 | `reaction` | `target` (an id), `emoji`: 👍 or ❤️, or empty to take the reaction back. The newest of each member counts |
 | `skin` | `skin`: the id of the chat's skin. Any member may set it. In the announcements chat only an admin may, and it is the skin of the whole community |
 | `notice` | `title`, `details`, optional `event` or `poll` |
-| `call` | `call` (an id), `step` (offer, ringing, answer, candidate, hangup, decline, members), `data`; optional `with` on an offer |
+| `call` | `call` (an id), `step` (offer, ringing, answer, candidate, hangup, decline, members), `data`; optional `with` and `starter` on an offer |
 
 A content of kind `call` is handed to the call engine and not stored. The phone
 that is called sends `ringing` when it starts to ring.
@@ -86,7 +86,12 @@ cannot read what was sent before.
 A call with several people is a set of one-to-one connections that share one
 call id. Each step travels in the one-to-one chat of the two people it
 connects. An offer may carry `with`: the hex keys of the others already in
-the call, which the ringing screen names. Once a connection is up, each phone
+the call, which the ringing screen names. It may also carry `starter`: the hex
+key of whoever started the call. Without it, the sender started the call.
+Only the starter can end the call for everyone, with a `hangup` whose
+`data` is `everyone`. Each phone that gets it leaves and sends its own
+`hangup` to the others. From anyone else, and on an older version, it is a
+plain `hangup`. Once a connection is up, each phone
 sends a `members` step to everyone it is connected with; its `data` is a
 JSON array of their hex keys. A phone that learns of someone it has not met
 connects to them if its own key is the lower of the two, and the other phone

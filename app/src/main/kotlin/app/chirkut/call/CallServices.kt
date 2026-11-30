@@ -42,6 +42,10 @@ sealed interface CurrentCall {
         val others: List<String> = emptyList()
     ) : CurrentCall
 
-    /** A call being set up or running, outgoing or answered. */
-    class InCall(override val party: CallPerson, val engine: CallEngine) : CurrentCall
+    /**
+     * A call being set up or running, outgoing or answered. [startedHere] is true when this
+     * person started it, also when someone added them back later.
+     */
+    class InCall(override val party: CallPerson, val engine: CallEngine, val startedHere: Boolean) :
+        CurrentCall
 }

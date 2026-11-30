@@ -22,6 +22,9 @@ class CallRun(
     var video: Boolean
 ) {
     val startedAtMillis = System.currentTimeMillis()
+
+    /** The hex key of whoever started the call, the only one who may end it for everyone. */
+    var starter: String? = null
     var answered = false
     var declined = false
     var cancelledByCaller = false

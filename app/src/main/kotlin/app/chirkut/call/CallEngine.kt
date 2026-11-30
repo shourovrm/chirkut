@@ -130,10 +130,13 @@ class CallEngine(
         scope.launch { peers[firstKey]?.answer(voice.track()) }
     }
 
-    /** Leaves the call; for an incoming call that has not been answered this declines it. */
-    fun hangUp() {
+    /**
+     * Leaves the call and tells the others with [goodbye]; an incoming call that has not been
+     * answered is declined.
+     */
+    fun hangUp(goodbye: SignalMessage = SignalMessage.HangUp) {
         val declining = isIncoming && state.value.phase == CallPhase.Ringing
-        val signal = if (declining) SignalMessage.Decline else SignalMessage.HangUp
+        val signal = if (declining) SignalMessage.Decline else goodbye
         val event = if (declining) CallEvent.Declined else CallEvent.HungUp
         scope.launch {
             peers.sendToAll(signal)

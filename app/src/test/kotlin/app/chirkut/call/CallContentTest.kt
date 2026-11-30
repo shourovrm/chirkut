@@ -69,6 +69,22 @@ class CallContentTest {
     }
 
     @Test
+    fun anOfferKeepsWhoStartedTheCall() {
+        val offer = SignalMessage.Offer(OFFER, listOf("0a1b"), starter = "2c3d")
+
+        assertEquals(offer, roundTrip(offer).signal)
+    }
+
+    @Test
+    fun endForEveryoneIsAHangUpForAnOlderVersion() {
+        val content = CallContent(CALL_ID, SignalMessage.EndForEveryone, SENT_AT)
+        val text = encodeCallContent(content).decodeToString()
+
+        assertTrue(text.contains("\"step\":\"hangup\""))
+        assertEquals(SignalMessage.EndForEveryone, roundTrip(content.signal).signal)
+    }
+
+    @Test
     fun theContentCarriesTheFieldsOfDocsMessaging() {
         val text = encodeCallContent(CallContent(CALL_ID, SignalMessage.HangUp, SENT_AT))
             .decodeToString()

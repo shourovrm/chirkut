@@ -14,7 +14,7 @@ class CallJoins(private val services: CallServices) {
         val signalling = MessagingSignalling(session.messenger, link)
         run.others[memberKey.toHexString()] = signalling
         val with = engine.state.value.others.map { it.key }
-        engine.addPeer(PeerLink(person, signalling, role, with))
+        engine.addPeer(PeerLink(person, signalling, role, with, run.starter))
     }
 
     /**
@@ -28,6 +28,9 @@ class CallJoins(private val services: CallServices) {
             connect(run, senderKey, CallRole.Answerer)
         }
         if (signal is SignalMessage.Members) meet(run, engine, signal.keys)
+        // This phone then tells the others too, in case the starter's step did not reach them.
+        val fromStarter = senderKey.toHexString() == run.starter
+        if (signal == SignalMessage.EndForEveryone && fromStarter) engine.hangUp()
     }
 
     private suspend fun meet(run: CallRun, engine: CallEngine, keys: List<String>) {
