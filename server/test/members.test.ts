@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { PROFILE, type TestCommunity, addMember, bodyOf, newPerson, send, startCommunity } from "./helpers";
 
 interface MemberList {
@@ -36,6 +36,39 @@ test("a new invite replaces the old one", async () => {
   const person = await newPerson();
   expect((await askToJoin(first, person.publicKey)).status).toBe(403);
   expect((await askToJoin(second, person.publicKey)).status).toBe(202);
+});
+
+async function openInviteFor(expiresInSeconds: unknown): Promise<Response> {
+  return send("POST", community.path("/invites"), { as: community.admin, body: { expiresInSeconds } });
+}
+
+test.each([
+  ["an hour", 3600],
+  ["a day", 86_400],
+  ["a week", 604_800],
+])("an invite for %s is refused once that time has passed", async (_name, seconds) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    const { inviteCode, expiresAt } = await bodyOf<{ inviteCode: string; expiresAt: number }>(await openInviteFor(seconds));
+    expect(expiresAt).toBe(Date.now() + seconds * 1000);
+    const person = await newPerson();
+    vi.setSystemTime(expiresAt);
+    expect((await askToJoin(inviteCode, person.publicKey)).status).toBe(403);
+    vi.setSystemTime(expiresAt - 1);
+    expect((await askToJoin(inviteCode, person.publicKey)).status).toBe(202);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("an app that names no time gets an invite for a day", async () => {
+  const response = await send("POST", community.path("/invites"), { as: community.admin });
+  const { expiresAt } = await bodyOf<{ expiresAt: number }>(response);
+  expect(Math.abs(expiresAt - Date.now() - 86_400_000)).toBeLessThan(5000);
+});
+
+test.each([0, -1, 60, 604_801, "3600", null])("an invite for %s seconds is refused", async (seconds) => {
+  expect((await openInviteFor(seconds)).status).toBe(400);
 });
 
 test("joining with a wrong code or with no invite open is refused", async () => {
