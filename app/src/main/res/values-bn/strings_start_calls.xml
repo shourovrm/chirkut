@@ -29,6 +29,7 @@
   <string name="call_leave">কল ছেড়ে যান</string>
   <string name="call_end_for_everyone">সবার জন্য শেষ করুন</string>
   <string name="call_cancel">বাতিল</string>
+  <string name="call_return">ফিরে যান</string>
   <string name="call_decline">প্রত্যাখ্যান</string>
   <string name="call_answer">ধরুন</string>
   <string name="call_voice">ভয়েস কল</string>

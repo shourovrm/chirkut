@@ -6,6 +6,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -24,6 +25,8 @@ import app.chirkut.ChirkutApplication
 import app.chirkut.community.Standing
 import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
+import app.chirkut.ui.call.CallBar
+import app.chirkut.ui.call.LIVE_CALL_ROUTE
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.NavigateOnCall
 import app.chirkut.ui.calls.CallsScreen
@@ -197,11 +200,18 @@ private fun NoCommunityTab(tab: Tab, navController: NavHostController) {
 private fun CommunityTab(communityName: String, tab: Tab, navController: NavHostController) {
     Scaffold(
         topBar = {
-            CommunityTopBar(
-                name = communityName,
-                onOpenCommunities = { navController.navigate(COMMUNITIES_ROUTE) },
-                onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }
-            )
+            Column {
+                CommunityTopBar(
+                    name = communityName,
+                    onOpenCommunities = { navController.navigate(COMMUNITIES_ROUTE) },
+                    onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }
+                )
+                CallBar(
+                    onReturn = {
+                        navController.navigate(LIVE_CALL_ROUTE) { launchSingleTop = true }
+                    }
+                )
+            }
         },
         bottomBar = { TabBar(selected = tab, onSelect = { navController.switchTo(it) }) },
         floatingActionButton = { TabAction(tab, navController) }
