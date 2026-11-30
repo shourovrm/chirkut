@@ -105,6 +105,7 @@ fun ChirkutApp() {
     if (center != null) NavigateOnCall(navController, center)
     LinksOpenedWhileRunning(navController)
     OpenShareWhenShared(navController)
+    OpenFromNotification(navController)
 }
 
 @Composable

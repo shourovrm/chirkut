@@ -1,8 +1,11 @@
 package app.chirkut.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import app.chirkut.R
 import app.chirkut.settings.NotificationContent
+import app.chirkut.ui.openAutostartSettings
+import app.chirkut.ui.phoneNeedsAutostart
 
 @Composable
 fun NotificationsScreen(access: SettingsAccess, nav: SettingsNav, actions: PhoneActions) {
@@ -21,7 +24,16 @@ fun NotificationsScreen(access: SettingsAccess, nav: SettingsNav, actions: Phone
             }
         )
         QuietHoursRows(access)
+        AutostartRow()
     }
+}
+
+// Only for phones that hold back wake-ups until the person turns Autostart on.
+@Composable
+private fun AutostartRow() {
+    if (!phoneNeedsAutostart) return
+    val context = LocalContext.current
+    ValueRow(R.string.phone_autostart_title, value = null) { openAutostartSettings(context) }
 }
 
 @Composable

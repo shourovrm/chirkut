@@ -13,6 +13,7 @@ import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import app.chirkut.R
 
 // A call is never longer than four hours; the locks give themselves up after that.
@@ -23,10 +24,15 @@ private const val NOTIFICATION_ID = 1
 private const val ACTION_HANG_UP = "app.chirkut.call.HANG_UP"
 private const val WAKE_LOCK_TAG = "chirkut:call"
 
+private const val EXTRA_INCOMING = "incoming"
+
+/** What the service is there for. */
+private enum class CallUse { None, Ringing, Call }
+
 /**
- * Keeps the app alive while a call runs: a foreground service with an ongoing notification
- * that has a hang-up action, and a partial wake lock so the phone keeps the call going
- * when the screen is off.
+ * Keeps the app alive while a call rings off screen or runs: a foreground service with the
+ * notification of the incoming call, or an ongoing one that has a hang-up action. A partial
+ * wake lock keeps the call going when the screen is off.
  */
 class CallService : Service() {
     private val wakeLock by lazy {
@@ -52,29 +58,36 @@ class CallService : Service() {
             hangUp()
             return START_NOT_STICKY
         }
+        val incoming = intent?.let {
+            IntentCompat.getParcelableExtra(it, EXTRA_INCOMING, Notification::class.java)
+        }
         ServiceCompat.startForeground(
             this,
-            NOTIFICATION_ID,
-            notification(),
+            if (incoming == null) NOTIFICATION_ID else INCOMING_NOTIFICATION_ID,
+            incoming ?: notification(),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL
         )
+        inForeground = true
+        // The call ended before the service could show its notification.
+        if (use == CallUse.None) stopSelf()
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        inForeground = false
         if (wakeLock.isHeld) wakeLock.release()
         super.onDestroy()
     }
 
-    // With no call to end, the notification is a leftover and goes away.
+    // Declining can start this service only for that. It must not stay behind: Android stops
+    // apps that keep a service running in the background.
     private fun hangUp() {
-        val endCall = onHangUpRequested
-        if (endCall == null) stopSelf() else endCall()
+        onHangUpRequested?.invoke()
+        if (!inForeground) stopSelf()
     }
 
     private fun notification(): Notification {
-        val launch = requireNotNull(packageManager.getLaunchIntentForPackage(packageName))
-        val open = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
+        val open = showCallIntent(this)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_call_filled)
             .setContentTitle(getString(R.string.call_notification_title))
@@ -90,8 +103,26 @@ class CallService : Service() {
         @Volatile
         var onHangUpRequested: (() -> Unit)? = null
 
+        @Volatile
+        private var use = CallUse.None
+
+        @Volatile
+        private var inForeground = false
+
         fun start(context: Context) {
+            use = CallUse.Call
             ContextCompat.startForegroundService(context, Intent(context, CallService::class.java))
+        }
+
+        /**
+         * Keeps the app alive while a call rings, showing [incoming]. Throws
+         * IllegalStateException when Android does not let the app start it from the background.
+         */
+        fun ring(context: Context, incoming: Notification) {
+            use = CallUse.Ringing
+            val intent = Intent(context, CallService::class.java)
+                .putExtra(EXTRA_INCOMING, incoming)
+            ContextCompat.startForegroundService(context, intent)
         }
 
         /** What the End or Decline button of a notification does: ask the running call to end. */
@@ -100,8 +131,16 @@ class CallService : Service() {
             return PendingIntent.getService(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
         }
 
+        // Android ends the app when a service is stopped before it has shown its notification,
+        // so one that is still starting stops itself.
         fun stop(context: Context) {
-            context.stopService(Intent(context, CallService::class.java))
+            use = CallUse.None
+            if (inForeground) context.stopService(Intent(context, CallService::class.java))
+        }
+
+        /** Stops the service when it is there for a ringing call, and leaves a running call. */
+        fun stopRinging(context: Context) {
+            if (use == CallUse.Ringing) stop(context)
         }
     }
 }

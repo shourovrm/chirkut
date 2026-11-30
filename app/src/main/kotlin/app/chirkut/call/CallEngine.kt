@@ -11,6 +11,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
 import org.webrtc.VideoTrack
@@ -36,6 +38,7 @@ class CallEngine(
         }
     )
     private val audio = CallAudio(media.context)
+    private val tones = CallTones(media.context)
     private val peers = CallPeers(media)
     private val network = NetworkWatcher(media.context) { metered ->
         for (peer in peers.all) peer.networkChanged(audioBitrateLimit(options.lowData, metered))
@@ -78,6 +81,11 @@ class CallEngine(
         scope.launch {
             peers.ownPicture.collect { ours ->
                 holder.change { it.copy(ownVideo = ours != null) }
+            }
+        }
+        if (!isIncoming) {
+            scope.launch {
+                state.map { it.phase }.distinctUntilChanged().collect { tones.play(it) }
             }
         }
         monitoring = scope.launch { monitor.run() }
@@ -168,6 +176,7 @@ class CallEngine(
         scope.launch {
             monitoring?.cancelAndJoin()
             network.stop()
+            tones.stop()
             audio.stop()
             peers.dropAll()
             voice.stop()

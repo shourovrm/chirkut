@@ -19,20 +19,19 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import app.chirkut.appearance.AppliedSettings
 import app.chirkut.appearance.LockGate
 import app.chirkut.appearance.setScreenSecurity
 import app.chirkut.call.CurrentCall
 import app.chirkut.call.IncomingCallNotification
 import app.chirkut.settings.SettingsRepository
+import app.chirkut.ui.AutostartGuide
 import app.chirkut.ui.ChirkutApp
+import app.chirkut.ui.PendingOpen
 import app.chirkut.ui.call.LocalCallCenter
+import app.chirkut.ui.openTargetOf
 import app.chirkut.ui.share.PendingShare
 import app.chirkut.ui.share.sharedItemOf
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as ChirkutApplication
@@ -40,7 +39,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        app.onScreen = true
+        app.onScreen.value = true
         // On screen, the app's own ringing screen replaces the call notification.
         callNotification.cancel()
     }
@@ -48,10 +47,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         sharedItemOf(intent)?.let { PendingShare.item = it }
+        openTargetOf(intent)?.let { PendingOpen.target.value = it }
     }
 
     override fun onStop() {
-        app.onScreen = false
+        app.onScreen.value = false
         // Off screen, a call that is still ringing needs its notification to be seen.
         val ringing = app.callCenter.current.value as? CurrentCall.Ringing
         ringing?.let { callNotification.show(it.party, it.video) }
@@ -61,10 +61,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         sharedItemOf(intent)?.let { PendingShare.item = it }
-        lifecycleScope.launch {
-            app.community.resume()
-            // Messages are fetched for as long as the app is on screen.
-            repeatOnLifecycle(Lifecycle.State.STARTED) { app.community.runWhileVisible() }
+        // A screen that is made again, as after a rotation, still has the intent it started with.
+        if (savedInstanceState == null) {
+            openTargetOf(intent)?.let { PendingOpen.target.value = it }
         }
         setContent {
             AskToNotify()
@@ -79,6 +78,7 @@ class MainActivity : ComponentActivity() {
                     CompositionLocalProvider(LocalCallCenter provides app.callCenter) {
                         Surface {
                             ChirkutApp()
+                            AutostartGuide(settings, repository)
                         }
                     }
                 }

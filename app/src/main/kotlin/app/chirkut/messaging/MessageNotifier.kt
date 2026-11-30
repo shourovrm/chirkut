@@ -2,18 +2,16 @@ package app.chirkut.messaging
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import app.chirkut.MainActivity
 import app.chirkut.R
 import app.chirkut.settings.AppSettings
 import app.chirkut.settings.NotificationContent
 import app.chirkut.storage.ChatDao
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.StoredChat
+import app.chirkut.ui.openChatIntent
 import java.time.LocalTime
 import org.json.JSONException
 
@@ -30,7 +28,7 @@ private class Arrival(
 
 /**
  * Shows a notification for each new message, as the saved notification settings allow.
- * Tapping it opens the app.
+ * Tapping it opens the chat.
  */
 class MessageNotifier(
     private val context: Context,
@@ -84,7 +82,7 @@ class MessageNotifier(
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setSilent(alert == MessageAlert.Silent)
             .setAutoCancel(true)
-            .setContentIntent(openApp())
+            .setContentIntent(openChatIntent(context, arrival.chat.id))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(lockScreenVersion())
         // Only admins post in the announcements chat, so it has nothing to reply to.
@@ -127,11 +125,5 @@ class MessageNotifier(
         is PollBody -> content.question
         is NoticeBody -> content.title
         else -> null
-    }
-
-    private fun openApp(): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
     }
 }
