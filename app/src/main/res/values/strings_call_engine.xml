@@ -21,4 +21,8 @@
   <string name="call_incoming_channel">Incoming calls</string>
   <string name="call_could_not_start">Could not start the call. Try again.</string>
   <string name="calls_yesterday">Yesterday</string>
+  <string name="call_their_camera_off">%1$s · Camera off</string>
+  <string name="call_own_picture">Your picture</string>
+  <string name="call_their_picture">Their picture</string>
+  <string name="call_swap_pictures">Swap pictures</string>
 </resources>

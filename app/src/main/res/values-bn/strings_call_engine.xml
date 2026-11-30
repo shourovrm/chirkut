@@ -21,4 +21,8 @@
   <string name="call_incoming_channel">আসা কল</string>
   <string name="call_could_not_start">কল শুরু করা যায়নি। আবার চেষ্টা করুন।</string>
   <string name="calls_yesterday">গতকাল</string>
+  <string name="call_their_camera_off">%1$s · ক্যামেরা বন্ধ</string>
+  <string name="call_own_picture">আপনার ছবি</string>
+  <string name="call_their_picture">অন্যজনের ছবি</string>
+  <string name="call_swap_pictures">ছবি অদলবদল করুন</string>
 </resources>
