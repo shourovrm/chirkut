@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="update_check">Check for updates</string>
+  <string name="update_download">Update</string>
+  <string name="update_install">Install</string>
+  <string name="update_checking">Checking</string>
+  <string name="update_none">Chirkut is up to date</string>
+  <string name="update_check_failed">Could not check. Try again.</string>
+  <string name="update_available">Version %1$s is available</string>
+  <string name="update_downloading">Downloading version %1$s</string>
+  <string name="update_download_failed">Could not download version %1$s. Try again.</string>
+  <string name="update_downloaded">Version %1$s is downloaded</string>
+  <string name="update_after_call">Update after the call</string>
+</resources>

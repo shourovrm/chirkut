@@ -52,6 +52,7 @@ import app.chirkut.ui.start.JOIN_SCAN
 import app.chirkut.ui.start.START_GUIDE
 import app.chirkut.ui.start.WaitingHome
 import app.chirkut.ui.start.rememberCommunity
+import app.chirkut.ui.update.UpdateBar
 import kotlinx.coroutines.launch
 
 // Screens slide 200 ms on the Material standard curve: quick, and easy to follow.
@@ -211,6 +212,7 @@ private fun CommunityTab(communityName: String, tab: Tab, navController: NavHost
                         navController.navigate(LIVE_CALL_ROUTE) { launchSingleTop = true }
                     }
                 )
+                UpdateBar()
             }
         },
         bottomBar = { TabBar(selected = tab, onSelect = { navController.switchTo(it) }) },

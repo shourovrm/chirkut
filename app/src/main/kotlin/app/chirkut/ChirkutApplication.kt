@@ -21,6 +21,7 @@ import app.chirkut.settings.SettingsRepository
 import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.storage.CommunityContacts
 import app.chirkut.storage.openChirkutDatabase
+import app.chirkut.update.AppUpdates
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -67,6 +68,10 @@ class ChirkutApplication : Application() {
         CallCenter(this, AppCallServices(this), database.callHistory()) { report ->
             background.launch { reports.send(report) }
         }
+    }
+
+    val updates: AppUpdates by lazy {
+        AppUpdates(this, appVersion(), inCall = { callCenter.current.value != null })
     }
 
     // On screen, and through a whole call even when the app has left the screen: its steps

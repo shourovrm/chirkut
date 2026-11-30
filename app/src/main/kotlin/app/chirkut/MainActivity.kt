@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
         app.onScreen.value = !isInPictureInPictureMode
         // On screen, the app's own ringing screen replaces the call notification.
         callNotification.cancel()
+        app.updates.checkWhenDue()
     }
 
     override fun onNewIntent(intent: Intent) {

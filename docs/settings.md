@@ -111,4 +111,4 @@ Only in test builds, and removed with the feature.
 The app removes downloaded photos and files older than the chosen age each
 time it starts. A removed file downloads again when its message is opened.
 Move to a new phone starts the transfer. About shows the version, the
-licences and the link to the source code.
+check for updates, the licences and the link to the source code.

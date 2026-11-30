@@ -75,7 +75,10 @@ These points are settled.
   fetches its messages itself, so Google sees the time of a message and
   nothing else.
 - The app is published on GitHub Releases as one APK per processor type.
-  The Play Store is not the main channel.
+  The Play Store is not the main channel. The app looks there for a newer
+  version when it is opened, at most every 6 hours after a check that
+  worked, and offers to download and install it. GitHub sees the phone's
+  internet address, and nothing about the person or the community.
 - The interface is in English by default, with Bangla as an option.
 
 ## Features
@@ -160,6 +163,21 @@ installs over the first one only when both use the same key file.
 
 `just dev` installs the debug build on the connected phone or emulator.
 `just build` produces the release build.
+
+## Release
+
+The app's updater reads the newest GitHub release. The tag, the version name
+and the file names must match, and every file must be signed with the same key
+as the installed app. For version 0.0.7:
+
+1. Raise `versionCode` and set `versionName` to `0.0.7` in
+   `app/build.gradle.kts`, then run `just check` and `just build`.
+2. Copy the three APKs from `app/build/outputs/apk/release/` and name them
+   `chirkut-0.0.7-arm64-v8a.apk`, `chirkut-0.0.7-armeabi-v7a.apk` and
+   `chirkut-0.0.7-x86_64.apk`.
+3. Install the one for your phone over the app and try it.
+4. Publish a release with the tag `v0.0.7` and all three files. A draft or a
+   pre-release is not offered.
 
 ## Test
 
