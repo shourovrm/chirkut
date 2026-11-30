@@ -9,6 +9,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -136,7 +137,10 @@ class CallEngine(
         val signal = if (declining) SignalMessage.Decline else SignalMessage.HangUp
         val event = if (declining) CallEvent.Declined else CallEvent.HungUp
         scope.launch {
-            for (peer in peers.all) peer.send(signal)
+            // All at once, so that one slow connection does not keep the others in the call.
+            coroutineScope {
+                for (peer in peers.all) launch { peer.send(signal) }
+            }
             holder.dispatch(event)
         }
     }
