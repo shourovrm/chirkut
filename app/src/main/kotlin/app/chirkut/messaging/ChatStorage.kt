@@ -26,17 +26,13 @@ class ChatStorage(private val database: ChirkutDatabase) {
         }
         database.withTransaction {
             moved.forEach { votes.save(it) }
-            moveRest(from, to)
-        }
-    }
-
-    private suspend fun moveRest(from: String, to: String) {
-        members.moveMessages(from, to)
-        votes.moveVotes(from, to)
-        // Messages that were read before they moved must not count as unread.
-        val lastRead = chats.chat(from)?.settings?.lastReadId
-        if (lastRead != null && chats.chat(to)?.settings?.lastReadId == null) {
-            chats.setLastRead(to, lastRead)
+            members.moveMessages(from, to)
+            votes.moveVotes(from, to)
+            // Messages that were read before they moved must not count as unread.
+            val lastRead = chats.chat(from)?.settings?.lastReadId
+            if (lastRead != null && chats.chat(to)?.settings?.lastReadId == null) {
+                chats.setLastRead(to, lastRead)
+            }
         }
     }
 }
