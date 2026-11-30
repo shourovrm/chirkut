@@ -19,6 +19,15 @@ data class CallParticipant(
     val key: String get() = person.key.toHexString()
 }
 
+/**
+ * The person a call screen names: the one the call started with, whose key is [firstKey],
+ * or someone still in the call once they have left. Null when nobody is in it.
+ */
+fun personToName(others: List<CallParticipant>, firstKey: ByteArray): CallPerson? {
+    val first = others.firstOrNull { it.person.key.contentEquals(firstKey) }
+    return (first ?: others.firstOrNull())?.person
+}
+
 // The call as a whole is as far along as its best connection.
 private val bestFirst = listOf(
     CallPhase.Connected,

@@ -50,4 +50,18 @@ class CallPeopleTest {
 
         assertEquals(1, state.others.size)
     }
+
+    @Test
+    fun theCallNamesThePersonItStartedWith() {
+        val others = listOf(participant(2, connected), participant(1, connected))
+
+        assertEquals("Person 1", personToName(others, byteArrayOf(1))?.name)
+    }
+
+    @Test
+    fun theCallNamesSomeoneStillInItOnceThatPersonHasLeft() {
+        val state = CallState(people = listOf(participant(1, hungUp), participant(2, connected)))
+
+        assertEquals("Person 2", personToName(state.others, byteArrayOf(1))?.name)
+    }
 }
