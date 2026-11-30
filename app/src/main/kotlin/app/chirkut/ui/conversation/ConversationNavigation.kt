@@ -12,7 +12,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.chirkut.ChirkutApplication
+import app.chirkut.appearance.ChatSkin
+import app.chirkut.appearance.skinOf
 import app.chirkut.messaging.ChatServices
+import app.chirkut.messaging.skins
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.storage.ChatKind
 import app.chirkut.ui.chats.ChatList
@@ -28,6 +31,7 @@ private const val DISAPPEAR_AFTER = "disappearAfter"
 const val CONVERSATION_ROUTE = "conversation/{$CHAT_ID}"
 const val DISAPPEARING_ROUTE = "disappearing_messages"
 private const val ADD_PEOPLE_ROUTE = "add_people/{$CHAT_ID}"
+private const val CHAT_SKIN_ROUTE = "chat_skin/{$CHAT_ID}"
 
 fun conversationRoute(chatId: String): String = "conversation/${Uri.encode(chatId)}"
 
@@ -37,6 +41,10 @@ fun NavGraphBuilder.conversationScreens(navController: NavHostController) {
     composable(ADD_PEOPLE_ROUTE) { entry ->
         val chatId = requireNotNull(entry.arguments?.getString(CHAT_ID)) { "route has no chat id" }
         AddPeopleDestination(chatId, navController)
+    }
+    composable(CHAT_SKIN_ROUTE) { entry ->
+        val chatId = requireNotNull(entry.arguments?.getString(CHAT_ID)) { "route has no chat id" }
+        ChatSkinDestination(chatId, navController)
     }
 }
 
@@ -65,7 +73,7 @@ private fun SampleDestination(
         .collectAsState()
     val actions = chatBarActions(navController) { navController.navigate(DISAPPEARING_ROUTE) }
     val opened = OpenChat(ChatList.named(chatId), ChatList.memberCount(chatId), link = null)
-    ConversationScreen(opened, DisappearAfter.valueOf(saved), actions)
+    ConversationScreen(opened, ChatChoices(DisappearAfter.valueOf(saved), skin = null), actions)
 }
 
 // A real chat keeps its disappear time in the database. The picker is given the stored
@@ -88,7 +96,10 @@ private fun LiveDestination(
     val actions = chatBarActions(navController, rememberChatCall(link)) {
         entry.savedStateHandle[DISAPPEAR_AFTER] = stored.name
         navController.navigate(DISAPPEARING_ROUTE)
-    }.copy(onAddPeople = addPeopleAction(navController, link, row.kind))
+    }.copy(
+        onAddPeople = addPeopleAction(navController, link, row.kind),
+        onChatSkin = { navController.navigate("chat_skin/${Uri.encode(link.chatId)}") }
+    )
     val count = if (row.kind == ChatKind.Group ||
         row.kind == ChatKind.Announcements
     ) {
@@ -97,7 +108,18 @@ private fun LiveDestination(
         null
     }
     val opened = OpenChat(row.toSummary(context), count, link, selfChat = row.kind == ChatKind.Self)
-    ConversationScreen(opened, stored, actions)
+    ConversationScreen(opened, ChatChoices(stored, rememberSkin(link)), actions)
+}
+
+// The skin is known once both the chat's choices and the phone's settings have been read.
+@Composable
+private fun rememberSkin(link: ChatLink): ChatSkin? {
+    val chosen by remember(link) { link.service.skins(link.chatId) }
+        .collectAsState(initial = null)
+    val settings by remember(link) { link.settings.settings }.collectAsState(initial = null)
+    val ids = chosen ?: return null
+    val loaded = settings ?: return null
+    return skinOf(ids, loaded.ownSkin)
 }
 
 // Only a group takes more people; the announcements chat has every member already.

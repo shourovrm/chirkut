@@ -51,6 +51,53 @@ with a white icon. Avatars without a photo use one
 of #007F7B, #C2306C, #8A6800, #5868B8, #8756A6 with white initials. Every text
 pair above measures 4.5:1 or more.
 
+## Chat skins
+
+A chat is drawn in one of six skins: Chirkut (the colours above, no motif), River,
+Mustard field, Flame tree, Tea garden and Dusk. A skin sets only the ground of the
+messages, a motif behind them, both bubbles and the colours drawn on them. The app
+bar, composer, dialogs and sheets keep the app's colours. Each skin has a light and a
+dark set; the Theme setting picks the set, as it does for the app.
+
+The motif is sparse, static and one quiet tone, drawn with Compose, and does not
+scroll: waves for River, small dots for Mustard field, five-petal flowers for Flame
+tree, leaves for Tea garden, sparse dots for Dusk. Its tone is 1.1 to 1.2 against the
+ground.
+
+| Skin | Theme | Ground | Pattern | Own bubble | Own text | Other bubble | Text | Second line | Accent |
+|---|---|---|---|---|---|---|---|---|---|
+| Chirkut | Light | #FAF8F3 | none | #D3ECEA | #0B2A29 | #FFFFFF | #162524 | #536563 | #007F7B |
+| Chirkut | Dark | #0F1A1A | none | #0E4B48 | #E3F5F3 | #182626 | #E3EEEC | #9DB3B0 | #5CCFC8 |
+| River | Light | #E8F1F4 | #D6E6EC | #BFDDE8 | #0E2A36 | #F7FBFC | #14262E | #41565F | #00677F |
+| River | Dark | #0E1C22 | #16292F | #1D4553 | #E1F2F8 | #172B33 | #E3EEF2 | #9DB6BF | #7FD0E6 |
+| Mustard field | Light | #FBF3D6 | #F1E2A8 | #F4DD7A | #2E2500 | #FFFDF4 | #2A2410 | #5E5224 | #7A5C00 |
+| Mustard field | Dark | #1C1A0D | #272410 | #5A4A0E | #FFF3C4 | #2A2713 | #F3EDD2 | #D2C98F | #F2D14E |
+| Flame tree | Light | #FBEDE6 | #F4D8CC | #F6CDBD | #3A1409 | #FFF9F6 | #2E1A14 | #664538 | #A82B14 |
+| Flame tree | Dark | #1F1210 | #2B1915 | #6B2A1B | #FFE6DD | #301A15 | #F6E6E0 | #C9A79D | #FF9E85 |
+| Tea garden | Light | #EAF3E6 | #D8E8D2 | #C9E3C0 | #11260F | #FAFDF8 | #162615 | #415741 | #1F6B25 |
+| Tea garden | Dark | #101B10 | #182818 | #2B5A2C | #E6F6E0 | #1B2C1B | #E4EFE1 | #B9D0B5 | #8BD48F |
+| Dusk | Light | #EEEAF6 | #DDD6EC | #D9D0F0 | #1E1637 | #FBFAFE | #1D1A2B | #504A68 | #5033A0 |
+| Dusk | Dark | #15121F | #1E1A2C | #473A7A | #EEE8FF | #231E35 | #E9E5F5 | #C4BCDD | #B7A1FF |
+
+Second line is `onSurfaceVariant`, used for times and sender names. Accent is
+`primary`: the read ticks on own bubbles and links. Every pair below is a contrast
+ratio. Text pairs are 4.5 or more, and the accent on own bubbles is 3 or more.
+
+| Skin | Theme | Own text on own | Text on other | Text on own | Text on ground | Second line on own | on other | on ground | Accent on own | Accent on other |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Chirkut | Light | 12.3 | 15.9 | 12.8 | 14.9 | 5.0 | 6.2 | 5.8 | 3.9 | 4.9 |
+| Chirkut | Dark | 8.8 | 13.2 | 8.4 | 15.0 | 4.5 | 7.1 | 8.0 | 5.3 | 8.3 |
+| River | Light | 10.5 | 15.0 | 10.9 | 13.6 | 5.4 | 7.4 | 6.7 | 4.5 | 6.2 |
+| River | Dark | 9.0 | 12.4 | 8.8 | 14.7 | 4.9 | 6.9 | 8.2 | 5.9 | 8.4 |
+| Mustard field | Light | 11.2 | 15.2 | 11.4 | 13.9 | 5.7 | 7.6 | 7.0 | 4.6 | 6.1 |
+| Mustard field | Dark | 7.8 | 12.8 | 7.4 | 14.8 | 5.2 | 8.9 | 10.4 | 5.8 | 10.0 |
+| Flame tree | Light | 11.2 | 15.8 | 11.3 | 14.4 | 5.8 | 8.1 | 7.4 | 4.8 | 6.7 |
+| Flame tree | Dark | 8.9 | 13.5 | 8.8 | 15.0 | 4.8 | 7.4 | 8.2 | 5.3 | 8.2 |
+| Tea garden | Light | 11.6 | 15.5 | 11.5 | 14.0 | 5.7 | 7.7 | 6.9 | 4.8 | 6.4 |
+| Tea garden | Dark | 7.2 | 12.5 | 6.8 | 14.9 | 4.9 | 9.0 | 10.7 | 4.6 | 8.4 |
+| Dusk | Light | 11.6 | 16.4 | 11.5 | 14.4 | 5.6 | 8.0 | 7.0 | 6.1 | 8.7 |
+| Dusk | Dark | 8.2 | 13.0 | 7.9 | 14.9 | 5.4 | 8.9 | 10.2 | 4.4 | 7.3 |
+
 ## Type
 
 Material 3 roles, unchanged in size and line height. Titles (titleLarge,

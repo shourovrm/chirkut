@@ -32,6 +32,8 @@ setting wherever a person could reasonably want a choice.
 | Download files and videos | Always, On Wi-Fi only, Ask each time | Ask each time |
 | Photo quality when sending | Smaller, Original | Smaller |
 | Save received photos to gallery | on, off | off |
+| Chat skin in one chat, for me only | Same as the chat, Chirkut, River, Mustard field, Flame tree, Tea garden, Dusk | Same as the chat |
+| Chat skin in one chat, for everyone in it | the six skins; any member may choose, none in the chat with oneself | none chosen |
 
 ## Calls
 
@@ -71,6 +73,7 @@ setting wherever a person could reasonably want a choice.
 | Language | English, বাংলা | English |
 | Theme | Same as phone, Light, Dark | Same as phone |
 | Text size | Small, Default, Large, Larger, Largest; applied on top of the phone's own text size | Default |
+| Chat skin | Same as each chat, or one of the six skins, for all chats on this phone | Same as each chat |
 
 ## Community
 
@@ -86,6 +89,7 @@ mute or leave a community. An admin also has these.
 | Who can call everyone | Everyone, Admins | Admins |
 | Disappearing messages in groups | Each group decides, or one fixed time | Each group decides |
 | Admins | add or remove an admin | the founder |
+| Community skin | the six skins; only an admin chooses, and it travels in the announcements chat | none chosen |
 
 ## Test reports
 

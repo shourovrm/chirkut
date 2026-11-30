@@ -15,7 +15,9 @@ const val APPEARANCE_ROUTE = "settings/appearance"
 const val TEXT_SIZE_ROUTE = "settings/appearance/text-size"
 const val LANGUAGE_ROUTE = "settings/appearance/language"
 const val THEME_ROUTE = "settings/appearance/theme"
+const val SKIN_ROUTE = "settings/appearance/skin"
 const val COMMUNITIES_ROUTE = "settings/communities"
+const val COMMUNITY_SKIN_ROUTE = "settings/community-skin"
 const val STORAGE_ROUTE = "settings/storage"
 const val ABOUT_ROUTE = "settings/about"
 const val TEST_REPORTS_ROUTE = "settings/test-reports"
@@ -64,10 +66,12 @@ private fun NavGraphBuilder.privacyAndAppearanceScreens(
     composable(TEXT_SIZE_ROUTE) { WithSettings { TextSizeScreen(it, nav) } }
     composable(LANGUAGE_ROUTE) { WithSettings { LanguageScreen(it, nav) } }
     composable(THEME_ROUTE) { WithSettings { ThemeScreen(it, nav) } }
+    composable(SKIN_ROUTE) { WithSettings { ChatSkinSettingsScreen(it, nav) } }
 }
 
 private fun NavGraphBuilder.communityScreens(nav: SettingsNav, actions: SettingsActions) {
     composable(COMMUNITIES_ROUTE) { CommunitiesScreen(nav, actions.communities) }
+    composable(COMMUNITY_SKIN_ROUTE) { CommunitySkinScreen(nav) }
     composable(COMMUNITY_PATTERN) { entry ->
         val name = entry.arguments?.getString(COMMUNITY_NAME).orEmpty()
         CommunitySettingsScreen(name, nav, actions.communities)

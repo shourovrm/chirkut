@@ -30,13 +30,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.appearance.ChatSkin
 import app.chirkut.ui.share.PendingShare
+import app.chirkut.ui.theme.ChatSkinGround
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
+/**
+ * What a chat is set to: how long its messages stay, and the skin they are drawn in. The skin
+ * is null until it is known, and then the app's own ground shows.
+ */
+class ChatChoices(val disappearAfter: DisappearAfter, val skin: ChatSkin?)
+
 /** One chat: the messages of the chat, a composer, and the actions on selected messages. */
 @Composable
-fun ConversationScreen(opened: OpenChat, disappearAfter: DisappearAfter, actions: ChatBarActions) {
+fun ConversationScreen(opened: OpenChat, choices: ChatChoices, actions: ChatBarActions) {
     val scope = rememberCoroutineScope()
     val state = remember(opened.link?.chatId) {
         val sample = if (opened.link == null) sampleMessagesFor(opened.chat.name) else emptyList()
@@ -61,8 +69,12 @@ fun ConversationScreen(opened: OpenChat, disappearAfter: DisappearAfter, actions
                 .padding(padding)
                 .imePadding()
         ) {
-            DisappearNotice(disappearAfter)
-            MessageList(state, Modifier.weight(1f))
+            ChatSkinGround(choices.skin, Modifier.weight(1f).fillMaxWidth()) {
+                Column(Modifier.fillMaxSize()) {
+                    DisappearNotice(choices.disappearAfter)
+                    MessageList(state, Modifier.weight(1f))
+                }
+            }
             if (state.preparingVideo) PreparingVideo()
             Composer(state)
         }

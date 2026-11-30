@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.appearance.ChatSkin
 import app.chirkut.settings.AppLanguage
 import app.chirkut.settings.AppSettings
 import app.chirkut.settings.DisappearAfter
@@ -19,6 +20,7 @@ import app.chirkut.settings.TextSize
 import app.chirkut.settings.ThemeChoice
 import app.chirkut.settings.UnknownCallers
 import app.chirkut.settings.WhoCan
+import app.chirkut.ui.components.label
 
 private val timeLabels = mapOf<Enum<*>, Int>(
     DisappearAfter.Off to R.string.settings_choice_off,
@@ -92,6 +94,13 @@ fun disappearLabel(settings: AppSettings): String {
     if (settings.disappearAfter != DisappearAfter.Other) return labelOf(settings.disappearAfter)
     val days = settings.otherDisappearDays
     return pluralStringResource(R.plurals.settings_days, days, days)
+}
+
+/** The skin chosen for all chats, or Same as each chat when none is. */
+@Composable
+fun ownSkinLabel(ownSkin: String): String {
+    val skin = ChatSkin.fromId(ownSkin) ?: return stringResource(R.string.skin_same_as_each_chat)
+    return skin.label()
 }
 
 /** The app's own tone is empty; anything else is a tone from the phone. */
