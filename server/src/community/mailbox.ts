@@ -1,10 +1,11 @@
 import { toBase64Url } from "../lib/bytes";
 import { HttpError, json } from "../lib/http";
 import { ACK_MAX_IDS, MAILBOX_MESSAGES_PER_MINUTE, MAILBOX_PAGE_SIZE, MESSAGE_MAX_BYTES } from "../lib/limits";
-import { bytesField, parseObject } from "../lib/validate";
+import { bytesField, optionalFlag, parseObject } from "../lib/validate";
 import { holdsDeliveryToken } from "./auth";
 import type { Call, Member } from "./call";
 import { scheduleCleanup } from "./cleanup";
+import { isListening } from "./live";
 import { wake } from "./wake";
 
 // Fixed one-minute windows, kept in SQLite so the count survives eviction.
@@ -26,6 +27,11 @@ function countAgainstRateLimit(sql: SqlStorage, recipient: string): void {
   }
 }
 
+function pushAddressOf(sql: SqlStorage, recipient: string): string | null {
+  const rows = sql.exec<{ push_address: string | null }>("SELECT push_address FROM members WHERE public_key = ?", recipient).toArray();
+  return rows[0]?.push_address ?? null;
+}
+
 export async function deliver(call: Call): Promise<Response> {
   const recipient = call.params.key;
   // The same answer for a wrong token and an unknown member, so the
@@ -37,10 +43,10 @@ export async function deliver(call: Call): Promise<Response> {
   const message = bytesField(body, "message", MESSAGE_MAX_BYTES);
   // The sender says whether the message needs the phone awake: a chat message or a call
   // does, a read mark or a vote does not. An app that does not send the field always wakes.
-  if (body.wake !== undefined && typeof body.wake !== "boolean") {
-    throw new HttpError(400, "wake must be true or false");
-  }
-  const wakesRecipient = body.wake !== false;
+  // An urgent message, such as a new call, wakes it without waiting for the gap between
+  // wake-ups, and even while a WebSocket is open.
+  const wakesRecipient = optionalFlag(body, "wake") ?? true;
+  const urgent = optionalFlag(body, "urgent") ?? false;
   countAgainstRateLimit(call.sql, recipient);
 
   const receivedAt = Date.now();
@@ -55,12 +61,14 @@ export async function deliver(call: Call): Promise<Response> {
     for (const socket of sockets) {
       socket.send(notice);
     }
+  }
+  const listening = sockets.some((socket) => isListening(call.state, socket));
+  if (!wakesRecipient || (listening && !urgent)) {
     return json({ id }, 201);
   }
-  const rows = call.sql.exec<{ push_address: string | null }>("SELECT push_address FROM members WHERE public_key = ?", recipient).toArray();
-  const pushAddress = rows[0]?.push_address;
-  if (pushAddress && wakesRecipient) {
-    await wake(call.env, pushAddress);
+  const pushAddress = pushAddressOf(call.sql, recipient);
+  if (pushAddress) {
+    await wake(call.env, pushAddress, urgent);
   }
   return json({ id }, 201);
 }

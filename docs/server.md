@@ -86,9 +86,12 @@ admin shared earlier and pastes it into the form.
   request of its own.
 - A message that is not collected is deleted after 30 days, a file after 30
   days, a used invite or key package at once.
-- When a message arrives for a member who has no open WebSocket, the server
-  asks the push relay to wake that member's push address. The request holds
-  the push address and nothing else.
+- The sender says whether a message wakes the member (`wake`) and whether it is
+  urgent (`urgent`), such as a new call. The server asks the push relay to wake
+  the member's push address unless the member is listening. A member listens
+  when a WebSocket of theirs was opened or sent `ping` in the last 25 seconds. An
+  urgent message always wakes. The request holds the push address, `urgent`
+  when it is, and nothing else.
 - Each mailbox accepts at most 120 messages a minute.
 - A person in another community reaches a member the same way: with that
   member's key, the server's address and the delivery token, all three of
@@ -99,5 +102,6 @@ admin shared earlier and pastes it into the form.
 The relay is a second, separate Worker run by the project. It holds the
 app's Google push key. `POST /wake` with a push address makes it send one
 empty, high-priority signal through Google's push service. It limits how
-often one address can be woken. In test builds it also accepts the temporary
+often one address can be woken: every 10 seconds, or every second when the
+wake-up is urgent. In test builds it also accepts the temporary
 quality reports on `POST /reports`.

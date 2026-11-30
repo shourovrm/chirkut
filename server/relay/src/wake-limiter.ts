@@ -2,6 +2,8 @@ import { DurableObject } from "cloudflare:workers";
 import { wakePhone } from "./fcm";
 
 const MIN_GAP_MS = 10_000;
+// An urgent wake-up, such as for a new call, waits only this long after the last one.
+const URGENT_GAP_MS = 1_000;
 // An address with no wake-up for this long leaves nothing behind.
 const IDLE_MS = 3_600_000;
 
@@ -12,18 +14,22 @@ export type WakeVerdict = "now" | "later";
 // simultaneous wake-ups cannot both slip through. A wake-up is never dropped: one that
 // comes too soon after the last is held, and several held ones become one.
 export class WakeLimiter extends DurableObject<Cloudflare.Env> {
-  async tryWake(pushAddress: string): Promise<WakeVerdict> {
+  async tryWake(pushAddress: string, urgent: boolean): Promise<WakeVerdict> {
     const storage = this.ctx.storage;
     const now = Date.now();
     const last = (await storage.get<number>("last")) ?? 0;
-    if (now - last >= MIN_GAP_MS) {
+    const due = last + (urgent ? URGENT_GAP_MS : MIN_GAP_MS);
+    if (now >= due) {
+      // This wake-up also does the work of one that was held.
+      await storage.delete("pending");
       await storage.put("last", now);
       await storage.setAlarm(now + IDLE_MS);
       return "now";
     }
-    if ((await storage.get<string>("pending")) === undefined) {
+    const held = (await storage.get<string>("pending")) !== undefined;
+    if (!held || urgent) {
       await storage.put("pending", pushAddress);
-      await storage.setAlarm(last + MIN_GAP_MS);
+      await storage.setAlarm(due);
     }
     return "later";
   }

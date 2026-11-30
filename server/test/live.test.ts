@@ -45,6 +45,43 @@ test("a member with no open WebSocket is woken through the relay, with the push 
   expect(JSON.parse(init.body as string)).toEqual({ pushAddress: "push-1" });
 });
 
+function urgentDelivery(member: Awaited<ReturnType<typeof addMember>>, urgent: unknown): Promise<Response> {
+  return send("POST", community.path(`/mailboxes/${member.publicKey}`), {
+    headers: { "Delivery-Token": member.deliveryToken },
+    body: { message: toBase64Url(new TextEncoder().encode("offer")), urgent },
+  });
+}
+
+test("a WebSocket that has gone quiet does not hold back the wake-up", async () => {
+  const member = await addMember(community);
+  await send("PUT", community.path("/me"), { as: member, body: { pushAddress: "push-1" } });
+  await openLive(member);
+  relay.mockClear();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(Date.now() + 25_000);
+    await deliveryRequest(community, member, "hello");
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(relay).toHaveBeenCalledTimes(1);
+});
+
+test("an urgent message wakes the member even with an open WebSocket, and says so to the relay", async () => {
+  const member = await addMember(community);
+  await send("PUT", community.path("/me"), { as: member, body: { pushAddress: "push-1" } });
+  await openLive(member);
+  relay.mockClear();
+  expect((await urgentDelivery(member, true)).status).toBe(201);
+  expect(relay).toHaveBeenCalledTimes(1);
+  const [, init] = relay.mock.calls[0] as [URL, RequestInit];
+  expect(JSON.parse(init.body as string)).toEqual({ pushAddress: "push-1", urgent: true });
+});
+
+test("an urgent field that is not true or false is refused", async () => {
+  expect((await urgentDelivery(await addMember(community), "yes")).status).toBe(400);
+});
+
 test("a message the sender marks wake: false is kept without waking the member", async () => {
   const member = await addMember(community);
   await send("PUT", community.path("/me"), { as: member, body: { pushAddress: "push-1" } });
@@ -82,7 +119,7 @@ test("a relay that is down does not fail the delivery", async () => {
 
 test("with no RELAY_URL the wake-up is skipped", async () => {
   relay.mockClear();
-  await wake({ RELAY_URL: "" } as Env, "push-1");
+  await wake({ RELAY_URL: "" } as Env, "push-1", false);
   expect(relay).not.toHaveBeenCalled();
 });
 

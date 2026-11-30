@@ -1,4 +1,4 @@
-import { runDurableObjectAlarm } from "cloudflare:test";
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { env as bindings } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { limiterName } from "../src/wake";
@@ -194,6 +194,41 @@ describe("wake held within 10 seconds", () => {
     expect(google.messageRequests).toHaveLength(2);
   });
 
+});
+
+async function wakeAt(time: string, urgent?: unknown): Promise<number> {
+  vi.setSystemTime(new Date(time));
+  return (await postJson("/wake", { pushAddress: ADDRESS, urgent }, {})).status;
+}
+
+describe("urgent wake", () => {
+  it("is sent at once 1 second after another wake, and takes a held one with it", async () => {
+    const google = mockGoogle();
+    expect(await wakeAt("2026-11-20T10:00:00Z")).toBe(200);
+    expect(await wakeAt("2026-11-20T10:00:00.500Z")).toBe(202);
+    expect(await wakeAt("2026-11-20T10:00:01Z", true)).toBe(200);
+    expect(google.messageRequests).toHaveLength(2);
+
+    vi.setSystemTime(new Date("2026-11-20T10:00:10Z"));
+    await runDurableObjectAlarm(await limiterOf(ADDRESS));
+    expect(google.messageRequests).toHaveLength(2);
+  });
+
+  it("is held for the rest of the second, ahead of an ordinary held one", async () => {
+    const google = mockGoogle();
+    // An alarm set in the real past would fire at once, so this happens in the future.
+    expect(await wakeAt("2099-11-20T10:00:00Z")).toBe(200);
+    expect(await wakeAt("2099-11-20T10:00:00.200Z")).toBe(202);
+    expect(await wakeAt("2099-11-20T10:00:00.500Z", true)).toBe(202);
+    const due = await runInDurableObject(await limiterOf(ADDRESS), (_limiter, state) => state.storage.getAlarm());
+    expect(due).toBe(Date.parse("2099-11-20T10:00:01Z"));
+    expect(google.messageRequests).toHaveLength(1);
+  });
+
+  it("answers 400 when urgent is not true or false", async () => {
+    mockGoogle();
+    expect(await wakeAt("2026-11-20T10:00:00Z", "yes")).toBe(400);
+  });
 });
 
 describe("wake rate limit", () => {

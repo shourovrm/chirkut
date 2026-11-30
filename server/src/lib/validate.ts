@@ -27,6 +27,14 @@ export function textField(object: JsonObject, name: string, maxChars: number): s
   return value;
 }
 
+export function optionalFlag(object: JsonObject, name: string): boolean | undefined {
+  const value = object[name];
+  if (value !== undefined && typeof value !== "boolean") {
+    throw new HttpError(400, `${name} must be true or false`);
+  }
+  return value;
+}
+
 export function base64urlValue(value: unknown, name: string, maxChars: number): string {
   if (typeof value !== "string" || value.length === 0 || value.length > maxChars || !BASE64URL_PATTERN.test(value)) {
     throw new HttpError(400, `${name} must be base64url of 1 to ${maxChars} characters`);
