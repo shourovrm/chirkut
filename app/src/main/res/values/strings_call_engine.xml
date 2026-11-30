@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="call_state_calling">Calling</string>
+  <string name="call_state_ringing">Ringing</string>
   <string name="call_state_connecting">Connecting</string>
   <string name="call_state_reconnecting">Reconnecting</string>
   <string name="call_notification_channel">Calls in progress</string>

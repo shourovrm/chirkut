@@ -43,6 +43,7 @@ fun decodeCallContent(bytes: ByteArray): CallContent {
     val data = json.optString("data")
     val signal = when (val step = json.getString("step")) {
         "offer" -> SignalMessage.Offer(data, keysOf(json.optJSONArray("with")))
+        "ringing" -> SignalMessage.Ringing
         "answer" -> SignalMessage.Answer(data)
         "candidate" -> candidateOf(data)
         "hangup" -> SignalMessage.HangUp
@@ -69,6 +70,7 @@ fun readCallContent(bytes: ByteArray): CallContent? = try {
 
 private fun stepName(signal: SignalMessage) = when (signal) {
     is SignalMessage.Offer -> "offer"
+    SignalMessage.Ringing -> "ringing"
     is SignalMessage.Answer -> "answer"
     is SignalMessage.Candidate -> "candidate"
     SignalMessage.HangUp -> "hangup"
@@ -80,7 +82,7 @@ private fun stepData(signal: SignalMessage): String = when (signal) {
     is SignalMessage.Offer -> signal.sdp
     is SignalMessage.Answer -> signal.sdp
     is SignalMessage.Candidate -> candidateText(signal)
-    SignalMessage.HangUp, SignalMessage.Decline -> ""
+    SignalMessage.Ringing, SignalMessage.HangUp, SignalMessage.Decline -> ""
     is SignalMessage.Members -> JSONArray(signal.keys).toString()
 }
 

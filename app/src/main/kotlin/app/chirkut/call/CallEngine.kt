@@ -91,8 +91,11 @@ class CallEngine(
         val key = link.person.key.toHexString()
         if (peers[key] != null) return
         val peer = CallPeer(media, options, link, scope) { event -> holder.dispatchFor(key, event) }
-        val ringsFirst = link.role != CallRole.Answerer
-        val firstPhase = if (ringsFirst) CallPhase.Ringing else CallPhase.Connecting
+        val firstPhase = when (link.role) {
+            CallRole.Caller -> CallPhase.Calling
+            CallRole.Callee -> CallPhase.Ringing
+            CallRole.Answerer -> CallPhase.Connecting
+        }
         holder.add(link.person, CallConnection(firstPhase))
         val serving = scope.launch(start = CoroutineStart.LAZY) {
             launch { link.signalling.incoming.collect { peer.receive(it) } }
@@ -103,7 +106,8 @@ class CallEngine(
             // A person who does not answer stops ringing when it would on their phone.
             delay(RING_MILLIS)
             val person = state.value.people.firstOrNull { it.key == key }
-            if (person?.connection?.phase == CallPhase.Ringing) {
+            val phase = person?.connection?.phase
+            if (phase == CallPhase.Calling || phase == CallPhase.Ringing) {
                 peer.send(SignalMessage.HangUp)
                 holder.dispatchFor(key, CallEvent.HungUp)
             }

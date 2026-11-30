@@ -24,7 +24,8 @@ private val bestFirst = listOf(
     CallPhase.Connected,
     CallPhase.Reconnecting,
     CallPhase.Connecting,
-    CallPhase.Ringing
+    CallPhase.Ringing,
+    CallPhase.Calling
 )
 
 /**

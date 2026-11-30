@@ -1,10 +1,21 @@
 package app.chirkut.call
 
-enum class CallPhase { Ringing, Connecting, Connected, Reconnecting, Ended }
+/** Calling until the other phone says it rings. An incoming call starts as Ringing. */
+enum class CallPhase { Calling, Ringing, Connecting, Connected, Reconnecting, Ended }
 
 enum class EndReason { HungUp, ConnectionLost, Declined, Failed }
 
-enum class CallEvent { Answered, MediaConnected, MediaLost, Tick, HungUp, Declined, Failed }
+/** [endReason] is set for the events that end the call. */
+enum class CallEvent(val endReason: EndReason? = null) {
+    Rang,
+    Answered,
+    MediaConnected,
+    MediaLost,
+    Tick,
+    HungUp(EndReason.HungUp),
+    Declined(EndReason.Declined),
+    Failed(EndReason.Failed)
+}
 
 /** How long a lost connection may take to come back before the call ends. */
 const val RECONNECT_GRACE_MILLIS = 30_000L
@@ -18,9 +29,8 @@ data class CallConnection(
     fun on(event: CallEvent, nowMillis: Long): CallConnection {
         if (phase == CallPhase.Ended) return this
         return when (event) {
-            CallEvent.HungUp -> ended(EndReason.HungUp)
-            CallEvent.Declined -> ended(EndReason.Declined)
-            CallEvent.Failed -> ended(EndReason.Failed)
+            CallEvent.HungUp, CallEvent.Declined, CallEvent.Failed -> ended(event.endReason)
+            CallEvent.Rang -> rang()
             CallEvent.Answered -> answered()
             CallEvent.MediaConnected -> mediaConnected()
             CallEvent.MediaLost -> mediaLost(nowMillis)
@@ -28,10 +38,14 @@ data class CallConnection(
         }
     }
 
-    private fun ended(reason: EndReason) = CallConnection(CallPhase.Ended, endReason = reason)
+    private fun ended(reason: EndReason?) = CallConnection(CallPhase.Ended, endReason = reason)
 
-    private fun answered() =
-        if (phase == CallPhase.Ringing) CallConnection(CallPhase.Connecting) else this
+    private fun rang() = if (phase == CallPhase.Calling) CallConnection(CallPhase.Ringing) else this
+
+    private fun answered(): CallConnection {
+        val waiting = phase == CallPhase.Calling || phase == CallPhase.Ringing
+        return if (waiting) CallConnection(CallPhase.Connecting) else this
+    }
 
     private fun mediaConnected() =
         if (phase == CallPhase.Connected) this else CallConnection(CallPhase.Connected)

@@ -7,6 +7,9 @@ sealed interface SignalMessage {
     /** [with] holds the hex keys of the others already in the call, for the ringing screen. */
     data class Offer(val sdp: String, val with: List<String> = emptyList()) : SignalMessage
 
+    /** The callee's phone has started to ring. */
+    data object Ringing : SignalMessage
+
     data class Answer(val sdp: String) : SignalMessage
 
     data class Candidate(val sdpMid: String?, val sdpMLineIndex: Int, val sdp: String) :

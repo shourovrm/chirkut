@@ -78,6 +78,7 @@ class CallPeer(
             is SignalMessage.Candidate -> peer.addIceCandidate(
                 IceCandidate(message.sdpMid, message.sdpMLineIndex, message.sdp)
             )
+            SignalMessage.Ringing -> onEvent(CallEvent.Rang)
             SignalMessage.HangUp -> onEvent(CallEvent.HungUp)
             SignalMessage.Decline -> onEvent(CallEvent.Declined)
             // The call center introduces the people a Members step names.

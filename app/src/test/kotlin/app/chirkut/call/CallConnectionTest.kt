@@ -19,6 +19,19 @@ class CallConnectionTest {
     }
 
     @Test
+    fun aCallRingsOnlyOnceTheOtherPhoneSaysSo() {
+        val calling = CallConnection(CallPhase.Calling)
+
+        assertEquals(CallPhase.Ringing, calling.on(CallEvent.Rang, START).phase)
+        assertEquals(CallPhase.Connecting, calling.on(CallEvent.Answered, START).phase)
+    }
+
+    @Test
+    fun aLateRingingStepDoesNotTakeACallBack() {
+        assertEquals(connected, connected.on(CallEvent.Rang, START))
+    }
+
+    @Test
     fun aLostConnectionIsReconnectingNotEnded() {
         val call = connected.on(CallEvent.MediaLost, START)
 

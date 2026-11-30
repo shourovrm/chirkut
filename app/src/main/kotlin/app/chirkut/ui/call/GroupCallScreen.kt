@@ -67,7 +67,8 @@ fun GroupCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
 /** The line under a person in a call: still being called, or their connection coming back. */
 @Composable
 fun personLine(phase: CallPhase): String = when (phase) {
-    CallPhase.Ringing -> stringResource(R.string.call_state_calling)
+    CallPhase.Calling -> stringResource(R.string.call_state_calling)
+    CallPhase.Ringing -> stringResource(R.string.call_state_ringing)
     CallPhase.Connecting -> stringResource(R.string.call_state_connecting)
     CallPhase.Reconnecting -> stringResource(R.string.call_state_reconnecting)
     CallPhase.Connected, CallPhase.Ended -> ""

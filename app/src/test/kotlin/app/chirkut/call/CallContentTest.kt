@@ -63,6 +63,7 @@ class CallContentTest {
 
     @Test
     fun hangUpAndDeclineAreTheirOwnSteps() {
+        assertEquals(SignalMessage.Ringing, roundTrip(SignalMessage.Ringing).signal)
         assertEquals(SignalMessage.HangUp, roundTrip(SignalMessage.HangUp).signal)
         assertEquals(SignalMessage.Decline, roundTrip(SignalMessage.Decline).signal)
     }

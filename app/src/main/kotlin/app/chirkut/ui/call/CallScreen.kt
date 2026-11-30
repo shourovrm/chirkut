@@ -55,7 +55,8 @@ fun callStateLine(status: CallStatus): String {
 
 @Composable
 private fun callPhaseLine(status: CallStatus): String = when (status.phase) {
-    CallPhase.Ringing -> stringResource(R.string.call_state_calling)
+    CallPhase.Calling -> stringResource(R.string.call_state_calling)
+    CallPhase.Ringing -> stringResource(R.string.call_state_ringing)
     CallPhase.Connecting -> stringResource(R.string.call_state_connecting)
     CallPhase.Reconnecting -> stringResource(R.string.call_state_reconnecting)
     CallPhase.Connected, CallPhase.Ended -> if (status.lowData) {
