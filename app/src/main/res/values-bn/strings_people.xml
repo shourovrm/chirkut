@@ -40,4 +40,9 @@
   <string name="people_add_photo">ছবি যোগ করুন</string>
   <string name="people_remove_photo">ছবি সরান</string>
   <string name="people_save">সংরক্ষণ করুন</string>
+  <string name="people_invite_hour">১ ঘণ্টা</string>
+  <string name="people_invite_day">১ দিন</string>
+  <string name="people_invite_week">৭ দিন</string>
+  <string name="people_invite_works">একবার ব্যবহার করা যাবে, মেয়াদ %1$s।</string>
+  <string name="people_invite_replaces">প্রতিবার বদলালে নতুন লিংক তৈরি হয়। আগের লিংক আর কাজ করে না।</string>
 </resources>

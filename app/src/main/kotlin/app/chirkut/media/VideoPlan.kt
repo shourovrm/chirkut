@@ -25,13 +25,20 @@ class VideoPlan(val size: VideoSize, val keptMillis: Long, val cut: Boolean) {
 }
 
 /**
- * What to do with a video of [bytes] and [durationMillis]. Null means it is sent as it is. A
- * video of up to a minute becomes 720p, a longer one 480p. When the result would still be
- * too big, only the first part that fits is kept; the cut is by time, worked out from the
- * bitrate before encoding.
+ * What to do with a video of [bytes] and [durationMillis]. Null means it is sent as it is.
+ * A bigger one is re-encoded as [planEncoding] says.
  */
 fun planVideo(bytes: Long, durationMillis: Long): VideoPlan? {
     if (bytes <= MAX_FILE_BYTES) return null
+    return planEncoding(durationMillis)
+}
+
+/**
+ * How to re-encode a video of [durationMillis], whatever its size. A video of up to a minute
+ * becomes 720p, a longer one 480p. When the result would still be too big, only the first part
+ * that fits is kept; the cut is by time, worked out from the bitrate before encoding.
+ */
+fun planEncoding(durationMillis: Long): VideoPlan {
     val size = if (durationMillis <= SHORT_VIDEO_MILLIS) VideoSize.P720 else VideoSize.P480
     val bitsPerSecond = size.videoBitrate + AUDIO_BITRATE
     val fitMillis = CUT_TARGET_BYTES * BITS_PER_BYTE * MILLIS_PER_SECOND / bitsPerSecond

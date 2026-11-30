@@ -40,4 +40,9 @@
   <string name="people_add_photo">Add photo</string>
   <string name="people_remove_photo">Remove photo</string>
   <string name="people_save">Save</string>
+  <string name="people_invite_hour">1 hour</string>
+  <string name="people_invite_day">1 day</string>
+  <string name="people_invite_week">7 days</string>
+  <string name="people_invite_works">Works once, for %1$s.</string>
+  <string name="people_invite_replaces">Each change makes a new link. The old link stops working.</string>
 </resources>

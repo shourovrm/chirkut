@@ -35,6 +35,7 @@ fun AttachSheets(state: ConversationState) {
     val openCamera = rememberCamera(state)
     if (state.attaching) AttachSheet(state, pickers, openCamera)
     if (state.usingCamera) InAppCamera(state)
+    SendFileQuestion(state)
     if (state.writingPoll) {
         PollEditor(
             onSend = {
