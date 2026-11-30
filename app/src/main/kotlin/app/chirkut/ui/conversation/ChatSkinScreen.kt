@@ -20,7 +20,6 @@ import androidx.navigation.NavHostController
 import app.chirkut.R
 import app.chirkut.appearance.ChatSkin
 import app.chirkut.community.ServerException
-import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.isSelfAdmin
 import app.chirkut.messaging.setCommunitySkin
@@ -33,8 +32,9 @@ import app.chirkut.ui.components.SkinPicker
 import app.chirkut.ui.settings.SectionHeader
 import app.chirkut.ui.settings.SettingsPage
 import app.chirkut.ui.theme.Spacing
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "ChatSkin"
 
@@ -95,11 +95,11 @@ fun ChatSkinDestination(chatId: String, navController: NavHostController) {
     val everyone = when {
         kind == ChatKind.Announcements && admin ->
             EveryoneSkin(R.string.skin_section_community, shared) { skin ->
-                scope.launch { service.chooseCommunitySkin(skin, context) }
+                scope.launch { changeForOthers(context) { service.setCommunitySkin(skin) } }
             }
         kind == ChatKind.Person || kind == ChatKind.Group ->
             EveryoneSkin(R.string.skin_section_everyone, shared) { skin ->
-                scope.launch { service.setSharedSkin(chatId, skin) }
+                scope.launch { changeForOthers(context) { service.setSharedSkin(chatId, skin) } }
             }
         else -> null
     }
@@ -107,23 +107,22 @@ fun ChatSkinDestination(chatId: String, navController: NavHostController) {
 }
 
 /**
- * Sets the skin of the community. A person can retry both failures: the server did not
- * answer, or a member has no key package left for the announcements chat.
+ * Changes a skin that others see too, also when the person leaves the screen meanwhile. They
+ * can retry both failures: the server did not answer, or a member has no key package left for
+ * the announcements chat.
  */
-suspend fun ChatService.chooseCommunitySkin(skin: ChatSkin, context: Context) {
-    try {
-        setCommunitySkin(skin)
-    } catch (e: CancellationException) {
-        // A cancellation is an IllegalStateException too; it is not a failed choice.
-        throw e
-    } catch (e: ServerException) {
-        failed(context, e)
-    } catch (e: IllegalStateException) {
-        failed(context, e)
+suspend fun changeForOthers(context: Context, change: suspend () -> Unit) =
+    withContext(NonCancellable) {
+        try {
+            change()
+        } catch (e: ServerException) {
+            failed(context, e)
+        } catch (e: IllegalStateException) {
+            failed(context, e)
+        }
     }
-}
 
 private fun failed(context: Context, cause: Exception) {
-    Log.w(TAG, "the skin of the community was not set", cause)
+    Log.w(TAG, "a skin for others was not set", cause)
     Toast.makeText(context, R.string.skin_failed, Toast.LENGTH_SHORT).show()
 }

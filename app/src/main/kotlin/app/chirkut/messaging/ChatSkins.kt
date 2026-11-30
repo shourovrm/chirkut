@@ -1,6 +1,7 @@
 package app.chirkut.messaging
 
 import app.chirkut.appearance.ChatSkin
+import app.chirkut.community.Delivery
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.ChatSkinIds
 import kotlinx.coroutines.flow.Flow
@@ -11,10 +12,16 @@ fun ChatService.skins(chatId: String): Flow<ChatSkinIds> = storage.skins.observe
 /** The id of the community's skin, or null when no admin has chosen one. */
 fun ChatService.communitySkin(): Flow<String?> = storage.skins.observeCommunity()
 
-/** Sets the skin everyone in the chat sees. Any member of a chat may, as for its name. */
+/**
+ * Sets the skin everyone in the chat sees. Any member of a chat may, as for its name. It is
+ * kept once it was sent, so this phone does not show a skin the others never got; a failure
+ * throws as Messenger.send does. This phone's own skin for the chat would hide it, so it goes.
+ */
 suspend fun ChatService.setSharedSkin(chatId: String, skin: ChatSkin) {
+    val content = SkinBody(newId(), System.currentTimeMillis(), skin.id)
+    session.messenger.send(chatId, encodeContent(content), Delivery.Quiet)
     storage.skins.setShared(chatId, skin.id)
-    send(chatId, SkinBody(newId(), System.currentTimeMillis(), skin.id))
+    storage.skins.setOwn(chatId, null)
 }
 
 /**

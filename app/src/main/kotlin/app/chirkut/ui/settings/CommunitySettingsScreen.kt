@@ -15,11 +15,12 @@ import app.chirkut.appearance.ChatSkin
 import app.chirkut.community.Standing
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.communitySkin
+import app.chirkut.messaging.setCommunitySkin
 import app.chirkut.settings.NewMembers
 import app.chirkut.settings.WhoCan
 import app.chirkut.ui.components.SkinPicker
 import app.chirkut.ui.components.label
-import app.chirkut.ui.conversation.chooseCommunitySkin
+import app.chirkut.ui.conversation.changeForOthers
 import app.chirkut.ui.people.ROUTE_INVITE
 import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.start.rememberMembers
@@ -100,7 +101,9 @@ fun CommunitySkinScreen(nav: SettingsNav) {
     SettingsPage(R.string.settings_community_skin, nav.back) {
         SkinPicker(
             ChatSkin.fromId(id),
-            onSelect = { skin -> scope.launch { service.chooseCommunitySkin(skin, context) } }
+            onSelect = { skin ->
+                scope.launch { changeForOthers(context) { service.setCommunitySkin(skin) } }
+            }
         )
     }
 }
