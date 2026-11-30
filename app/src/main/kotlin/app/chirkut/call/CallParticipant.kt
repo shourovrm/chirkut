@@ -2,14 +2,6 @@ package app.chirkut.call
 
 import org.webrtc.VideoTrack
 
-// Each phone sends its own copy of the voice and the picture to each other person, so a
-// phone's upload grows with every person: pictures cost the most, so video calls are smaller.
-private const val MOST_IN_VOICE_CALL = 6
-private const val MOST_IN_VIDEO_CALL = 4
-
-/** How many people a call may hold, the person themselves included. */
-fun mostInCall(video: Boolean): Int = if (video) MOST_IN_VIDEO_CALL else MOST_IN_VOICE_CALL
-
 /** One other person in a call: how the connection to them stands and the picture they send. */
 data class CallParticipant(
     val person: CallPerson,

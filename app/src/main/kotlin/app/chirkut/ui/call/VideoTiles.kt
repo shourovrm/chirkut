@@ -23,16 +23,18 @@ import app.chirkut.ui.components.PersonAvatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
-private const val PER_ROW = 2
+// Up to this many tiles stand one above the other, and up to this many in two columns.
+private const val MOST_IN_ONE_COLUMN = 2
+private const val MOST_IN_TWO_COLUMNS = 8
+private const val MOST_COLUMNS = 3
 private const val LABEL_SCRIM_ALPHA = 0.45f
 
 /** One tile of a video call: whose it is, the label under it, and their picture if any. */
 private class Tile(val party: CallParty, val label: String, val feed: VideoFeed?)
 
 /**
- * The pictures of a video call with several people, two to a row: two others one above the
- * other, or three others and [own] in a grid of four. [own] is null when our picture sits in
- * the corner instead.
+ * The pictures of a video call with several people, all on screen at once: the more there
+ * are, the more columns. [own] is null when our picture has no tile here.
  */
 @Composable
 fun VideoTiles(people: List<OnCall>, own: VideoFeed?, modifier: Modifier = Modifier) {
@@ -41,7 +43,7 @@ fun VideoTiles(people: List<OnCall>, own: VideoFeed?, modifier: Modifier = Modif
     if (own != null && ownParty != null) {
         tiles += Tile(ownParty, stringResource(R.string.call_you), own)
     }
-    val rows = if (own == null) tiles.map { listOf(it) } else tiles.chunked(PER_ROW)
+    val rows = tiles.chunked(columnsFor(tiles.size))
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
         for (row in rows) {
             Row(
@@ -54,6 +56,12 @@ fun VideoTiles(people: List<OnCall>, own: VideoFeed?, modifier: Modifier = Modif
             }
         }
     }
+}
+
+private fun columnsFor(tiles: Int): Int = when {
+    tiles <= MOST_IN_ONE_COLUMN -> 1
+    tiles <= MOST_IN_TWO_COLUMNS -> 2
+    else -> MOST_COLUMNS
 }
 
 @Composable

@@ -1,8 +1,6 @@
 package app.chirkut.call
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private fun participant(firstByte: Byte, connection: CallConnection) =
@@ -33,15 +31,6 @@ class CallPeopleTest {
         val people = listOf(participant(1, hungUp), participant(2, declined))
 
         assertEquals(declined, overallConnection(people, lastEnded = declined))
-    }
-
-    @Test
-    fun aVideoCallHoldsFewerPeopleThanAVoiceCall() {
-        val three = listOf<Byte>(1, 2, 3).map { participant(it, connected) }
-        val voice = CallState(people = three)
-
-        assertTrue(voice.roomForMore)
-        assertFalse(voice.copy(ownVideo = true).roomForMore)
     }
 
     @Test

@@ -21,7 +21,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
@@ -36,12 +35,12 @@ private const val IN_CALL_ALPHA = 0.38f
 
 /**
  * The members who can be called into the running call, with a search. Those in it already,
- * by the hex keys in [inCall], are greyed out. [room] is how many more people fit. Tapping a
- * member calls them and closes the sheet.
+ * by the hex keys in [inCall], are greyed out. Tapping a member calls them and closes the
+ * sheet.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddToCallSheet(inCall: List<String>, room: Int, onDismiss: () -> Unit) {
+fun AddToCallSheet(inCall: List<String>, onDismiss: () -> Unit) {
     val center = LocalCallCenter.current ?: return
     val people by produceState(initialValue = emptyList<CallPerson>(), center) {
         value = center.people()
@@ -64,12 +63,6 @@ fun AddToCallSheet(inCall: List<String>, room: Int, onDismiss: () -> Unit) {
                 }
             }
         }
-        Text(
-            text = pluralStringResource(R.plurals.call_add_room, room, room),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(Spacing.dp16)
-        )
     }
 }
 

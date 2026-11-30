@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import app.chirkut.call.CallEngine
 import app.chirkut.call.CallPhase
 import app.chirkut.call.CallState
-import app.chirkut.call.mostInCall
 import app.chirkut.call.personToName
 
 /**
@@ -57,8 +56,7 @@ private fun RunningCallScreen(party: CallParty, engine: CallEngine, state: CallS
     val named = personToName(state.others, party.memberKey)?.toParty() ?: party
     if (state.video) VideoCallScreen(named, status, actions) else CallScreen(named, status, actions)
     if (adding) {
-        val room = mostInCall(state.video) - 1 - state.others.size
-        AddToCallSheet(inCall = state.others.map { it.key }, room = room) { adding = false }
+        AddToCallSheet(inCall = state.others.map { it.key }) { adding = false }
     }
 }
 

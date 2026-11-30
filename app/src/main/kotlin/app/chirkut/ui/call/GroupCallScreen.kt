@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,7 +31,8 @@ private class Place(val party: CallParty, val name: String, val line: String)
 
 /**
  * A voice call with several people: the person called first names the call at the top,
- * everyone in it is shown two to a row, and the controls stay at the bottom.
+ * everyone in it is shown two to a row in a list that scrolls, and the controls stay at the
+ * bottom.
  */
 @Composable
 fun GroupCallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
@@ -51,7 +54,10 @@ fun GroupCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
         )
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Watermark(modifier = Modifier.fillMaxWidth())
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.dp24)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.dp24)
+            ) {
                 for (row in everyone.chunked(PER_ROW)) {
                     Row(modifier = Modifier.fillMaxWidth()) {
                         for (place in row) PlaceView(place, Modifier.weight(1f))

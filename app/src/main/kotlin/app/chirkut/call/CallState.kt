@@ -18,7 +18,4 @@ data class CallState(
 
     /** A video call while any picture is sent, ours or someone else's. */
     val video: Boolean get() = ownVideo || others.any { it.video != null }
-
-    /** Whether one more person fits in the call. */
-    val roomForMore: Boolean get() = others.size + 1 < mostInCall(video)
 }

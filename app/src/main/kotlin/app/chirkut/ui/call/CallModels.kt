@@ -34,8 +34,8 @@ data class CallSwitches(val muted: Boolean = false, val speaker: Boolean = false
 
 /**
  * What a call screen shows: the running time as text, whether low data is on, how the call
- * stands, the Mute and Speaker switches, the others in the call with their pictures, our own
- * picture, and whether one more person fits. The defaults are those of a voice call in progress.
+ * stands, the Mute and Speaker switches, the others in the call with their pictures, and our
+ * own picture. The defaults are those of a voice call in progress.
  */
 data class CallStatus(
     val elapsed: String,
@@ -43,8 +43,7 @@ data class CallStatus(
     val phase: CallPhase = CallPhase.Connected,
     val switches: CallSwitches = CallSwitches(),
     val people: List<OnCall> = emptyList(),
-    val own: VideoFeed? = null,
-    val roomForMore: Boolean = true
+    val own: VideoFeed? = null
 )
 
 data class CallActions(

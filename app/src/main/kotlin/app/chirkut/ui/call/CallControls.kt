@@ -41,8 +41,8 @@ private fun videoLook(on: Boolean): ControlLook {
 }
 
 /**
- * Mute, Speaker, Video, Add and End in one row. Add is greyed out while the call is full. The
- * switches start from [status] and follow it when it changes, and answer a tap at once.
+ * Mute, Speaker, Video, Add and End in one row. The switches start from [status] and follow
+ * it when it changes, and answer a tap at once.
  */
 @Composable
 fun CallControls(videoOn: Boolean, status: CallStatus, actions: CallActions) {
@@ -67,7 +67,7 @@ fun CallControls(videoOn: Boolean, status: CallStatus, actions: CallActions) {
         ActionControl(
             look = ControlLook(R.drawable.ic_add_call, R.string.call_add),
             colors = addColors,
-            onClick = actions.onAdd.takeIf { status.roomForMore }
+            onClick = actions.onAdd
         )
         EndControl(label = R.string.call_end, onClick = actions.onEnd)
     }
@@ -123,13 +123,11 @@ private fun ToggleControl(look: ControlLook, checked: Boolean, onChange: (Boolea
     }
 }
 
-// Without [onClick] the control shows greyed out.
 @Composable
-private fun ActionControl(look: ControlLook, colors: IconButtonColors, onClick: (() -> Unit)?) {
+private fun ActionControl(look: ControlLook, colors: IconButtonColors, onClick: () -> Unit) {
     LabelledControl(look.label) {
         FilledIconButton(
-            onClick = onClick ?: {},
-            enabled = onClick != null,
+            onClick = onClick,
             modifier = Modifier.size(StartCallsSizes.callButton),
             shape = MaterialTheme.shapes.large,
             colors = colors

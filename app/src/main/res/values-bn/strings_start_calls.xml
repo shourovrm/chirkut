@@ -35,10 +35,6 @@
   <string name="call_add_title">কলে যোগ করুন</string>
   <string name="call_add_search">মানুষ খুঁজুন</string>
   <string name="call_add_in_call">কলে আছেন</string>
-  <plurals name="call_add_room">
-    <item quantity="one">আরও %1$d জন এই কলে যোগ দিতে পারবেন।</item>
-    <item quantity="other">আরও %1$d জন এই কলে যোগ দিতে পারবেন।</item>
-  </plurals>
   <plurals name="call_people_count">
     <item quantity="one">%1$s · %2$d জন</item>
     <item quantity="other">%1$s · %2$d জন</item>

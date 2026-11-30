@@ -66,26 +66,24 @@ class CallCenter(
     suspend fun people(): List<CallPerson> = services.people()
 
     /**
-     * Calls one member, or the members of a group as far as the call has room. Nothing happens
-     * when a call is already going.
+     * Calls one member, or all the members of a group. Nothing happens when a call is already
+     * going.
      */
     fun startCall(memberKeys: List<ByteArray>, video: Boolean) {
         if (memberKeys.isEmpty()) return
         scope.launch {
             deciding.withLock {
                 failed.value = false
-                if (run == null) dial(memberKeys.take(mostInCall(video) - 1), video)
+                if (run == null) dial(memberKeys, video)
             }
         }
     }
 
-    /** Calls one more member into the running call, while it has room. */
+    /** Calls one more member into the running call. */
     fun addToCall(memberKey: ByteArray) {
         scope.launch {
             deciding.withLock {
-                val held = run ?: return@withLock
-                val room = held.engine?.state?.value?.roomForMore ?: false
-                if (room) joins.connect(held, memberKey, CallRole.Caller)
+                run?.let { joins.connect(it, memberKey, CallRole.Caller) }
             }
         }
     }

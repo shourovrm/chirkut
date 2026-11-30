@@ -6,8 +6,8 @@ calls on Android. A chirkut is a small handwritten note.
 ## Status
 
 Chirkut is in early testing, at version 0.0.2. The Android app has
-encrypted one-to-one and group chat, voice and video calls for up to 6 and 4
-people, forwarding, and notifications with reply. The community server in
+encrypted one-to-one and group chat, one-to-one and group voice and video
+calls, forwarding, and notifications with reply. The community server in
 `server/` is a Cloudflare Worker. Some screens still show sample data: the
 invite and security code screens and the notice board.
 
@@ -28,8 +28,9 @@ These points are settled.
   phone to phone when the networks allow it and goes through a relay
   (a TURN server) when they do not.
 - A call with several people connects every phone directly to every other.
-  A voice call holds up to 6 people and a video call up to 4, because each
-  phone sends its own copy of its voice and picture to each other person.
+  Each phone sends its own copy of its voice and picture to each other
+  person. The app sets no limit on how many people a call holds; the phones
+  and the network do. The video upload allowance is shared between the people.
   Anyone in a call can add a member, and a call from a group chat rings its
   members.
 - A user is a key pair generated on the phone, with no phone number.

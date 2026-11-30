@@ -19,8 +19,7 @@ fun CallState.toStatus(lowData: Boolean, own: VideoFeed? = null) = CallStatus(
         val feed = own?.let { VideoFeed(person.video, it.egl) }
         OnCall(person.person.toParty(), person.connection.phase, feed)
     },
-    own = own,
-    roomForMore = roomForMore
+    own = own
 )
 
 /** 04:12, or 1:04:12 once an hour has passed. */

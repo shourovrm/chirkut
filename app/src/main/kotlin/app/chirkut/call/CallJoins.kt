@@ -24,7 +24,7 @@ class CallJoins(private val services: CallServices) {
     suspend fun welcome(run: CallRun, senderKey: ByteArray, signal: SignalMessage) {
         val engine = run.engine ?: return
         val known = run.signallingFor(senderKey.toHexString()) != null
-        if (!known && signal is SignalMessage.Offer && engine.state.value.roomForMore) {
+        if (!known && signal is SignalMessage.Offer) {
             connect(run, senderKey, CallRole.Answerer)
         }
         if (signal is SignalMessage.Members) meet(run, engine, signal.keys)
@@ -43,6 +43,5 @@ class CallJoins(private val services: CallServices) {
 // Of two people who have not met, the one with the lower key offers, so they never both do.
 private fun offersTo(own: String, key: String, state: CallState): Boolean {
     if (key <= own) return false
-    val met = state.others.any { it.key == key }
-    return !met && state.roomForMore
+    return state.others.none { it.key == key }
 }
