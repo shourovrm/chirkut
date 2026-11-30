@@ -57,34 +57,30 @@ fun SmallPicture(feed: VideoFeed, onSwap: (() -> Unit)?) {
             shiftX = moved.x
             shiftY = moved.y
         }
-        PictureWindow(feed, place, onDrag = { moveBy.value(it) }, onSwap = onSwap)
+        // The offset is applied in the layout phase: a graphics layer cannot move a surface.
+        val dragged = Modifier
+            .offset { place }
+            .pointerInput(Unit) {
+                detectDragGestures { change, amount ->
+                    change.consume()
+                    moveBy.value(amount)
+                }
+            }
+        PictureWindow(feed, dragged, onSwap)
     }
 }
 
-// The offset is applied in the layout phase: a surface cannot be moved by a graphics layer.
 @Composable
-private fun PictureWindow(
-    feed: VideoFeed,
-    place: IntOffset,
-    onDrag: (Offset) -> Unit,
-    onSwap: (() -> Unit)?
-) {
+private fun PictureWindow(feed: VideoFeed, modifier: Modifier, onSwap: (() -> Unit)?) {
     val description = stringResource(
         if (feed.own) R.string.call_own_picture else R.string.call_their_picture
     )
     Box(
-        modifier = Modifier
-            .offset { place }
+        modifier = modifier
             .size(StartCallsSizes.selfViewWidth, StartCallsSizes.selfViewHeight)
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .semantics { contentDescription = description }
-            .pointerInput(Unit) {
-                detectDragGestures { change, amount ->
-                    change.consume()
-                    onDrag(amount)
-                }
-            }
             .clickable(
                 enabled = onSwap != null,
                 onClickLabel = stringResource(R.string.call_swap_pictures),
