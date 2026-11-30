@@ -54,10 +54,18 @@ pair above measures 4.5:1 or more.
 ## Chat skins
 
 A chat is drawn in one of six skins: Chirkut (the colours above, no motif), River,
-Mustard field, Flame tree, Tea garden and Dusk. A skin sets only the ground of the
-messages, a motif behind them, both bubbles and the colours drawn on them. The app
-bar, composer, dialogs and sheets keep the app's colours. Each skin has a light and a
-dark set; the Theme setting picks the set, as it does for the app.
+Mustard field, Flame tree, Tea garden and Dusk. A skin sets the ground of the
+messages, a motif behind them, both bubbles, the colours drawn on them, and the frame
+around them. Dialogs and sheets opened from the bars keep the app's colours. Each skin
+has a light and a dark set; the Theme setting picks the set, as it does for the app.
+
+The frame is the app bar, the composer and the system bar areas. It takes the Pattern
+colour, and the messages sit between the bars in a panel with 24dp corners, which also
+cuts off the motif. On the frame, text uses Text and Second line. The send and
+voice-note buttons use Accent with an icon in Ground. The message field and the menu
+use Other bubble. The field's border, the selection bar and the recording card's quiet
+button use Own bubble. Chirkut has no frame: its bars have the colour of its ground, and
+its panel has square corners.
 
 The motif is sparse, static and one quiet tone, drawn with Compose, and does not
 scroll: waves for River, small dots for Mustard field, five-petal flowers for Flame
@@ -97,6 +105,22 @@ ratio. Text pairs are 4.5 or more, and the accent on own bubbles is 3 or more.
 | Tea garden | Dark | 7.2 | 12.5 | 6.8 | 14.9 | 4.9 | 9.0 | 10.7 | 4.6 | 8.4 |
 | Dusk | Light | 11.6 | 16.4 | 11.5 | 14.4 | 5.6 | 8.0 | 7.0 | 6.1 | 8.7 |
 | Dusk | Dark | 8.2 | 13.0 | 7.9 | 14.9 | 5.4 | 8.9 | 10.2 | 4.4 | 7.3 |
+
+The pairs on the frame. Text pairs are 4.5 or more, and icons are 3 or more. Delete is
+the `error` icon on the selection bar.
+
+| Skin | Theme | Text on frame | Second line on frame | Icon on button | Delete on selection bar |
+|---|---|---|---|---|---|
+| River | Light | 12.2 | 6.0 | 5.6 | 4.6 |
+| River | Dark | 12.8 | 7.1 | 10.0 | 6.1 |
+| Mustard field | Light | 11.9 | 6.0 | 5.6 | 4.8 |
+| Mustard field | Dark | 13.3 | 9.3 | 11.6 | 5.1 |
+| Flame tree | Light | 12.2 | 6.3 | 6.1 | 4.5 |
+| Flame tree | Dark | 13.8 | 7.6 | 9.1 | 6.3 |
+| Tea garden | Light | 12.4 | 6.2 | 5.8 | 4.7 |
+| Tea garden | Dark | 13.1 | 9.4 | 10.0 | 4.8 |
+| Dusk | Light | 12.1 | 5.9 | 7.6 | 4.4 |
+| Dusk | Dark | 13.7 | 9.3 | 8.4 | 5.7 |
 
 ## Type
 

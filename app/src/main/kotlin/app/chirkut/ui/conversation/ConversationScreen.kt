@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.ui.share.PendingShare
+import app.chirkut.ui.theme.ChatSkinFrame
 import app.chirkut.ui.theme.ChatSkinGround
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
@@ -52,27 +53,29 @@ fun ConversationScreen(opened: OpenChat, choices: ChatChoices, actions: ChatBarA
     MediaEffects(state, snackbar)
     LiveEffects(state)
     BackHandler(enabled = state.selecting, onBack = state::clearSelection)
-    Scaffold(
-        topBar = { ConversationTopBar(opened, state, actions) },
-        snackbarHost = { SnackbarHost(snackbar) }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-        ) {
-            ChatSkinGround(choices.skin, Modifier.weight(1f).fillMaxWidth()) {
-                Column(Modifier.fillMaxSize()) {
-                    DisappearNotice(choices.disappearAfter)
-                    MessageList(state, Modifier.weight(1f))
-                }
-            }
-            if (state.preparingVideo) PreparingVideo()
-            Composer(state)
-        }
+    ChatSkinFrame(choices.skin) {
+        Scaffold(
+            topBar = { ConversationTopBar(opened, state, actions) },
+            snackbarHost = { SnackbarHost(snackbar) }
+        ) { padding -> ConversationBody(state, choices, Modifier.padding(padding)) }
     }
+    // Outside the frame: dialogs and sheets keep the app's colours.
     ConversationDialogs(state)
+}
+
+/** The messages, and the composer under them. */
+@Composable
+private fun ConversationBody(state: ConversationState, choices: ChatChoices, modifier: Modifier) {
+    Column(modifier.fillMaxSize().imePadding()) {
+        ChatSkinGround(choices.skin, Modifier.weight(1f).fillMaxWidth()) {
+            Column(Modifier.fillMaxSize()) {
+                DisappearNotice(choices.disappearAfter)
+                MessageList(state, Modifier.weight(1f))
+            }
+        }
+        if (state.preparingVideo) PreparingVideo()
+        Composer(state)
+    }
 }
 
 @Composable

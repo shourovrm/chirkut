@@ -13,9 +13,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 
-/** The link question, the file sheet and the delete question, when one is showing. */
+/** The attach sheets, and the questions and sheets about messages, when one is showing. */
 @Composable
 fun ConversationDialogs(state: ConversationState) {
+    AttachSheets(state)
     state.linkToOpen?.let { address -> LinkDialog(address, state) }
     state.fileToOpen?.let { content -> FileSheet(content, state) }
     if (state.confirmingDelete) DeleteDialog(state)

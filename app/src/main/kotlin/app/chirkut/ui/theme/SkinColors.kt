@@ -264,3 +264,18 @@ internal fun ColorScheme.withSkin(palette: SkinPalette): ColorScheme = copy(
     onSurfaceVariant = palette.textVariant,
     surfaceContainerLowest = palette.other
 )
+
+/**
+ * The scheme for the bars around the messages: the skin's deeper tone, the accent on the
+ * button, the own bubble's colour on the field's border and the recording card's quiet
+ * button, and the other bubble's colour on the menu.
+ */
+internal fun ColorScheme.withSkinFrame(palette: SkinPalette): ColorScheme = withSkin(palette).copy(
+    onPrimary = palette.ground,
+    secondaryContainer = palette.own,
+    onSecondaryContainer = palette.onOwn,
+    background = palette.pattern,
+    surface = palette.pattern,
+    surfaceContainer = palette.other,
+    outlineVariant = palette.own
+)

@@ -13,3 +13,6 @@ internal val ChirkutShapes = Shapes(
     large = RoundedCornerShape(16.dp),
     extraLarge = RoundedCornerShape(16.dp)
 )
+
+/** The panel that holds the messages of a chat between its two bars. */
+internal val SkinPanelShape = RoundedCornerShape(24.dp)

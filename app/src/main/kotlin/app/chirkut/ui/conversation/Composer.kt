@@ -56,7 +56,6 @@ fun Composer(state: ConversationState, modifier: Modifier = Modifier) {
             }
         }
     }
-    AttachSheets(state)
 }
 
 private fun send(state: ConversationState, text: String) {
