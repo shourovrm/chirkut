@@ -3,10 +3,11 @@ package app.chirkut.community
 import app.chirkut.ChirkutApplication
 import app.chirkut.StoredMembers
 import app.chirkut.encryption.Identity
+import app.chirkut.media.FileVault
+import app.chirkut.messaging.CHAT_FILES
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.ChatStorage
 import app.chirkut.messaging.MessagingStore
-import app.chirkut.messaging.chatVault
 import app.chirkut.messaging.roomMessagingStore
 import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.storage.CommunityContacts
@@ -14,6 +15,7 @@ import app.chirkut.storage.CommunityDao
 import app.chirkut.storage.CommunityKeys
 import app.chirkut.storage.CommunityMemberDao
 import app.chirkut.storage.CommunityRecord
+import java.io.File
 import java.security.SecureRandom
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,7 +60,9 @@ class CommunityContext(val app: ChirkutApplication, val database: ChirkutDatabas
         ChatStorage(database),
         session,
         StoredMembers(members, session.self.publicKey),
-        chatVault(app.filesDir, session)
+        FileVault(File(app.filesDir, CHAT_FILES), session.home, session.server) { address ->
+            members.outsiders().any { it.home == address && !it.removed }
+        }
     )
 
     fun serverFor(record: CommunityRecord): ServerApi =

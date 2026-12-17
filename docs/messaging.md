@@ -24,6 +24,26 @@ that compare notes can tell it is the same phone. The wake-up names no
 community, so every mailbox is collected. The Chats tab lists the chats of all of them; New chat,
 Calls and People are about the one that is shown.
 
+## People in other communities
+
+A contact code is
+`https://{server}/c/{community}#contact={name}&key={member key}&token={delivery token}`.
+A browser shows a page that opens it in the app; the part after `#` never
+reaches a server. Whoever holds the code can write to that person.
+
+The phone that opens a code keeps the person as an outside contact. It takes
+their key package from their server and leaves messages there, with the
+delivery token and without saying who it is. Right after the chat starts it
+sends a `contact` content with its own code, so the other phone can answer. The
+receiver keeps that code only when its key is the key that signed the message.
+When the code is of a community this phone is in, the ordinary chat there is used.
+
+The two people's phones now contact each other's servers, so each server sees
+the internet address of the other person's phone. An outside contact is not a
+member: they are in no announcement and see no profile. Remove contact keeps
+their row and drops everything they send from then on, until their code is
+opened again.
+
 ## Joining
 
 An invite link is `https://{server}/c/{community}#invite={code}&key={secret}`.
@@ -85,6 +105,7 @@ milliseconds) and `"kind"`:
 | `reaction` | `target` (an id), `emoji`: 👍 or ❤️, or empty to take the reaction back. The newest of each member counts |
 | `skin` | `skin`: the id of the chat's skin. Any member may set it. In the announcements chat only an admin may, and it is the skin of the whole community |
 | `notice` | `title`, `details`, optional `event` or `poll` |
+| `contact` | `code`: the sender's own contact code, for a person in another community |
 | `call` | `call` (an id), `step` (offer, ringing, answer, candidate, hangup, decline, members), `data`; optional `with` and `starter` on an offer |
 
 A content of kind `call` is handed to the call engine and not stored. The phone
@@ -110,7 +131,10 @@ answers that offer without ringing, because the call id is the one it is in.
 ## Files
 
 A file is sealed with AES-256-GCM under a fresh random 32-byte key before
-`uploadFile`. The key travels in the message as `fileKey`.
+`uploadFile`. The key travels in the message as `fileKey`. The message also
+says where the file is, as `server` and `community`; without them it is in
+the community of the chat. A phone fetches a file from another server only when
+an outside contact lives there.
 
 ## What the server can still see
 

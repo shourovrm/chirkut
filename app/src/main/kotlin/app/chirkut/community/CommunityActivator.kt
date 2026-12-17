@@ -69,6 +69,7 @@ class CommunityActivator(private val context: CommunityContext) {
         val identity = identityOf(record.keys)
         val server = context.serverFor(record)
         val live = LiveConnection(record.serverAddress, record.id, identity)
-        return Session(identity, server, Messenger(identity, server, context.store), live)
+        val home = CommunityAddress(record.serverAddress, record.id)
+        return Session(identity, home, server, Messenger(identity, server, context.store), live)
     }
 }

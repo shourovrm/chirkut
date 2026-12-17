@@ -16,7 +16,7 @@ fun encodeContent(content: Content): ByteArray {
             json.putChange(content)
         is ReactionBody -> json.put("target", content.target).put("emoji", content.emoji)
         is SkinBody -> json.put("skin", content.skin)
-        is CallBody, is ChatInfoBody -> json.putSignal(content)
+        is CallBody, is ChatInfoBody, is ContactBody -> json.putSignal(content)
         is UnknownBody -> Unit
     }
     return json.toString().encodeToByteArray()
@@ -49,6 +49,7 @@ private fun JSONObject.putChange(content: Content): JSONObject = when (content) 
 private fun JSONObject.putSignal(content: Content): JSONObject = when (content) {
     is CallBody -> put("call", content.call).put("step", content.step).put("data", content.data)
     is ChatInfoBody -> put("title", content.title).put("type", content.type)
+    is ContactBody -> put("code", content.code)
     else -> this
 }
 
@@ -62,6 +63,8 @@ internal fun JSONObject.putFile(file: SealedFile): JSONObject = put("fileId", fi
     .put("name", file.name)
     .put("size", file.size)
     .put("mime", file.mime)
+    .putIfPresent("server", file.home?.origin)
+    .putIfPresent("community", file.home?.community)
 
 private fun JSONObject.putVoice(voice: VoiceBody): JSONObject =
     put("seconds", voice.seconds).put("bars", JSONArray(voice.bars.map { it.toDouble() }))

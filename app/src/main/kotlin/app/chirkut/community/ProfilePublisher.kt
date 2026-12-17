@@ -28,6 +28,8 @@ class ProfilePublisher(private val context: CommunityContext) {
     // Publishing must finish even when the screen that asked has gone.
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    suspend fun ownName(): String = context.app.database.ownProfile().get()?.name.orEmpty()
+
     /** Throws ServerException when the server refuses or cannot be reached. */
     suspend fun publish() {
         val record = context.state.value

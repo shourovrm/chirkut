@@ -98,7 +98,8 @@ private fun LiveDestination(
         navController.navigate(DISAPPEARING_ROUTE)
     }.copy(
         onAddPeople = addPeopleAction(navController, link, row.kind),
-        onChatSkin = { navController.navigate("chat_skin/${Uri.encode(link.chatId)}") }
+        onChatSkin = { navController.navigate("chat_skin/${Uri.encode(link.chatId)}") },
+        onRemoveContact = rememberRemoveContact(link) { navController.popBackStack() }
     )
     val count = if (row.kind == ChatKind.Group ||
         row.kind == ChatKind.Announcements

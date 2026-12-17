@@ -3,7 +3,7 @@ import { HttpError, json } from "../lib/http";
 import { INVITE_DEFAULT_SECONDS, INVITE_LIFETIMES_SECONDS, INVITE_USES, PROFILE_MAX_CHARS } from "../lib/limits";
 import { base64urlField, keyField, parseObject, textField } from "../lib/validate";
 import type { Call } from "./call";
-import { invitePage } from "./invite-page";
+import { linkPage } from "./link-page";
 import { RECOVERY_HASH } from "./owner";
 import { roleOf } from "./members";
 
@@ -20,9 +20,9 @@ interface OpenInvite {
 
 export function describeCommunity(call: Call): Response {
   const name = call.sql.exec<{ value: string }>("SELECT value FROM meta WHERE name = 'name'").one().value;
-  // Someone who tapped an invite link in a browser gets a page; the app gets the data.
+  // Someone who tapped an invite link or a contact code gets a page; the app gets the data.
   if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
-    return invitePage(name);
+    return linkPage(name);
   }
   // Joining always needs an invite; the field is there so the app can ask.
   return json({ name, inviteRequired: true });

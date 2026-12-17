@@ -1,5 +1,6 @@
 package app.chirkut.messaging
 
+import app.chirkut.community.CommunityAddress
 import app.chirkut.community.Delivery
 import app.chirkut.community.MailboxAddress
 import app.chirkut.community.Mailboxes
@@ -28,6 +29,9 @@ private class FakeServerState {
     var nextId = 0
     val deliveries = mutableListOf<Delivery>()
 
+    /** The community each request about another person went to; null is the sender's own. */
+    val homes = mutableListOf<CommunityAddress?>()
+
     /** When set, clearing a mailbox fails as it does when the connection is lost. */
     var offlineWhenClearing = false
 
@@ -41,12 +45,15 @@ private class FakeServer(private val state: FakeServerState, private val owner: 
         state.keyPackages.getOrPut(owner.hex()) { mutableListOf() }.addAll(keyPackages)
     }
 
-    override suspend fun takeKeyPackage(memberKey: ByteArray): ByteArray? =
-        state.keyPackages[memberKey.hex()]?.removeFirstOrNull()
+    override suspend fun takeKeyPackage(of: MailboxAddress): ByteArray? {
+        state.homes += of.home
+        return state.keyPackages[of.memberKey.hex()]?.removeFirstOrNull()
+    }
 
     override suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery) {
         state.slowDelivery?.await()
         state.deliveries += delivery
+        state.homes += to.home
         val id = "m${state.nextId++}"
         val box = state.mailboxes.getOrPut(to.memberKey.hex()) { mutableListOf() }
         box += WaitingMessage(id, message, receivedAt = 0)
@@ -66,6 +73,7 @@ private class MemoryStore(private val everyone: List<Identity>) : MessagingStore
     val members = mutableMapOf<String, List<ByteArray>>()
     val keyPackages = mutableListOf<OwnKeyPackage>()
     val received = mutableListOf<ChatItem>()
+    var homeOfOthers: CommunityAddress? = null
 
     override suspend fun groupState(chatId: String) = states[chatId]
 
@@ -81,7 +89,7 @@ private class MemoryStore(private val everyone: List<Identity>) : MessagingStore
 
     override suspend fun contact(memberKey: ByteArray): Contact? = everyone
         .firstOrNull { it.publicKey.contentEquals(memberKey) }
-        ?.let { Contact(it.publicKey, name = "someone", deliveryToken = byteArrayOf(1)) }
+        ?.let { Contact(it.publicKey, "someone", byteArrayOf(1), home = homeOfOthers) }
 
     override suspend fun saveOwnKeyPackage(keyPackage: OwnKeyPackage) {
         keyPackages += keyPackage
@@ -135,6 +143,18 @@ class MessengerTest {
         alice.messenger.send("chat-1", hello, Delivery.Wake)
 
         assertEquals(listOf(Delivery.Quiet, Delivery.Wake), server.deliveries)
+    }
+
+    @Test
+    fun aPersonInAnotherCommunityIsReachedThere() = runBlocking {
+        val home = CommunityAddress("https://other.example.dev", "AAAAAAAAAAAAAAAAAAAAAA")
+        bob.messenger.publishKeyPackages(count = 1)
+        alice.store.homeOfOthers = home
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+
+        // The key package, the welcome and the message.
+        assertEquals(listOf(home, home, home), server.homes)
     }
 
     @Test

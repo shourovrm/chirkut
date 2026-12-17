@@ -12,11 +12,18 @@ class HttpMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
         )
     }
 
-    // The server answers 404 when no package is left, or the member is unknown.
-    override suspend fun takeKeyPackage(memberKey: ByteArray): ByteArray? {
-        val path = endpoint.path("/members/${memberKey.toBase64Url()}/key-package")
+    // The server answers 404 when no package is left, or the member is unknown. Another
+    // community does not know this member, so there the delivery token stands for a signature.
+    override suspend fun takeKeyPackage(of: MailboxAddress): ByteArray? {
+        val there = endpoint.at(of.home)
+        val path = there.path("/members/${of.memberKey.toBase64Url()}/key-package")
+        val request = if (of.home == null) {
+            ApiRequest("POST", path)
+        } else {
+            ApiRequest("POST", path, signed = false, headers = tokenOf(of))
+        }
         return try {
-            val answer = endpoint.http.send(ApiRequest("POST", path)).json()
+            val answer = there.http.send(request).json()
             answer.getString("keyPackage").fromBase64Url()
         } catch (refused: ServerException) {
             if (refused.status == NOT_FOUND) null else throw refused
@@ -24,7 +31,8 @@ class HttpMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
     }
 
     override suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery) {
-        val headers = JsonHeaders + ("Delivery-Token" to to.deliveryToken.toBase64Url())
+        val there = endpoint.at(to.home)
+        val headers = JsonHeaders + tokenOf(to)
         val body = jsonBody(
             mapOf(
                 "message" to message.toBase64Url(),
@@ -32,9 +40,12 @@ class HttpMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
                 "urgent" to (delivery == Delivery.Urgent)
             )
         )
-        val path = endpoint.path("/mailboxes/${to.memberKey.toBase64Url()}")
-        endpoint.http.send(ApiRequest("POST", path, body, signed = false, headers = headers))
+        val path = there.path("/mailboxes/${to.memberKey.toBase64Url()}")
+        there.http.send(ApiRequest("POST", path, body, signed = false, headers = headers))
     }
+
+    private fun tokenOf(person: MailboxAddress) =
+        mapOf("Delivery-Token" to person.deliveryToken.toBase64Url())
 
     override suspend fun waitingMessages(): List<WaitingMessage> {
         val response = endpoint.http.send(ApiRequest("GET", endpoint.path("/mailbox")))

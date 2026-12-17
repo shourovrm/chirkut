@@ -8,9 +8,11 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import app.chirkut.community.ContactCode
 import app.chirkut.community.SetupLink
 import app.chirkut.qr.QrScannerScreen
 import app.chirkut.ui.people.ROUTE_INVITE
+import app.chirkut.ui.people.addContactRoute
 
 const val JOIN_LINK = "join_link"
 const val JOIN_SCAN = "join_scan"
@@ -92,15 +94,22 @@ private fun NavGraphBuilder.createScreens(navController: NavHostController) {
     }
 }
 
-// A setup code opens Name your community. Anything else is taken for an invite link.
+// A contact code opens the person, and a setup code Name your community. Anything else is
+// taken for an invite link.
 private fun NavHostController.openScanned(scanned: String) {
-    val route = try {
-        nameCommunityRoute(SetupLink.parse(scanned))
-    } catch (notSetup: IllegalArgumentException) {
-        Log.w(LOG_TAG, "The scanned code is not a setup link, so it is read as an invite", notSetup)
-        joinLinkRoute(scanned)
+    val route = if (ContactCode.isContactCode(scanned)) {
+        addContactRoute(scanned)
+    } else {
+        communityRouteOf(scanned)
     }
     navigate(route) { popUpTo(JOIN_SCAN) { inclusive = true } }
+}
+
+private fun communityRouteOf(scanned: String): String = try {
+    nameCommunityRoute(SetupLink.parse(scanned))
+} catch (notSetup: IllegalArgumentException) {
+    Log.w(LOG_TAG, "The scanned code is not a setup link, so it is read as an invite", notSetup)
+    joinLinkRoute(scanned)
 }
 
 // Goes back to the screen that opened [route], or one step back when it is not on the stack.

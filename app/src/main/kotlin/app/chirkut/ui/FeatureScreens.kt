@@ -21,6 +21,7 @@ import app.chirkut.ui.people.MemberLinks
 import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.ROUTE_BLOCKED
 import app.chirkut.ui.people.ROUTE_EDIT_PROFILE
+import app.chirkut.ui.people.contactScreens
 import app.chirkut.ui.people.peopleScreens
 import app.chirkut.ui.people.securityCodeRoute
 import app.chirkut.ui.settings.CommunityActions
@@ -44,6 +45,7 @@ internal fun NavGraphBuilder.featureScreens(navController: NavHostController, ce
     callEngineScreens(navController, center)
     announcementsScreens(navController, isAdmin = true)
     peopleScreens(navController, memberLinks(navController))
+    contactScreens(navController)
     startAndCallScreens(navController)
     settingsScreens(
         navController,

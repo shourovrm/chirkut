@@ -3,10 +3,12 @@ package app.chirkut
 import app.chirkut.call.CallPerson
 import app.chirkut.call.CallServices
 import app.chirkut.community.CommunityService
+import app.chirkut.community.ContactCode
 import app.chirkut.community.Session
 import app.chirkut.community.Standing
 import app.chirkut.community.fromBase64Url
 import app.chirkut.community.toBase64Url
+import app.chirkut.community.toOutsideContact
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.CommunityMembers
 import app.chirkut.messaging.Contact
@@ -16,6 +18,7 @@ import app.chirkut.settings.AppSettings
 import app.chirkut.storage.CallHistoryDao
 import app.chirkut.storage.CommunityContacts
 import app.chirkut.storage.CommunityMemberDao
+import app.chirkut.storage.outsider
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -35,6 +38,15 @@ internal class StoredMembers(private val dao: CommunityMemberDao, ownKey: ByteAr
 
     override suspend fun isAdmin(memberKey: ByteArray): Boolean =
         dao.byKey(memberKey.toBase64Url())?.roleOf() == Standing.Admin
+
+    override suspend fun outsiders(): List<Contact> =
+        dao.outsiders().filterNot { it.removed }.map { it.toContact() }
+
+    override suspend fun saveOutsider(code: ContactCode) = dao.saveOutsider(code.toOutsideContact())
+
+    override suspend fun removeOutsider(memberKey: ByteArray) {
+        dao.outsider(memberKey)?.let { dao.saveOutsider(it.asRemoved()) }
+    }
 }
 
 /** What the call center asks of the rest of the app, for a call in one community. */

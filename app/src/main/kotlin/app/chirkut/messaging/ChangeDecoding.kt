@@ -15,3 +15,6 @@ internal fun decodeChatInfo(json: JSONObject, id: String, at: Long): Content =
 
 internal fun decodeSkin(json: JSONObject, id: String, at: Long): Content =
     SkinBody(id, at, json.getString("skin"))
+
+internal fun decodeContact(json: JSONObject, id: String, at: Long): Content =
+    ContactBody(id, at, json.getString("code"))

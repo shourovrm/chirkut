@@ -25,12 +25,13 @@ test("GET /c/{c} tells the name and that an invite is needed, to anyone", async 
   expect(await bodyOf(await send("GET", community.path("")))).toEqual({ name: "Test community", inviteRequired: true });
 });
 
-test("a browser gets a page that opens the invite in the app", async () => {
+test("a browser gets a page that opens the invite or the contact code in the app", async () => {
   const response = await send("GET", community.path(""), { headers: { "Sec-Fetch-Mode": "navigate" } });
   expect(response.headers.get("Content-Type")).toContain("text/html");
   const html = await response.text();
   expect(html).toContain("Join Test community");
   expect(html).toContain("chirkut://join?link=");
+  expect(html).toContain("chirkut://contact?link=");
   const nonce = /<script nonce="([\w-]+)">/.exec(html)?.[1];
   expect(response.headers.get("Content-Security-Policy")).toContain(`script-src 'nonce-${nonce}'`);
 });

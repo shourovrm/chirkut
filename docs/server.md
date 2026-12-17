@@ -42,7 +42,7 @@ sent it.
 | `POST /owner/recover` | owner | makes a one-time link that lets a new phone join a community as an approved admin |
 | `POST /owner/reset` | owner | deletes everything a community holds, after its name is typed |
 | `POST /owner/sign-out` | owner | clears the session cookie |
-| `GET /c/{c}` | anyone | name of the community and whether an invite is needed; a browser that opens an invite link gets a page with Open in Chirkut |
+| `GET /c/{c}` | anyone | name of the community and whether an invite is needed; a browser that opens an invite link or a contact code gets a page with Open in Chirkut |
 | `POST /c/{c}/invites` | admin | makes an invite code for an hour, a day (the default) or a week, and for 1 person (the default) or 50; the old one stops working |
 | `POST /c/{c}/join` | anyone with the invite code | asks to join with a member key and an encrypted profile; the owner's recovery code makes an admin at once |
 | `GET /c/{c}/members` | member | members with role and encrypted profile; admins also see people waiting |

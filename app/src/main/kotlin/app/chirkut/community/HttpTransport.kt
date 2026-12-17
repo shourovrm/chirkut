@@ -28,6 +28,8 @@ class ApiResponse(val status: Int, val body: ByteArray, val sentAtMillis: Long) 
 class HttpTransport(private val origin: String, private val identity: Identity) {
     val memberKey: String = identity.publicKey.toBase64Url()
 
+    fun to(otherOrigin: String) = HttpTransport(otherOrigin, identity)
+
     suspend fun send(request: ApiRequest): ApiResponse = withContext(Dispatchers.IO) {
         exchange(request)
     }

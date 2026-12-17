@@ -20,6 +20,15 @@ fun rememberPeople(service: ChatService?): List<Person> {
     return people.value
 }
 
+/** The people of other communities this member exchanged contact codes with. */
+@Composable
+fun rememberOutsiders(service: ChatService?): List<Person> {
+    val people = produceState(emptyList<Person>(), service) {
+        if (service != null) value = service.members.outsiders().map { person(it) }
+    }
+    return people.value
+}
+
 private fun person(contact: Contact): Person {
     val member = Member(
         name = contact.name,

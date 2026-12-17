@@ -1,5 +1,6 @@
 package app.chirkut.messaging
 
+import app.chirkut.community.CommunityAddress
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -36,7 +37,8 @@ private val decoders: Map<String, Decoder> = mapOf(
     KIND_CALL to ::decodeCall,
     KIND_CHAT to ::decodeChatInfo,
     KIND_REACTION to ::decodeReaction,
-    KIND_SKIN to ::decodeSkin
+    KIND_SKIN to ::decodeSkin,
+    KIND_CONTACT to ::decodeContact
 )
 
 internal fun decodeCall(json: JSONObject, id: String, at: Long): Content =
@@ -57,8 +59,18 @@ internal fun JSONObject.file() = SealedFile(
     fileKey = getString("fileKey"),
     name = getString("name"),
     size = getLong("size"),
-    mime = getString("mime")
+    mime = getString("mime"),
+    home = home()
 )
+
+private fun JSONObject.home(): CommunityAddress? {
+    if (!has("server")) return null
+    return try {
+        CommunityAddress(getString("server"), getString("community"))
+    } catch (bad: IllegalArgumentException) {
+        throw JSONException("the file has no valid address").apply { initCause(bad) }
+    }
+}
 
 internal fun decodeNotice(json: JSONObject, id: String, at: Long): Content = json.notice(id, at)
 

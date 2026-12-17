@@ -9,6 +9,7 @@ import app.chirkut.messaging.Messenger
  */
 class Session(
     val self: Identity,
+    val home: CommunityAddress,
     val server: ServerApi,
     val messenger: Messenger,
     val live: LiveConnection

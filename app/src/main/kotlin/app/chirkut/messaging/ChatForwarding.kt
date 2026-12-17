@@ -36,5 +36,6 @@ private suspend fun ChatService.copyOf(content: Content, sentAt: Long): Content?
 
 private suspend fun ChatService.fileToForward(file: SealedFile, sentAt: Long): SealedFile {
     val fresh = System.currentTimeMillis() - sentAt < REUSE_FILE_MILLIS
-    return if (fresh) file else vault.upload(vault.open(file))
+    // The people of this chat may not know the server of a file from another community.
+    return if (fresh && vault.holds(file)) file else vault.upload(vault.open(file))
 }

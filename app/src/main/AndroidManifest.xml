@@ -65,6 +65,15 @@
           android:host="join"
           android:scheme="chirkut" />
       </intent-filter>
+      <!-- The same page, opened with a contact code. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data
+          android:host="contact"
+          android:scheme="chirkut" />
+      </intent-filter>
       <!-- Share from another app: a text or link, a photo, a video or a file. -->
       <intent-filter>
         <action android:name="android.intent.action.SEND" />

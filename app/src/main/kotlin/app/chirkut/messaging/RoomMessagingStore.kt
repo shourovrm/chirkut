@@ -12,6 +12,7 @@ import app.chirkut.storage.StoredChat
 import app.chirkut.storage.StoredItem
 import app.chirkut.storage.StoredKeyPackage
 import app.chirkut.storage.StoredMessage
+import app.chirkut.storage.outsider
 import org.json.JSONException
 
 private const val TAG = "RoomMessagingStore"
@@ -27,6 +28,7 @@ class RoomMessagingStore(
     private val chats = database.chatDao()
     private val members = database.chatMemberDao()
     private val messenger = database.messengerDao()
+    private val people = database.communityMembers()
 
     override suspend fun groupState(chatId: String): ByteArray? = chats.groupState(chatId)
 
@@ -65,8 +67,11 @@ class RoomMessagingStore(
         val sender = item.senderKey.toHex()
         val waiting = StoredItem(0, item.chatId, sender, item.receivedAtMillis, item.content)
         val message = shownMessage(item, sender)
+        // The chat's state moves on even for a removed contact, whose words are then dropped.
+        val removed = people.outsider(item.senderKey)?.removed == true
         database.withTransaction {
             saveGroupState(item.chatId, chatState)
+            if (removed) return@withTransaction
             messenger.save(waiting)
             if (message != null) database.messageDao().insert(message)
         }

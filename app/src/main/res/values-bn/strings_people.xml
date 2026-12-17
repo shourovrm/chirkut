@@ -48,4 +48,13 @@
   <string name="people_invite_one">১ জন</string>
   <string name="people_invite_group">সর্বোচ্চ ৫০ জন</string>
   <string name="people_invite_works_group">৫০ জন ব্যবহার করতে পারবেন, মেয়াদ %1$s। একজন অ্যাডমিন প্রত্যেককে অনুমোদন দেন।</string>
+  <string name="contact_my_code">আমার কোড</string>
+  <string name="contact_my_code_hint">এই কোড যার কাছে আছে, সে আপনাকে বার্তা পাঠাতে ও কল করতে পারবে।</string>
+  <string name="contact_share_text">চিরকুটে %1$s-কে বার্তা পাঠান
+%2$s</string>
+  <string name="contact_add">নতুন পরিচিত</string>
+  <string name="contact_remove">পরিচিতকে সরান</string>
+  <string name="contact_remove_title">%1$s-কে সরাবেন?</string>
+  <string name="contact_error_no_community">আগে একটি কমিউনিটিতে যোগ দিন বা শুরু করুন, তারপর আবার চেষ্টা করুন।</string>
+  <string name="contact_error_own_code">এটি আপনার নিজের কোড। অন্যজনের কোড চেয়ে নিন।</string>
 </resources>

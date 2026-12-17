@@ -41,7 +41,7 @@ class Messenger(
 
     /** Starts a chat with the given members, for two people or many. */
     suspend fun startChat(chatId: String, memberKeys: List<ByteArray>) = sending.inOrder(chatId) {
-        val keyPackages = server.takeKeyPackages(memberKeys)
+        val keyPackages = server.takeKeyPackages(memberKeys.map { store.addressOf(it) })
         val added = oneAtATime.withLock {
             val group = GroupEncryption.create(self)
             group.add(memberKeys, keyPackages).also { store.saveGroup(chatId, group) }
@@ -56,7 +56,7 @@ class Messenger(
      * package left.
      */
     suspend fun addMembers(chatId: String, memberKeys: List<ByteArray>) = sending.inOrder(chatId) {
-        val keyPackages = server.takeKeyPackages(memberKeys)
+        val keyPackages = server.takeKeyPackages(memberKeys.map { store.addressOf(it) })
         val (oldMembers, added) = oneAtATime.withLock {
             val group = open(chatId)
             val before = group.members().filterNot { it.contentEquals(self.publicKey) }
@@ -144,11 +144,18 @@ class Messenger(
         return GroupEncryption.restore(state)
     }
 
-    private suspend fun leave(memberKey: ByteArray, sealed: ByteArray, delivery: Delivery) {
-        val contact =
-            checkNotNull(store.contact(memberKey)) { "a chat member is not a known contact" }
-        server.leaveMessage(MailboxAddress(memberKey, contact.deliveryToken), sealed, delivery)
+    private suspend fun leave(memberKey: ByteArray, sealed: ByteArray, delivery: Delivery) =
+        server.leaveMessage(store.addressOf(memberKey), sealed, delivery)
+}
+
+private suspend fun Mailboxes.takeKeyPackages(people: List<MailboxAddress>): List<ByteArray> =
+    people.map { person ->
+        checkNotNull(takeKeyPackage(person)) { "a member has no key package left" }
     }
+
+private suspend fun MessagingStore.addressOf(memberKey: ByteArray): MailboxAddress {
+    val contact = checkNotNull(contact(memberKey)) { "a chat member is not a known contact" }
+    return MailboxAddress(memberKey, contact.deliveryToken, contact.home)
 }
 
 private fun joinWith(welcome: ByteArray, keyPackage: OwnKeyPackage): GroupEncryption? =
@@ -166,8 +173,3 @@ private suspend fun MessagingStore.saveGroup(chatId: String, group: GroupEncrypt
     saveGroupState(chatId, group.save())
     saveChatMembers(chatId, group.members())
 }
-
-private suspend fun Mailboxes.takeKeyPackages(memberKeys: List<ByteArray>): List<ByteArray> =
-    memberKeys.map { key ->
-        checkNotNull(takeKeyPackage(key)) { "a member has no key package left" }
-    }

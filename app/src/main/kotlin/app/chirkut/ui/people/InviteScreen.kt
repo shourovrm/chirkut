@@ -165,10 +165,10 @@ private fun InviteButtons(invite: InviteState.Ready) {
     }
 }
 
-// Opens the Android share sheet with the invite text.
-private fun shareIntent(inviteText: String): Intent {
+// Opens the Android share sheet with a text that carries a link.
+internal fun shareIntent(text: String): Intent {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_TEXT, inviteText)
+        .putExtra(Intent.EXTRA_TEXT, text)
     return Intent.createChooser(send, null)
 }

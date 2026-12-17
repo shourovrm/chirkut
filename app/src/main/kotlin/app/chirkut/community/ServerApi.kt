@@ -72,15 +72,22 @@ interface MemberDirectory {
  */
 enum class Delivery { Urgent, Wake, Quiet }
 
-/** Where a sealed message goes: the recipient's member key and their delivery token. */
-class MailboxAddress(val memberKey: ByteArray, val deliveryToken: ByteArray)
+/**
+ * Where a sealed message goes: the recipient's member key and their delivery token, and the
+ * community they are in when it is not this one.
+ */
+class MailboxAddress(
+    val memberKey: ByteArray,
+    val deliveryToken: ByteArray,
+    val home: CommunityAddress? = null
+)
 
 /** Sealed messages and the one-use key packages that start a chat. */
 interface Mailboxes {
     suspend fun uploadKeyPackages(keyPackages: List<ByteArray>)
 
-    /** Takes one of that member's key packages. Null when they have none left. */
-    suspend fun takeKeyPackage(memberKey: ByteArray): ByteArray?
+    /** Takes one of that person's key packages. Null when they have none left. */
+    suspend fun takeKeyPackage(of: MailboxAddress): ByteArray?
 
     /** Sealed sending: carries the recipient's delivery token and no sign of the sender. */
     suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery)
@@ -94,7 +101,8 @@ interface Mailboxes {
 interface FilesAndRelays {
     suspend fun uploadFile(encrypted: ByteArray): String
 
-    suspend fun downloadFile(fileId: String): ByteArray
+    /** [home] is the community that holds the file when it is not this one. */
+    suspend fun downloadFile(fileId: String, home: CommunityAddress? = null): ByteArray
 
     suspend fun callRelays(): List<CallRelay>
 }
