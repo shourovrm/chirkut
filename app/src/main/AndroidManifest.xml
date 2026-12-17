@@ -56,6 +56,15 @@
           android:host="setup"
           android:scheme="chirkut" />
       </intent-filter>
+      <!-- The invite page's "Open in Chirkut" link. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data
+          android:host="join"
+          android:scheme="chirkut" />
+      </intent-filter>
       <!-- Share from another app: a text or link, a photo, a video or a file. -->
       <intent-filter>
         <action android:name="android.intent.action.SEND" />

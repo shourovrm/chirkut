@@ -19,4 +19,5 @@
   <string name="phone_autostart_text">This phone may stop calls and messages from arriving while Chirkut is closed. Turn on Autostart for Chirkut to get them. Some phones call it Auto launch or App launch, or keep it under Battery.</string>
   <string name="phone_autostart_open">Open settings</string>
   <string name="phone_autostart_later">Not now</string>
+  <string name="phone_error_update_needed">This community cannot do that until its home is updated. Invite one person at a time.</string>
 </resources>

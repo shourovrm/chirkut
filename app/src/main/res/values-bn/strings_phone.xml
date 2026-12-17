@@ -19,4 +19,5 @@
   <string name="phone_autostart_text">চিরকুট বন্ধ থাকলে এই ফোন কল ও মেসেজ আসা আটকে দিতে পারে। সেগুলো পেতে চিরকুটের জন্য অটোস্টার্ট চালু করুন। কিছু ফোনে এর নাম Auto launch বা App launch, অথবা এটি Battery-র ভেতরে থাকে।</string>
   <string name="phone_autostart_open">সেটিংস খুলুন</string>
   <string name="phone_autostart_later">এখন নয়</string>
+  <string name="phone_error_update_needed">কমিউনিটির ঘর আপডেট না হওয়া পর্যন্ত এটি করা যাবে না। একবারে একজনকে আমন্ত্রণ জানান।</string>
 </resources>

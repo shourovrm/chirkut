@@ -6,6 +6,7 @@ private const val FORBIDDEN = 403
 internal fun problemOf(refused: ServerException): Problem = when (refused.status) {
     NOT_REACHED -> Problem.NotReached
     FORBIDDEN -> Problem.CodeRefused
+    UPDATE_NEEDED -> Problem.UpdateNeeded
     else -> Problem.Failed
 }
 

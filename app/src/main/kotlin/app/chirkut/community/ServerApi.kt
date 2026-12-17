@@ -16,6 +16,16 @@ enum class InviteLifetime(val seconds: Long) {
     Week(WEEK_SECONDS)
 }
 
+private const val GROUP_SIZE = 50
+
+/** How many people can ask to join with one invite. The server allows these two. */
+enum class InvitePeople(val count: Int) {
+    One(1),
+    Group(GROUP_SIZE)
+}
+
+data class InviteTerms(val lifetime: InviteLifetime, val people: InvitePeople)
+
 /** A member as the server lists them. profile is sealed: see docs/messaging.md. */
 class ListedMember(val key: ByteArray, val role: Role, val profile: ByteArray)
 
@@ -50,7 +60,7 @@ interface MemberDirectory {
 
     suspend fun setRole(memberKey: ByteArray, role: Role)
 
-    suspend fun newInvite(lifetime: InviteLifetime): String
+    suspend fun newInvite(terms: InviteTerms): String
 
     suspend fun updateOwnRecord(record: OwnRecord)
 }

@@ -66,8 +66,7 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
     }
 
     /** A new invite link for the admin to share. */
-    suspend fun inviteLink(lifetime: InviteLifetime): String =
-        guarded { members.inviteLink(lifetime) }
+    suspend fun inviteLink(terms: InviteTerms): String = guarded { members.inviteLink(terms) }
 
     /** For when a wake-up arrives while the app is not on screen: the mailbox comes first. */
     suspend fun visitOnce() {

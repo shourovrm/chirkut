@@ -45,4 +45,7 @@
   <string name="people_invite_week">৭ দিন</string>
   <string name="people_invite_works">একবার ব্যবহার করা যাবে, মেয়াদ %1$s।</string>
   <string name="people_invite_replaces">প্রতিবার বদলালে নতুন লিংক তৈরি হয়। আগের লিংক আর কাজ করে না।</string>
+  <string name="people_invite_one">১ জন</string>
+  <string name="people_invite_group">সর্বোচ্চ ৫০ জন</string>
+  <string name="people_invite_works_group">৫০ জন ব্যবহার করতে পারবেন, মেয়াদ %1$s। একজন অ্যাডমিন প্রত্যেককে অনুমোদন দেন।</string>
 </resources>

@@ -45,4 +45,7 @@
   <string name="people_invite_week">7 days</string>
   <string name="people_invite_works">Works once, for %1$s.</string>
   <string name="people_invite_replaces">Each change makes a new link. The old link stops working.</string>
+  <string name="people_invite_one">1 person</string>
+  <string name="people_invite_group">Up to 50 people</string>
+  <string name="people_invite_works_group">Works for 50 people, for %1$s. An admin approves each one.</string>
 </resources>

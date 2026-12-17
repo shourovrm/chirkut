@@ -28,6 +28,9 @@ private const val NAME_PATTERN = "$NAME_COMMUNITY?$SERVER={$SERVER}&$CODE={$CODE
 // The link on the setup page of a new server opens the app here.
 private const val SETUP_DEEP_LINK = "chirkut://setup?server={$SERVER}&code={$CODE}"
 
+// The page a browser shows for an invite link opens the app here.
+private const val JOIN_DEEP_LINK = "chirkut://join?link={$LINK}"
+
 // Where Begin leads: the page that opens a free Cloudflare account.
 private const val START_ADDRESS = "https://dash.cloudflare.com/sign-up"
 
@@ -53,7 +56,9 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
             onBack = back
         )
     }
-    composable(JOIN_LINK_PATTERN, listOf(navArgument(LINK) { defaultValue = "" })) { entry ->
+    val arguments = listOf(navArgument(LINK) { defaultValue = "" })
+    val deepLinks = listOf(navDeepLink { uriPattern = JOIN_DEEP_LINK })
+    composable(JOIN_LINK_PATTERN, arguments, deepLinks) { entry ->
         val link = entry.arguments?.getString(LINK).orEmpty()
         JoinLinkRoute(link, onBack = back, onJoined = { navController.leave(JOIN_SCAN) })
     }

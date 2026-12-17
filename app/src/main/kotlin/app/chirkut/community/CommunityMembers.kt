@@ -47,9 +47,9 @@ class CommunityMembers(private val context: CommunityContext) {
     private val inviting = Mutex()
 
     /** A new invite link; the one made before stops working. */
-    suspend fun inviteLink(lifetime: InviteLifetime): String = inviting.withLock {
+    suspend fun inviteLink(terms: InviteTerms): String = inviting.withLock {
         val record = current()
-        val code = context.serverFor(record).newInvite(lifetime)
+        val code = context.serverFor(record).newInvite(terms)
         InviteLink(record.serverAddress, record.id, code, record.keys.secret).text()
     }
 

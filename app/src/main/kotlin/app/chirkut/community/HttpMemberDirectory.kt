@@ -2,6 +2,9 @@ package app.chirkut.community
 
 import org.json.JSONObject
 
+// The HTTP status that says the server has to be updated first.
+internal const val UPDATE_NEEDED = 426
+
 class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirectory {
     override suspend fun community(): CommunityInfo {
         val answer = endpoint.http.send(ApiRequest("GET", endpoint.path(), signed = false)).json()
@@ -43,11 +46,17 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         endpoint.http.send(ApiRequest("POST", path, body, headers = JsonHeaders))
     }
 
-    override suspend fun newInvite(lifetime: InviteLifetime): String {
-        val body = jsonBody(mapOf("expiresInSeconds" to lifetime.seconds))
+    override suspend fun newInvite(terms: InviteTerms): String {
+        val body = jsonBody(
+            mapOf("expiresInSeconds" to terms.lifetime.seconds, "uses" to terms.people.count)
+        )
         val request =
             ApiRequest("POST", endpoint.path("/invites"), body, headers = JsonHeaders)
         val answer = endpoint.http.send(request).json()
+        // A server from before group invites leaves "uses" out and makes an invite for one person.
+        if (answer.optInt("uses", 1) != terms.people.count) {
+            throw ServerException(UPDATE_NEEDED, "this server makes no group invites yet")
+        }
         return answer.getString("inviteCode")
     }
 
