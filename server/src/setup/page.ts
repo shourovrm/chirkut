@@ -1,3 +1,4 @@
+import { randomToken } from "../lib/bytes";
 import { qrSvg } from "./qr";
 
 export function escapeHtml(text: string): string {
@@ -10,16 +11,29 @@ button.danger{background:#b42318}input{display:block;width:100%;box-sizing:borde
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.25rem .5rem .25rem 0}section{margin:1.5rem 0}
 svg{width:16rem;height:16rem;display:block;margin:1.5rem 0}code{word-break:break-all}`;
 
-export function page(body: string, status = 200): Response {
-  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chirkut server</title><style>${STYLE}</style><body>${body}</body></html>`;
+const POLICY = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'";
+
+function htmlResponse(title: string, body: string, status: number, policy: string): Response {
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>${STYLE}</style><body>${body}</body></html>`;
   return new Response(html, {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+      "Content-Security-Policy": policy,
     },
   });
+}
+
+export function page(body: string, status = 200): Response {
+  return htmlResponse("Chirkut server", body, status, POLICY);
+}
+
+// A page with one script of our own. The nonce lets that script run and no other.
+export function pageWithScript(title: string, body: string, script: string): Response {
+  const nonce = randomToken(16);
+  const policy = `${POLICY}; script-src 'nonce-${nonce}'`;
+  return htmlResponse(title, `${body}<script nonce="${nonce}">${script}</script>`, 200, policy);
 }
 
 // A link to open on a phone, with its QR code.

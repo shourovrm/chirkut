@@ -1,40 +1,63 @@
 import { randomToken, sameSecret, sha256, toBase64Url } from "../lib/bytes";
 import { HttpError, json } from "../lib/http";
-import { INVITE_DEFAULT_SECONDS, INVITE_LIFETIMES_SECONDS, PROFILE_MAX_CHARS } from "../lib/limits";
+import { INVITE_DEFAULT_SECONDS, INVITE_LIFETIMES_SECONDS, INVITE_USES, PROFILE_MAX_CHARS } from "../lib/limits";
 import { base64urlField, keyField, parseObject, textField } from "../lib/validate";
 import type { Call } from "./call";
+import { invitePage } from "./invite-page";
 import { RECOVERY_HASH } from "./owner";
 import { roleOf } from "./members";
 
-// The hash and the expiry time (milliseconds) of the open invite, in one value so one is never
-// read without the other. An invite stored before expiry existed is only a hash.
+// The hash, the expiry time (milliseconds) and the uses left of the open invite, in one value so
+// they are never read apart. An invite stored before group invites existed has no uses: it works once.
 const INVITE_HASH = "invite_hash";
 const INVITE_SEPARATOR = ":";
 
+interface OpenInvite {
+  hash: string;
+  expiresAt: number;
+  usesLeft: number;
+}
+
 export function describeCommunity(call: Call): Response {
   const name = call.sql.exec<{ value: string }>("SELECT value FROM meta WHERE name = 'name'").one().value;
+  // Someone who tapped an invite link in a browser gets a page; the app gets the data.
+  if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
+    return invitePage(name);
+  }
   // Joining always needs an invite; the field is there so the app can ask.
   return json({ name, inviteRequired: true });
 }
 
-// An older app sends no body and gets the default lifetime.
-function lifetimeSeconds(body: Uint8Array): number {
-  if (body.length === 0) return INVITE_DEFAULT_SECONDS;
-  const requested = parseObject(body).expiresInSeconds;
-  if (typeof requested !== "number" || !INVITE_LIFETIMES_SECONDS.includes(requested)) {
-    throw new HttpError(400, `expiresInSeconds must be one of ${INVITE_LIFETIMES_SECONDS.join(", ")}`);
+function oneOf(value: unknown, name: string, allowed: number[]): number {
+  if (typeof value !== "number" || !allowed.includes(value)) {
+    throw new HttpError(400, `${name} must be one of ${allowed.join(", ")}`);
   }
-  return requested;
+  return value;
+}
+
+// An older app sends no body, or no uses, and gets an invite for one person.
+function inviteTerms(body: Uint8Array): { seconds: number; uses: number } {
+  if (body.length === 0) return { seconds: INVITE_DEFAULT_SECONDS, uses: 1 };
+  const { expiresInSeconds, uses = 1 } = parseObject(body);
+  return {
+    seconds: oneOf(expiresInSeconds, "expiresInSeconds", INVITE_LIFETIMES_SECONDS),
+    uses: oneOf(uses, "uses", INVITE_USES),
+  };
+}
+
+function storeInvite(sql: SqlStorage, invite: OpenInvite): void {
+  const value = [invite.hash, invite.expiresAt, invite.usesLeft].join(INVITE_SEPARATOR);
+  sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", INVITE_HASH, value);
 }
 
 // One open invite at a time: a new one replaces the old.
 export async function createInvite(call: Call): Promise<Response> {
-  const expiresAt = Date.now() + lifetimeSeconds(call.body) * 1000;
+  const terms = inviteTerms(call.body);
+  const expiresAt = Date.now() + terms.seconds * 1000;
   const code = randomToken(16);
   const hash = toBase64Url(await sha256(new TextEncoder().encode(code)));
-  const value = hash + INVITE_SEPARATOR + expiresAt;
-  call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", INVITE_HASH, value);
-  return json({ inviteCode: code, expiresAt }, 201);
+  storeInvite(call.sql, { hash, expiresAt, usesLeft: terms.uses });
+  return json({ inviteCode: code, expiresAt, uses: terms.uses }, 201);
 }
 
 function storedValue(sql: SqlStorage, name: string): string | undefined {
@@ -46,13 +69,21 @@ async function recoveryOpens(sql: SqlStorage, codeHash: string): Promise<boolean
   return hash !== undefined && (await sameSecret(hash, codeHash));
 }
 
-// The code is compared first and the expiry second, whoever asks. A stored invite without an
-// expiry gives NaN, which is never in the future.
-async function inviteOpens(sql: SqlStorage, codeHash: string): Promise<boolean> {
-  const stored = storedValue(sql, INVITE_HASH);
-  if (stored === undefined) return false;
-  const [hash, expiresAt] = stored.split(INVITE_SEPARATOR);
-  return (await sameSecret(hash, codeHash)) && Date.now() < Number(expiresAt);
+// The open invite this code belongs to, or null. Nothing here waits, so two people who join at
+// the same moment cannot both take the last use. Both sides are hashes, so a timing difference
+// reveals nothing usable. An invite stored without an expiry gives NaN, never in the future.
+function inviteOpenedBy(sql: SqlStorage, codeHash: string): OpenInvite | null {
+  const [hash, expiresAt, usesLeft = "1"] = (storedValue(sql, INVITE_HASH) ?? "").split(INVITE_SEPARATOR);
+  if (hash !== codeHash || !(Date.now() < Number(expiresAt))) return null;
+  return { hash, expiresAt: Number(expiresAt), usesLeft: Number(usesLeft) };
+}
+
+function useInvite(sql: SqlStorage, invite: OpenInvite): void {
+  if (invite.usesLeft > 1) {
+    storeInvite(sql, { ...invite, usesLeft: invite.usesLeft - 1 });
+  } else {
+    sql.exec("DELETE FROM meta WHERE name = ?", INVITE_HASH);
+  }
 }
 
 // An invite makes a member who waits for approval. The owner's recovery code makes an
@@ -65,14 +96,19 @@ export async function join(call: Call): Promise<Response> {
 
   const codeHash = toBase64Url(await sha256(new TextEncoder().encode(code)));
   const recovering = await recoveryOpens(call.sql, codeHash);
-  if (!recovering && !(await inviteOpens(call.sql, codeHash))) {
+  const invite = inviteOpenedBy(call.sql, codeHash);
+  if (!recovering && !invite) {
     throw new HttpError(403, "the invite code is wrong, already used or expired");
   }
   if (roleOf(call.sql, memberKey) !== null) {
     throw new HttpError(409, "that key is already a member or waiting");
   }
-  const role = recovering ? "admin" : "pending";
+  const role = invite ? "pending" : "admin";
   call.sql.exec("INSERT INTO members (public_key, role, profile) VALUES (?, ?, ?)", memberKey, role, profile);
-  call.sql.exec("DELETE FROM meta WHERE name = ?", recovering ? RECOVERY_HASH : INVITE_HASH);
-  return recovering ? json({ status: "admin" }, 201) : json({ status: "waiting" }, 202);
+  if (invite) {
+    useInvite(call.sql, invite);
+    return json({ status: "waiting" }, 202);
+  }
+  call.sql.exec("DELETE FROM meta WHERE name = ?", RECOVERY_HASH);
+  return json({ status: "admin" }, 201);
 }

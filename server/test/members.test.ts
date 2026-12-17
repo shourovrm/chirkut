@@ -25,6 +25,38 @@ test("GET /c/{c} tells the name and that an invite is needed, to anyone", async 
   expect(await bodyOf(await send("GET", community.path("")))).toEqual({ name: "Test community", inviteRequired: true });
 });
 
+test("a browser gets a page that opens the invite in the app", async () => {
+  const response = await send("GET", community.path(""), { headers: { "Sec-Fetch-Mode": "navigate" } });
+  expect(response.headers.get("Content-Type")).toContain("text/html");
+  const html = await response.text();
+  expect(html).toContain("Join Test community");
+  expect(html).toContain("chirkut://join?link=");
+  const nonce = /<script nonce="([\w-]+)">/.exec(html)?.[1];
+  expect(response.headers.get("Content-Security-Policy")).toContain(`script-src 'nonce-${nonce}'`);
+});
+
+test("a group invite lets 50 people ask to join, and no more", async () => {
+  const made = await send("POST", community.path("/invites"), { as: community.admin, body: { expiresInSeconds: 3600, uses: 50 } });
+  const { inviteCode } = await bodyOf<{ inviteCode: string }>(made);
+  for (let joined = 0; joined < 50; joined++) {
+    expect((await askToJoin(inviteCode, (await newPerson()).publicKey)).status).toBe(202);
+  }
+  expect((await askToJoin(inviteCode, (await newPerson()).publicKey)).status).toBe(403);
+});
+
+test("two people cannot both take the last use of an invite", async () => {
+  const code = await openInvite();
+  const people = await Promise.all([newPerson(), newPerson()]);
+  const answers = await Promise.all(people.map((person) => askToJoin(code, person.publicKey)));
+  expect(answers.filter((answer) => answer.status === 202)).toHaveLength(1);
+  expect(answers.filter((answer) => answer.status === 403)).toHaveLength(1);
+});
+
+test.each([0, 2, 51, "50", null])("an invite for %s people is refused", async (uses) => {
+  const response = await send("POST", community.path("/invites"), { as: community.admin, body: { expiresInSeconds: 3600, uses } });
+  expect(response.status).toBe(400);
+});
+
 test("only an admin makes an invite", async () => {
   const member = await addMember(community);
   expect((await send("POST", community.path("/invites"), { as: member })).status).toBe(403);
