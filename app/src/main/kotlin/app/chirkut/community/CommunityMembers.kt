@@ -64,7 +64,7 @@ class CommunityMembers(private val context: CommunityContext) {
             context.members.deleteAll()
             context.communities.delete()
             context.state.value = null
-            context.app.session = null
+            context.session = null
         }
     }
 

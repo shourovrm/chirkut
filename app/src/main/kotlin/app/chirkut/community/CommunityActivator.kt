@@ -19,14 +19,14 @@ class CommunityActivator(private val context: CommunityContext) {
      * the encrypted state of the same chats at once and make later messages unreadable.
      */
     suspend fun resume() = resuming.withLock {
-        if (context.app.session == null) load()
+        if (context.session == null) load()
     }
 
     private suspend fun load() {
         dropUnboundKeyPackages()
         val record = context.communities.get() ?: return
+        if (record.standingOf() != Standing.Waiting) context.session = sessionFor(record)
         context.state.value = record
-        if (record.standingOf() != Standing.Waiting) context.app.session = sessionFor(record)
     }
 
     /**
@@ -43,8 +43,8 @@ class CommunityActivator(private val context: CommunityContext) {
         val own = listed.members.firstOrNull { it.key.contentEquals(record.keys.publicKey) }
         checkNotNull(own) { "the member list does not include this member" }
         val standing = if (own.role == Role.Admin) Standing.Admin else Standing.Member
+        context.session = session
         context.remember(record.withStanding(standing))
-        context.app.session = session
         return listed
     }
 

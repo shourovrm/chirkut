@@ -3,8 +3,6 @@ package app.chirkut.call
 import android.content.Context
 import android.util.Log
 import app.chirkut.messaging.ChatItem
-import app.chirkut.storage.CallHistoryDao
-import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.storage.CallWay
 import app.chirkut.testreports.traceCall
 import java.time.LocalTime
@@ -13,7 +11,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,21 +24,24 @@ private const val TAG = "CallCenter"
  * The one place that owns the current call. It starts calls, rings for incoming ones,
  * answers a second caller with busy, and hands each call to a [CallEngine]. The screens
  * read [current]. Everything that changes the current call runs one step at a time.
+ * [shownServices] gives the services of the community on screen, which calls start in.
  */
 class CallCenter(
     context: Context,
-    private val services: CallServices,
-    private val historyDao: CallHistoryDao,
+    private val shownServices: () -> CallServices,
     onReport: (CallQualityReport) -> Unit
 ) {
     private val appContext = context.applicationContext
-    private val launcher = CallLauncher(appContext, services, historyDao, onReport)
-    private val joins = CallJoins(services)
+    private val launcher = CallLauncher(appContext, onReport)
+    private val joins = CallJoins()
     private val ringer = CallRinger(appContext)
     private val notification = IncomingCallNotification(appContext)
     private val deciding = Mutex()
     private val active = MutableStateFlow<CurrentCall?>(null)
     private val failed = MutableStateFlow(false)
+
+    // The screens read it through [services], from another thread.
+    @Volatile
     private var run: CallRun? = null
 
     private val scope = CoroutineScope(
@@ -60,10 +60,8 @@ class CallCenter(
     /** True after a call could not be started, until the next one is tried. */
     val couldNotStart: StateFlow<Boolean> = failed.asStateFlow()
 
-    /** The calls of the past, newest first. */
-    val history: Flow<List<CallHistoryEntry>> = historyDao.observeAll()
-
-    suspend fun people(): List<CallPerson> = services.people()
+    /** The services of the community the running call is in, otherwise of the one on screen. */
+    val services: CallServices get() = run?.services ?: shownServices()
 
     /**
      * Calls one member, or all the members of a group. Nothing happens when a call is already
@@ -71,10 +69,11 @@ class CallCenter(
      */
     fun startCall(memberKeys: List<ByteArray>, video: Boolean) {
         if (memberKeys.isEmpty()) return
+        val services = shownServices()
         scope.launch {
             deciding.withLock {
                 failed.value = false
-                if (run == null) dial(memberKeys, video)
+                if (run == null) dial(services, memberKeys, video)
             }
         }
     }
@@ -89,13 +88,14 @@ class CallCenter(
     }
 
     /**
-     * Takes a received item of kind call. It returns once the step has had its effect, such
-     * as the phone ringing, so that a wake-up does not end before that.
+     * Takes a received item of kind call, with the services of the community it came from. It
+     * returns once the step has had its effect, such as the phone ringing, so that a wake-up
+     * does not end before that.
      */
-    suspend fun onCallContent(item: ChatItem) {
+    suspend fun onCallContent(item: ChatItem, from: CallServices) {
         val step = readCallContent(item.content) ?: return
         traceCall(step.callId, "received " + stepName(step.signal))
-        scope.launch { deciding.withLock { route(item, step) } }.join()
+        scope.launch { deciding.withLock { route(item, step, from) } }.join()
     }
 
     /** Answers the ringing call. [cameraAllowed] is false when the camera is not permitted. */
@@ -103,7 +103,7 @@ class CallCenter(
         scope.launch {
             deciding.withLock {
                 val ringing = run
-                val session = services.session()
+                val session = ringing?.services?.session()
                 if (ringing != null && session != null && active.value is CurrentCall.Ringing) {
                     ringer.stop()
                     notification.cancel()
@@ -111,7 +111,7 @@ class CallCenter(
                     ringing.video = ringing.video && cameraAllowed
                     val engine = launcher.engineFor(ringing, session, ::ended)
                     ringing.engine = engine
-                    val startedHere = ringing.starter == services.ownKey()?.toHexString()
+                    val startedHere = ringing.starter == ringing.services.ownKey()?.toHexString()
                     active.value = CurrentCall.InCall(ringing.party, engine, startedHere)
                     engine.start()
                     engine.answer()
@@ -130,13 +130,13 @@ class CallCenter(
         }
     }
 
-    private suspend fun dial(memberKeys: List<ByteArray>, video: Boolean) {
+    private suspend fun dial(services: CallServices, memberKeys: List<ByteArray>, video: Boolean) {
         val session = checkNotNull(services.session()) { "no community session" }
         val memberKey = memberKeys.first()
         val party = CallPerson(memberKey, services.nameOf(memberKey))
         val link = CallLink(newCallId(), memberKey, services.chatWith(memberKey))
         val signalling = MessagingSignalling(session.messenger, link)
-        val outgoing = CallRun(link, signalling, party, CallWay.Outgoing, video)
+        val outgoing = CallRun(services, signalling, party, CallWay.Outgoing, video)
         outgoing.starter = services.ownKey()?.toHexString()
         run = outgoing
         val engine = launcher.engineFor(outgoing, session, ::ended)
@@ -146,13 +146,13 @@ class CallCenter(
         for (other in memberKeys.drop(1)) joins.connect(outgoing, other, CallRole.Caller)
     }
 
-    private suspend fun route(item: ChatItem, step: CallContent) {
+    private suspend fun route(item: ChatItem, step: CallContent, from: CallServices) {
         val held = run
         val senderKey = item.senderKey
         val isOffer = step.signal is SignalMessage.Offer
         // Not the sender's time: the clocks of two phones can be minutes apart.
         val fresh = System.currentTimeMillis() - item.receivedAtMillis < RING_MILLIS
-        if (held != null && held.link.callId == step.callId) {
+        if (held != null && held.callId == step.callId) {
             joins.welcome(held, senderKey, step.signal)
             held.signallingFor(senderKey.toHexString())?.onCallContent(senderKey, item.content)
             val leaves = setOf(SignalMessage.HangUp, SignalMessage.EndForEveryone)
@@ -162,13 +162,13 @@ class CallCenter(
                 endRinging(held)
             }
         } else if (isOffer && fresh && held == null) {
-            ring(item, step)
+            ring(item, step, from)
         } else if (isOffer && fresh) {
-            launcher.replyBusy(senderKey, step.callId)
+            launcher.replyBusy(from, senderKey, step.callId)
         }
     }
 
-    private suspend fun ring(item: ChatItem, step: CallContent) {
+    private suspend fun ring(item: ChatItem, step: CallContent, services: CallServices) {
         val senderKey = item.senderKey
         val session = checkNotNull(services.session()) { "no community session" }
         val callerKnown = services.hasChatWith(senderKey)
@@ -178,7 +178,7 @@ class CallCenter(
         val video = offer.sdp.contains("m=video")
         val others = offer.with.map { services.nameOf(it.hexToByteArray()) }
         val signalling = MessagingSignalling(session.messenger, link)
-        val incoming = CallRun(link, signalling, party, CallWay.Incoming, video)
+        val incoming = CallRun(services, signalling, party, CallWay.Incoming, video)
         incoming.starter = offer.starter ?: senderKey.toHexString()
         signalling.onCallContent(senderKey, item.content)
         run = incoming

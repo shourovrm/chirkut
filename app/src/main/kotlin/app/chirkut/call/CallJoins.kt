@@ -4,13 +4,14 @@ package app.chirkut.call
  * Brings people into the call the center holds: calls one more person in, answers someone who
  * meets this phone inside the call, and meets the people a Members step names.
  */
-class CallJoins(private val services: CallServices) {
+class CallJoins {
     /** Opens the connection with one more person in the call of [run]. */
     suspend fun connect(run: CallRun, memberKey: ByteArray, role: CallRole) {
         val engine = run.engine ?: return
+        val services = run.services
         val session = checkNotNull(services.session()) { "no community session" }
         val person = CallPerson(memberKey, services.nameOf(memberKey))
-        val link = CallLink(run.link.callId, memberKey, services.chatWith(memberKey))
+        val link = CallLink(run.callId, memberKey, services.chatWith(memberKey))
         val signalling = MessagingSignalling(session.messenger, link)
         run.others[memberKey.toHexString()] = signalling
         val with = engine.state.value.others.map { it.key }
@@ -34,7 +35,7 @@ class CallJoins(private val services: CallServices) {
     }
 
     private suspend fun meet(run: CallRun, engine: CallEngine, keys: List<String>) {
-        val own = services.ownKey()?.toHexString() ?: return
+        val own = run.services.ownKey()?.toHexString() ?: return
         for (key in keys) {
             if (offersTo(own, key, engine.state.value)) {
                 connect(run, key.hexToByteArray(), CallRole.Caller)

@@ -9,7 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
-private const val DATABASE_FILE = "chirkut.db"
+/** The first community's database. It also holds the own profile and the settings. */
+const val MAIN_DATABASE = "chirkut.db"
 private const val VERSION_3 = 3
 private const val VERSION_4 = 4
 private const val VERSION_5 = 5
@@ -99,11 +100,14 @@ private val MIGRATION_5_6 = object : Migration(VERSION_5, VERSION_6) {
     }
 }
 
-/** Opens the database, which SQLCipher keeps encrypted on disk as a whole. */
-fun openChirkutDatabase(context: Context): ChirkutDatabase {
+/**
+ * Opens the database in [file], which SQLCipher keeps encrypted on disk as a whole. All files
+ * have the same passphrase.
+ */
+fun openChirkutDatabase(context: Context, file: String): ChirkutDatabase {
     System.loadLibrary("sqlcipher")
     val passphrase = DatabaseKey(context).passphrase()
-    return Room.databaseBuilder(context, ChirkutDatabase::class.java, DATABASE_FILE)
+    return Room.databaseBuilder(context, ChirkutDatabase::class.java, file)
         .openHelperFactory(SupportOpenHelperFactory(passphrase))
         .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
         // No fallback that wipes the data: a new version without its upgrade step stops

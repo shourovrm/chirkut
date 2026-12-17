@@ -2,7 +2,6 @@ package app.chirkut.community
 
 import android.util.Log
 import app.chirkut.messaging.ChatItem
-import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.addNewMembersToAnnouncements
 import app.chirkut.messaging.hexToBytes
 import app.chirkut.storage.CommunityRecord
@@ -63,7 +62,7 @@ class CommunityLoop(
 
     private suspend fun stayConnected() {
         while (true) {
-            context.app.session?.live?.listen { news.trySend(Unit) }
+            context.session?.live?.listen { news.trySend(Unit) }
             delay(RECONNECT_MILLIS)
         }
     }
@@ -100,7 +99,7 @@ class CommunityLoop(
     // What was read is handed over even when the visit fails or is stopped halfway, and so is
     // what an earlier run of the app could not hand over.
     private suspend fun collect() {
-        val session = context.app.session ?: return
+        val session = context.session ?: return
         try {
             val unreadable = session.messenger.collect().unreadable
             if (unreadable.isNotEmpty()) {
@@ -114,7 +113,7 @@ class CommunityLoop(
     // An item leaves the inbox after it was handled, so it survives the app being stopped. It
     // also leaves when handling it fails, or it would fail again at every start.
     private suspend fun handOver() {
-        val inbox = context.app.database.messengerDao()
+        val inbox = context.database.messengerDao()
         val waiting = inbox.inbox()
         if (waiting.isEmpty()) return
         try {
@@ -125,7 +124,7 @@ class CommunityLoop(
     }
 
     private suspend fun refresh() {
-        val session = context.app.session ?: return
+        val session = context.session ?: return
         if (context.store.ownKeyPackages().size < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
@@ -133,7 +132,7 @@ class CommunityLoop(
         if (!published) publisher.publishWhenDue()
         published = true
         members.refresh()
-        ChatServices.current?.addNewMembersToAnnouncements()
+        context.chats?.addNewMembersToAnnouncements()
     }
 }
 

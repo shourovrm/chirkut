@@ -30,4 +30,5 @@
   <string name="chat_self">আপনি</string>
   <string name="chats_message_yourself">নিজেকে মেসেজ করুন</string>
   <string name="forward_title">যাকে ফরোয়ার্ড করবেন</string>
+  <string name="chats_all">সব</string>
 </resources>

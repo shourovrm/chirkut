@@ -6,11 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import app.chirkut.ChirkutApplication
 import app.chirkut.community.fromBase64Url
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.rememberCallPermissions
+import app.chirkut.ui.start.rememberCommunityService
 import kotlinx.coroutines.launch
 
 /**
@@ -21,8 +20,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun rememberMemberCall(): (memberId: Int, video: Boolean) -> Unit {
     val center = LocalCallCenter.current
-    val members = (LocalContext.current.applicationContext as ChirkutApplication)
-        .database.communityMembers()
+    val members = rememberCommunityService().database.communityMembers()
     val scope = rememberCoroutineScope()
     var memberId by remember { mutableStateOf(0) }
     var video by remember { mutableStateOf(false) }

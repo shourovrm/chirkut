@@ -10,7 +10,7 @@
   <string name="phone_waiting_hint">An admin will let you in.</string>
   <string name="phone_error_bad_link">That link does not work. Check it and try again.</string>
   <string name="phone_error_no_profile">Add your name in Settings first, then try again.</string>
-  <string name="phone_error_already_in">You are already in a community.</string>
+  <string name="phone_error_already_in">You are already in this community.</string>
   <string name="phone_error_code_refused">The code is wrong or already used. Ask for a new one.</string>
   <string name="phone_error_not_reached">Could not reach the community. Check your connection and try again.</string>
   <string name="phone_error_failed">That did not work. Try again.</string>

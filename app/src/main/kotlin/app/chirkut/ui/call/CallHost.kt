@@ -23,7 +23,6 @@ import app.chirkut.call.ACTION_ANSWER_CALL
 import app.chirkut.call.CallCenter
 import app.chirkut.call.CallPerson
 import app.chirkut.call.CurrentCall
-import app.chirkut.messaging.ChatServices
 
 /** The call center of the running app, provided by the main session. */
 val LocalCallCenter = staticCompositionLocalOf<CallCenter?> { null }
@@ -33,9 +32,10 @@ val LocalCallCenter = staticCompositionLocalOf<CallCenter?> { null }
 fun rememberOwnParty(): CallParty? {
     val profiles = (LocalContext.current.applicationContext as ChirkutApplication)
         .database.ownProfile()
+    val center = LocalCallCenter.current
     val own by produceState<CallPerson?>(initialValue = null) {
         val profile = profiles.get() ?: return@produceState
-        val key = ChatServices.current?.ownKey?.hexToByteArray() ?: ByteArray(0)
+        val key = center?.services?.ownKey() ?: ByteArray(0)
         value = CallPerson(key, profile.name)
     }
     return own?.toParty()

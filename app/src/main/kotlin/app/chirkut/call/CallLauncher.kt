@@ -3,7 +3,6 @@ package app.chirkut.call
 import android.content.Context
 import android.util.Log
 import app.chirkut.community.Session
-import app.chirkut.storage.CallHistoryDao
 import app.chirkut.storage.CallWay
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -16,8 +15,6 @@ private const val TAG = "CallLauncher"
 /** Builds the engine of a call and writes the call to the history when it ends. */
 class CallLauncher(
     private val context: Context,
-    private val services: CallServices,
-    private val historyDao: CallHistoryDao,
     private val onReport: (CallQualityReport) -> Unit
 ) {
     private val scope = CoroutineScope(
@@ -28,7 +25,7 @@ class CallLauncher(
 
     /** The engine for [run], with the relays of the community and the saved settings. */
     suspend fun engineFor(run: CallRun, session: Session, onEnded: (CallRun) -> Unit): CallEngine {
-        val settings = services.settings()
+        val settings = run.services.settings()
         val relays = session.server.callRelays().map {
             RelayAddress(it.address, it.username.orEmpty(), it.password.orEmpty())
         }
@@ -39,21 +36,21 @@ class CallLauncher(
         val first = PeerLink(run.party, run.signalling, role)
         return CallEngine(media, first, options) { report ->
             media.release()
-            scope.launch { historyDao.add(historyEntry(run, report)) }
+            scope.launch { run.services.history.add(historyEntry(run, report)) }
             onEnded(run)
             onReport(report)
         }
     }
 
     /** Writes a call that ended before any engine ran: it rang and was declined or missed. */
-    suspend fun record(run: CallRun) = historyDao.add(historyEntry(run, null))
+    suspend fun record(run: CallRun) = run.services.history.add(historyEntry(run, null))
 
     /** Answers a call that came while another was running, and notes it as missed. */
-    suspend fun replyBusy(senderKey: ByteArray, callId: String) {
+    suspend fun replyBusy(services: CallServices, senderKey: ByteArray, callId: String) {
         val session = checkNotNull(services.session()) { "no community session" }
         val link = CallLink(callId, senderKey, services.chatWith(senderKey))
         MessagingSignalling(session.messenger, link).send(SignalMessage.Decline)
         val party = CallPerson(senderKey, services.nameOf(senderKey))
-        historyDao.add(missedCall(party, System.currentTimeMillis()))
+        services.history.add(missedCall(party, System.currentTimeMillis()))
     }
 }

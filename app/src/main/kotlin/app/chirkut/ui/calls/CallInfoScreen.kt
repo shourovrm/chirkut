@@ -29,10 +29,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import app.chirkut.ChirkutApplication
 import app.chirkut.R
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.startPerson
@@ -43,6 +41,7 @@ import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.PersonAvatar
 import app.chirkut.ui.people.BackTopBar
+import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 import java.time.LocalDateTime
@@ -54,13 +53,11 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun CallInfoScreen(memberKey: String, onBack: () -> Unit, onOpenChat: (chatId: String) -> Unit) {
-    val center = LocalCallCenter.current ?: return
-    val history = (LocalContext.current.applicationContext as ChirkutApplication)
-        .database.callHistory()
+    val history = rememberCommunityService().database.callHistory()
     val entries by remember(memberKey) { history.observeWith(memberKey) }
         .collectAsState(initial = emptyList())
-    val isMember by produceState(initialValue = false, center, memberKey) {
-        value = center.people().any { it.key.toHexString() == memberKey }
+    val isMember by produceState(initialValue = false, memberKey) {
+        value = ChatServices.current?.members?.contact(memberKey.hexToByteArray()) != null
     }
     Scaffold(topBar = { BackTopBar(onBack, stringResource(R.string.call_info_title)) }) { padding ->
         Column(Modifier.padding(padding)) {

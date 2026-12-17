@@ -12,6 +12,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -52,6 +53,7 @@ import app.chirkut.ui.start.JOIN_SCAN
 import app.chirkut.ui.start.START_GUIDE
 import app.chirkut.ui.start.WaitingHome
 import app.chirkut.ui.start.rememberCommunity
+import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.update.UpdateBar
 import kotlinx.coroutines.launch
 
@@ -67,11 +69,11 @@ internal const val NO_COMMUNITY = "no_community"
 
 @Composable
 fun ChirkutApp() {
-    val database = (LocalContext.current.applicationContext as ChirkutApplication).database
+    val app = LocalContext.current.applicationContext as ChirkutApplication
     // Reading the saved profile opens the database, so it runs off the main thread and
     // the splash background stays up until the answer is known.
     val start by produceState<String?>(initialValue = null) {
-        value = startRouteOf(database)
+        value = startRouteOf(app)
     }
     val startRoute = start ?: return
     val navController = rememberNavController()
@@ -89,7 +91,7 @@ fun ChirkutApp() {
         predictivePopExitTransition = { slideOutOfContainer(SlideDirection.Right, screenSlide) }
     ) {
         composable(WELCOME) { WelcomeDestination(navController) }
-        composable(OWN_PROFILE) { OwnProfileDestination(navController, database) }
+        composable(OWN_PROFILE) { OwnProfileDestination(navController, app.database) }
         composable(NO_COMMUNITY) { WaitingScreen(navController) }
         // Moving between tabs swaps the screen in place; the bar stays put. Null keeps the
         // slide for every other screen.
@@ -199,6 +201,7 @@ private fun NoCommunityTab(tab: Tab, navController: NavHostController) {
 
 @Composable
 private fun CommunityTab(communityName: String, tab: Tab, navController: NavHostController) {
+    val service = rememberCommunityService()
     Scaffold(
         topBar = {
             Column {
@@ -221,8 +224,11 @@ private fun CommunityTab(communityName: String, tab: Tab, navController: NavHost
         val modifier = Modifier.padding(padding)
         when (tab) {
             Tab.Chats -> ChatsScreen(chatsActions(navController), modifier)
-            Tab.Calls -> CallsScreen({ navController.navigate(callInfoRoute(it)) }, modifier)
-            Tab.People -> PeopleScreen(modifier, peopleActions(navController))
+            // These two start anew when another community is shown.
+            Tab.Calls -> key(service) {
+                CallsScreen({ navController.navigate(callInfoRoute(it)) }, modifier)
+            }
+            Tab.People -> key(service) { PeopleScreen(modifier, peopleActions(navController)) }
         }
     }
 }

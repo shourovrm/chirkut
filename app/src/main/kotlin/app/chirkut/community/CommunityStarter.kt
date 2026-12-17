@@ -29,7 +29,6 @@ class CommunityStarter(private val context: CommunityContext) {
     }
 
     private suspend fun ownProfile(): OwnProfile {
-        if (context.state.value != null) throw CommunityException(Problem.AlreadyInCommunity)
         val own = context.app.database.ownProfile().get()
         if (own == null || own.name.isBlank()) throw CommunityException(Problem.NoProfile)
         return own

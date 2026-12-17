@@ -17,7 +17,7 @@ fun JoinLinkRoute(initialLink: String, onBack: () -> Unit, onJoined: () -> Unit)
 
 @Composable
 private fun JoinWithLink(initialLink: String, onBack: () -> Unit, onJoined: () -> Unit) {
-    val service = rememberCommunityService()
+    val communities = rememberCommunities()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(FormState()) }
     JoinLinkScreen(
@@ -25,7 +25,7 @@ private fun JoinWithLink(initialLink: String, onBack: () -> Unit, onJoined: () -
         onJoin = { link ->
             scope.launch {
                 state = FormState(busy = true)
-                state = FormState(attempt { service.join(link) })
+                state = FormState(attempt { communities.join(link) })
                 if (state.problem == null) onJoined()
             }
         },
@@ -41,7 +41,7 @@ fun NameCommunityRoute(setup: SetupLink?, onBack: () -> Unit, onCreated: () -> U
 
 @Composable
 private fun NameCommunityForm(setup: SetupLink?, onBack: () -> Unit, onCreated: () -> Unit) {
-    val service = rememberCommunityService()
+    val communities = rememberCommunities()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(FormState()) }
     NameCommunityScreen(
@@ -49,7 +49,7 @@ private fun NameCommunityForm(setup: SetupLink?, onBack: () -> Unit, onCreated: 
         onCreate = { name ->
             scope.launch {
                 state = FormState(busy = true)
-                state = FormState(attempt { service.startCommunity(setup, name) })
+                state = FormState(attempt { communities.start(setup, name) })
                 if (state.problem == null) onCreated()
             }
         },

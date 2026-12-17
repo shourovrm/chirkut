@@ -2,7 +2,8 @@ package app.chirkut.community
 
 import app.chirkut.ChirkutApplication
 import app.chirkut.messaging.ChatItem
-import app.chirkut.messaging.MessagingStore
+import app.chirkut.messaging.ChatService
+import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
 import kotlinx.coroutines.CoroutineScope
@@ -15,11 +16,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The community this phone belongs to: starting or joining one, its members, and the loop
- * that fetches messages while the app is on screen. ChirkutApplication keeps one.
+ * One community of this phone: starting or joining it, its members, and the loop that fetches
+ * messages while the app is on screen. Communities keeps one for each database file.
  */
-class CommunityService(app: ChirkutApplication, store: MessagingStore) {
-    private val context = CommunityContext(app, store)
+class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
+    private val context = CommunityContext(app, database)
     private val activator = CommunityActivator(context)
     private val members = CommunityMembers(context)
 
@@ -36,12 +37,16 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
     /** The community, or null when this phone is in none. Waiting until an admin lets it in. */
     val community: StateFlow<CommunityRecord?> = context.state
 
+    /** The member in this community, and their chats. Both are null until they are let in. */
+    val session: Session? get() = context.session
+    val chats: ChatService? get() = context.chats
+
     val memberRecords: Flow<List<MemberRecord>> by lazy { context.members.observe() }
 
     /** Why a change made from a button did not work. */
     val failures: SharedFlow<Problem> = failed
 
-    /** Receives what each visit to the mailbox read. The main session connects it. */
+    /** Receives what each visit to the mailbox read. ChirkutApplication connects it. */
     var onItems: suspend (List<ChatItem>) -> Unit by loop::onItems
 
     /** Loads the saved community and its Session, unless that was done already. */
@@ -55,14 +60,9 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
         loop.visit()
     }
 
-    /** Joins with the text of an invite link. Throws CommunityException with the reason. */
-    suspend fun join(link: String) {
-        val parsed = try {
-            InviteLink.parse(link)
-        } catch (bad: IllegalArgumentException) {
-            throw CommunityException(Problem.BadLink, bad)
-        }
-        starter.join(parsed)
+    /** Asks to join the community of the invite. Throws CommunityException with the reason. */
+    suspend fun join(invite: InviteLink) {
+        starter.join(invite)
     }
 
     /** A new invite link for the admin to share. */

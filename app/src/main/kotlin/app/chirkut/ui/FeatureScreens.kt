@@ -76,7 +76,8 @@ private fun NavHostController.message(memberId: Int) {
 
 // In a real community a member's id is their place in the stored member list.
 private suspend fun ChatService.chatWithMember(context: Context, memberId: Int): String {
-    val stored = (context.applicationContext as ChirkutApplication).database.communityMembers()
+    val app = context.applicationContext as ChirkutApplication
+    val stored = app.communities.shown.value.database.communityMembers()
     val key = stored.all()[memberId].memberKey.fromBase64Url()
     val contact = checkNotNull(members.contact(key)) { "this member cannot be written to yet" }
     return startPerson(contact)

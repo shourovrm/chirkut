@@ -8,9 +8,8 @@ import java.io.File
 internal const val CHAT_FILES = "chat-files"
 
 /**
- * The ChatService of the running app. The code that sets ChirkutApplication.session sets it
- * too, and clears it when the member leaves the community. Screens show the sample chats
- * while it is null.
+ * The ChatService of the community that is shown. Communities sets it. Screens show the sample
+ * chats while it is null.
  */
 object ChatServices {
     @Volatile

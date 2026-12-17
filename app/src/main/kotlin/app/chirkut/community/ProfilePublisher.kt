@@ -2,7 +2,6 @@ package app.chirkut.community
 
 import android.util.Log
 import app.chirkut.media.FileTooLargeException
-import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.SealedFile
 import app.chirkut.storage.StoredSetting
 import app.chirkut.ui.profile.OWN_PHOTO_FILE
@@ -32,19 +31,19 @@ class ProfilePublisher(private val context: CommunityContext) {
     /** Throws ServerException when the server refuses or cannot be reached. */
     suspend fun publish() {
         val record = context.state.value
-        val session = context.app.session
+        val session = context.session
         val own = context.app.database.ownProfile().get()
         if (record == null || session == null || own == null) return
         val profile = Profile(own.name, own.about, record.keys.deliveryToken, uploadedPhoto())
         val sealed = sealProfile(profile, record.keys.secret)
         session.server.updateOwnRecord(OwnRecord(profile = sealed))
         val now = System.currentTimeMillis().toString()
-        context.app.database.settings().save(StoredSetting(PUBLISHED_AT, now))
+        context.database.settings().save(StoredSetting(PUBLISHED_AT, now))
     }
 
     /** Publishes when nothing was published yet, or long enough ago for the photo to expire. */
     suspend fun publishWhenDue() {
-        val last = context.app.database.settings().value(PUBLISHED_AT)?.toLong() ?: 0L
+        val last = context.database.settings().value(PUBLISHED_AT)?.toLong() ?: 0L
         val age = System.currentTimeMillis() - last
         if (age < TimeUnit.DAYS.toMillis(REPUBLISH_AFTER_DAYS)) return
         publish()
@@ -63,7 +62,7 @@ class ProfilePublisher(private val context: CommunityContext) {
 
     // Without a photo file, or when it cannot be uploaded, the profile goes out without one.
     private suspend fun uploadedPhoto(): SealedFile? {
-        val vault = ChatServices.current?.vault
+        val vault = context.chats?.vault
         val photo = File(context.app.filesDir, OWN_PHOTO_FILE)
         if (vault == null || !photo.exists()) return null
         return try {

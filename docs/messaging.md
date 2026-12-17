@@ -12,7 +12,17 @@ other. Code names are in `app.chirkut`.
 | `community.ServerApi` | the server's requests as Kotlin functions |
 | `messaging.Messenger` | starts chats, sends, and collects the mailbox |
 | `messaging.MessagingStore` | what the Messenger needs stored, kept in the encrypted database |
-| `community.Session` | the current member, server and Messenger, held by `ChirkutApplication` |
+| `community.Session` | this member, the server and the Messenger of one community |
+| `community.Communities` | every community of this phone, and the one that is shown |
+
+## Several communities
+
+A phone can be in several communities. Each has its own member key, its own
+database file and its own connection to its server, so nothing of one community
+ends up in another. Their servers get the same push address, so two servers
+that compare notes can tell it is the same phone. The wake-up names no
+community, so every mailbox is collected. The Chats tab lists the chats of all of them; New chat,
+Calls and People are about the one that is shown.
 
 ## Joining
 
@@ -49,8 +59,8 @@ Two phones can start a chat with each other at the same moment. Each phone then
 shows the messages of both chats in the one used last, when both have the same
 disappear time. The other chat keeps its encrypted state for late messages.
 
-There is one `Messenger` at a time. Two would change the state of the same
-chats at once. No lock on that state is held during a request.
+There is one `Messenger` for each community. Two for the same one would change
+the state of the same chats at once. No lock on that state is held during a request.
 
 On screen, and through a whole call, the app listens on `/live` and collects
 when a message arrives, and every 5 seconds in any case. A wake-up collects

@@ -13,8 +13,7 @@ import androidx.navigation.NavHostController
 import app.chirkut.ChirkutApplication
 import app.chirkut.MainActivity
 import app.chirkut.call.ACTION_SHOW_CALL
-import app.chirkut.messaging.ChatServices
-import app.chirkut.storage.ChatKind
+import app.chirkut.community.Communities
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
 import app.chirkut.ui.call.LIVE_CALL_ROUTE
 import app.chirkut.ui.conversation.conversationRoute
@@ -50,16 +49,16 @@ fun openTargetOf(intent: Intent): OpenTarget? = when (intent.action) {
     else -> null
 }
 
-/** Goes to what the tapped notification is about, once the community has been loaded. */
+/** Goes to what the tapped notification is about, once the communities have been loaded. */
 @Composable
 fun OpenFromNotification(navController: NavHostController) {
     val app = LocalContext.current.applicationContext as ChirkutApplication
     val target by PendingOpen.target.collectAsState()
     LaunchedEffect(target) {
         val opened = target ?: return@LaunchedEffect
-        app.community.resume()
+        app.communities.resume()
         val route = when (opened) {
-            is OpenTarget.Chat -> chatRoute(opened.chatId)
+            is OpenTarget.Chat -> app.communities.openRoute(opened.chatId)
             OpenTarget.Call -> LIVE_CALL_ROUTE.takeIf { app.callCenter.current.value != null }
         }
         PendingOpen.target.value = null
@@ -67,10 +66,12 @@ fun OpenFromNotification(navController: NavHostController) {
     }
 }
 
-// A chat that is no longer on this phone has no route. Announcements show on the notice board.
-private suspend fun chatRoute(chatId: String): String? {
-    val chat = ChatServices.current?.storage?.chats?.chat(chatId) ?: return null
-    val announcements = chat.kind == ChatKind.Announcements
+// Shows the community of the chat first, because the chat's screen is about the shown one. A
+// chat that is no longer on this phone has no route. Announcements show on the notice board.
+private suspend fun Communities.openRoute(chatId: String): String? {
+    val service = withChat(chatId) ?: return null
+    show(service)
+    val announcements = service.database.chatDao().announcementsId() == chatId
     return if (announcements) ANNOUNCEMENTS_ROUTE else conversationRoute(chatId)
 }
 
