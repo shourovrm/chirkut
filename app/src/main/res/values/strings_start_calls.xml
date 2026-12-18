@@ -59,4 +59,13 @@
   <string name="rating_done">Done</string>
   <string name="call_info_title">Call info</string>
   <string name="call_info_missed">Missed</string>
+  <string name="home_title">Set up its home</string>
+  <string name="home_working">Setting up. This can take a few minutes.</string>
+  <string name="home_owner_code">Owner code</string>
+  <string name="home_owner_code_hint">Keep it safe. It brings back a lost admin.</string>
+  <string name="home_copy_code">Copy code</string>
+  <string name="home_continue">Continue</string>
+  <string name="home_error_sign_in">The Cloudflare sign-in did not finish. Go back and begin again.</string>
+  <string name="home_error_one_account">Choose one Cloudflare account only. Go back and begin again.</string>
+  <string name="home_error_exists">This Cloudflare account already has a home. Use another account.</string>
 </resources>

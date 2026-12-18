@@ -1,4 +1,6 @@
 {
+  // The app installs this server too. Its copy of these settings is
+  // app/src/main/assets/server/metadata.json; change both.
   "name": "chirkut-server",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-20",

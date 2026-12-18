@@ -1,0 +1,1584 @@
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+
+// src/lib/http.ts
+var HttpError = class extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+  status;
+  static {
+    __name(this, "HttpError");
+  }
+};
+function json(data, status = 200) {
+  return Response.json(data, { status });
+}
+__name(json, "json");
+function errorResponse(error) {
+  return json({ error: error.message }, error.status);
+}
+__name(errorResponse, "errorResponse");
+async function readBody(request, maxBytes) {
+  const tooLarge = new HttpError(413, `body is larger than ${maxBytes} bytes`);
+  if (Number(request.headers.get("Content-Length")) > maxBytes) {
+    throw tooLarge;
+  }
+  if (!request.body) {
+    return new Uint8Array(0);
+  }
+  const chunks = [];
+  let total = 0;
+  const reader = request.body.getReader();
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw tooLarge;
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+__name(readBody, "readBody");
+
+// src/lib/limits.ts
+var CLOCK_SKEW_SECONDS = 60;
+var JSON_BODY_MAX_BYTES = 64 * 1024;
+var MESSAGE_MAX_BYTES = 256 * 1024;
+var MESSAGE_REQUEST_MAX_BYTES = Math.ceil(MESSAGE_MAX_BYTES * 4 / 3) + 1024;
+var MAILBOX_MESSAGES_PER_MINUTE = 120;
+var MAILBOX_PAGE_SIZE = 50;
+var ACK_MAX_IDS = 100;
+var FILE_MAX_BYTES = 30 * 1024 * 1024;
+var FILE_CHUNK_BYTES = 1024 * 1024;
+var KEY_PACKAGE_MAX_CHARS = 8192;
+var KEY_PACKAGES_MAX_STORED = 100;
+var PROFILE_MAX_CHARS = 16 * 1024;
+var NAME_MAX_CHARS = 100;
+var PUSH_ADDRESS_MAX_CHARS = 1024;
+var RETENTION_MS = 30 * 24 * 60 * 60 * 1e3;
+var CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1e3;
+var TURN_TTL_SECONDS = 4 * 60 * 60;
+var INVITE_LIFETIMES_SECONDS = [60 * 60, 24 * 60 * 60, 7 * 24 * 60 * 60];
+var INVITE_DEFAULT_SECONDS = 24 * 60 * 60;
+var INVITE_USES = [1, 50];
+var OWNER_SESSION_MS = 60 * 60 * 1e3;
+var OWNER_SIGN_IN_FAILURES = 5;
+var OWNER_SIGN_IN_WINDOW_MS = 15 * 60 * 1e3;
+var OWNER_SETUP_CODE_MS = 24 * 60 * 60 * 1e3;
+
+// src/lib/bytes.ts
+function toBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+__name(toBase64Url, "toBase64Url");
+function fromBase64Url(text) {
+  const standard = text.replaceAll("-", "+").replaceAll("_", "/");
+  const padded = standard.padEnd(Math.ceil(standard.length / 4) * 4, "=");
+  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+}
+__name(fromBase64Url, "fromBase64Url");
+async function sha256(bytes) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+}
+__name(sha256, "sha256");
+function randomToken(byteCount) {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(byteCount)));
+}
+__name(randomToken, "randomToken");
+async function sameSecret(a, b) {
+  const encoder = new TextEncoder();
+  const [hashA, hashB] = await Promise.all([sha256(encoder.encode(a)), sha256(encoder.encode(b))]);
+  return crypto.subtle.timingSafeEqual(hashA, hashB);
+}
+__name(sameSecret, "sameSecret");
+
+// src/lib/validate.ts
+var KEY_PATTERN = /^[\w-]{43}$/;
+var BASE64URL_PATTERN = /^[\w-]+$/;
+function parseObject(body) {
+  let value;
+  try {
+    value = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(body));
+  } catch {
+    throw new HttpError(400, "body must be JSON");
+  }
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new HttpError(400, "body must be a JSON object");
+  }
+  return value;
+}
+__name(parseObject, "parseObject");
+function textField(object, name, maxChars) {
+  const value = object[name];
+  if (typeof value !== "string" || value.length === 0 || value.length > maxChars) {
+    throw new HttpError(400, `${name} must be text of 1 to ${maxChars} characters`);
+  }
+  return value;
+}
+__name(textField, "textField");
+function optionalFlag(object, name) {
+  const value = object[name];
+  if (value !== void 0 && typeof value !== "boolean") {
+    throw new HttpError(400, `${name} must be true or false`);
+  }
+  return value;
+}
+__name(optionalFlag, "optionalFlag");
+function base64urlValue(value, name, maxChars) {
+  if (typeof value !== "string" || value.length === 0 || value.length > maxChars || !BASE64URL_PATTERN.test(value)) {
+    throw new HttpError(400, `${name} must be base64url of 1 to ${maxChars} characters`);
+  }
+  return value;
+}
+__name(base64urlValue, "base64urlValue");
+function base64urlField(object, name, maxChars) {
+  return base64urlValue(object[name], name, maxChars);
+}
+__name(base64urlField, "base64urlField");
+function keyField(object, name) {
+  const value = object[name];
+  if (typeof value !== "string" || !KEY_PATTERN.test(value)) {
+    throw new HttpError(400, `${name} must be 32 bytes as base64url`);
+  }
+  return value;
+}
+__name(keyField, "keyField");
+function bytesField(object, name, maxBytes) {
+  const text = base64urlField(object, name, Math.ceil(maxBytes * 4 / 3) + 4);
+  let bytes;
+  try {
+    bytes = fromBase64Url(text);
+  } catch {
+    throw new HttpError(400, `${name} must be base64url`);
+  }
+  if (bytes.length > maxBytes) {
+    throw new HttpError(413, `${name} is larger than ${maxBytes} bytes`);
+  }
+  return bytes;
+}
+__name(bytesField, "bytesField");
+
+// src/setup/qr.ts
+var LAYOUTS = [
+  { ecPerBlock: 7, blocks: [[1, 19]], alignment: [] },
+  { ecPerBlock: 10, blocks: [[1, 34]], alignment: [6, 18] },
+  { ecPerBlock: 15, blocks: [[1, 55]], alignment: [6, 22] },
+  { ecPerBlock: 20, blocks: [[1, 80]], alignment: [6, 26] },
+  { ecPerBlock: 26, blocks: [[1, 108]], alignment: [6, 30] },
+  { ecPerBlock: 18, blocks: [[2, 68]], alignment: [6, 34] },
+  { ecPerBlock: 20, blocks: [[2, 78]], alignment: [6, 22, 38] },
+  { ecPerBlock: 24, blocks: [[2, 97]], alignment: [6, 24, 42] },
+  { ecPerBlock: 30, blocks: [[2, 116]], alignment: [6, 26, 46] },
+  { ecPerBlock: 18, blocks: [[2, 68], [2, 69]], alignment: [6, 28, 50] }
+];
+function dataCapacity(layout) {
+  return layout.blocks.reduce((total, [count2, size]) => total + count2 * size, 0);
+}
+__name(dataCapacity, "dataCapacity");
+function toBits(value, length) {
+  const bits = [];
+  for (let i = length - 1; i >= 0; i--) {
+    bits.push(value >>> i & 1);
+  }
+  return bits;
+}
+__name(toBits, "toBits");
+function encodeData(text) {
+  const bytes = new TextEncoder().encode(text);
+  const version = LAYOUTS.findIndex((layout2, index) => {
+    const countBits = index < 9 ? 8 : 16;
+    return 4 + countBits + bytes.length * 8 <= dataCapacity(layout2) * 8;
+  });
+  if (version === -1) {
+    throw new Error("text is too long for the QR encoder");
+  }
+  const layout = LAYOUTS[version];
+  const bits = [...toBits(4, 4), ...toBits(bytes.length, version < 9 ? 8 : 16)];
+  for (const byte of bytes) {
+    bits.push(...toBits(byte, 8));
+  }
+  const capacityBits = dataCapacity(layout) * 8;
+  bits.push(...toBits(0, Math.min(4, capacityBits - bits.length)));
+  while (bits.length % 8 !== 0) {
+    bits.push(0);
+  }
+  const codewords = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    codewords.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+  }
+  for (let pad = 236; codewords.length < dataCapacity(layout); pad ^= 236 ^ 17) {
+    codewords.push(pad);
+  }
+  return { version: version + 1, codewords };
+}
+__name(encodeData, "encodeData");
+var EXP = [];
+var LOG = [];
+for (let i = 0, value = 1; i < 255; i++) {
+  EXP[i] = value;
+  LOG[value] = i;
+  value <<= 1;
+  if (value & 256) {
+    value ^= 285;
+  }
+}
+function multiply(a, b) {
+  return a === 0 || b === 0 ? 0 : EXP[(LOG[a] + LOG[b]) % 255];
+}
+__name(multiply, "multiply");
+function reedSolomon(data, ecCount) {
+  let generator = [1];
+  for (let i = 0; i < ecCount; i++) {
+    const next = Array.from({ length: generator.length + 1 }, () => 0);
+    generator.forEach((coefficient, j) => {
+      next[j] ^= coefficient;
+      next[j + 1] ^= multiply(coefficient, EXP[i]);
+    });
+    generator = next;
+  }
+  const remainder = Array.from({ length: ecCount }, () => 0);
+  for (const byte of data) {
+    const factor = byte ^ remainder[0];
+    remainder.shift();
+    remainder.push(0);
+    for (let j = 0; j < ecCount; j++) {
+      remainder[j] ^= multiply(generator[j + 1], factor);
+    }
+  }
+  return remainder;
+}
+__name(reedSolomon, "reedSolomon");
+function interleave(codewords, layout) {
+  const dataBlocks = [];
+  let offset = 0;
+  for (const [count2, size] of layout.blocks) {
+    for (let i = 0; i < count2; i++) {
+      dataBlocks.push(codewords.slice(offset, offset + size));
+      offset += size;
+    }
+  }
+  const ecBlocks = dataBlocks.map((block) => reedSolomon(block, layout.ecPerBlock));
+  const result = [];
+  const longest = Math.max(...dataBlocks.map((block) => block.length));
+  for (let i = 0; i < longest; i++) {
+    for (const block of dataBlocks) {
+      if (i < block.length) {
+        result.push(block[i]);
+      }
+    }
+  }
+  for (let i = 0; i < layout.ecPerBlock; i++) {
+    for (const block of ecBlocks) {
+      result.push(block[i]);
+    }
+  }
+  return result;
+}
+__name(interleave, "interleave");
+function bch(value, remainderBits, generator) {
+  let remainder = value;
+  for (let i = 0; i < remainderBits; i++) {
+    remainder = remainder << 1 ^ (remainder >>> remainderBits - 1) * generator;
+  }
+  return value << remainderBits | remainder;
+}
+__name(bch, "bch");
+function createGrid(size) {
+  const blank = /* @__PURE__ */ __name(() => Array.from({ length: size }, () => Array.from({ length: size }, () => false)), "blank");
+  return { size, dark: blank(), reserved: blank() };
+}
+__name(createGrid, "createGrid");
+function setFunction(grid, x, y, value) {
+  if (x < 0 || y < 0 || x >= grid.size || y >= grid.size) {
+    return;
+  }
+  grid.dark[y][x] = value;
+  grid.reserved[y][x] = true;
+}
+__name(setFunction, "setFunction");
+function drawTiming(grid) {
+  for (let i = 0; i < grid.size; i++) {
+    setFunction(grid, 6, i, i % 2 === 0);
+    setFunction(grid, i, 6, i % 2 === 0);
+  }
+}
+__name(drawTiming, "drawTiming");
+function drawSquares(grid, [x, y], radius, isDark) {
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      setFunction(grid, x + dx, y + dy, isDark(Math.max(Math.abs(dx), Math.abs(dy))));
+    }
+  }
+}
+__name(drawSquares, "drawSquares");
+function drawFinders(grid) {
+  const far = grid.size - 4;
+  for (const center of [[3, 3], [far, 3], [3, far]]) {
+    drawSquares(grid, center, 4, (distance) => distance !== 2 && distance !== 4);
+  }
+}
+__name(drawFinders, "drawFinders");
+function overlapsFinder(i, j, last) {
+  return i === 0 && (j === 0 || j === last) || i === last && j === 0;
+}
+__name(overlapsFinder, "overlapsFinder");
+function drawAlignment(grid, version) {
+  const centers = LAYOUTS[version - 1].alignment;
+  for (const [i, x] of centers.entries()) {
+    for (const [j, y] of centers.entries()) {
+      if (!overlapsFinder(i, j, centers.length - 1)) {
+        drawSquares(grid, [x, y], 2, (distance) => distance !== 1);
+      }
+    }
+  }
+}
+__name(drawAlignment, "drawAlignment");
+function drawFormat(grid) {
+  const { size } = grid;
+  const format = bch(8, 10, 1335) ^ 21522;
+  const bit = /* @__PURE__ */ __name((i) => (format >>> i & 1) === 1, "bit");
+  for (let i = 0; i <= 5; i++) setFunction(grid, 8, i, bit(i));
+  setFunction(grid, 8, 7, bit(6));
+  setFunction(grid, 8, 8, bit(7));
+  setFunction(grid, 7, 8, bit(8));
+  for (let i = 9; i < 15; i++) setFunction(grid, 14 - i, 8, bit(i));
+  for (let i = 0; i < 8; i++) setFunction(grid, size - 1 - i, 8, bit(i));
+  for (let i = 8; i < 15; i++) setFunction(grid, 8, size - 15 + i, bit(i));
+  setFunction(grid, 8, size - 8, true);
+}
+__name(drawFormat, "drawFormat");
+function drawVersion(grid, version) {
+  if (version < 7) {
+    return;
+  }
+  const bits = bch(version, 12, 7973);
+  for (let i = 0; i < 18; i++) {
+    const value = (bits >>> i & 1) === 1;
+    const a = grid.size - 11 + i % 3;
+    const b = Math.floor(i / 3);
+    setFunction(grid, a, b, value);
+    setFunction(grid, b, a, value);
+  }
+}
+__name(drawVersion, "drawVersion");
+function stripPositions(size, right) {
+  const upward = (right + 1 & 2) === 0;
+  const positions = [];
+  for (let step = 0; step < size; step++) {
+    const y = upward ? size - 1 - step : step;
+    positions.push([right, y], [right - 1, y]);
+  }
+  return positions;
+}
+__name(stripPositions, "stripPositions");
+function dataPositions(grid) {
+  const strips = Array.from({ length: (grid.size - 1) / 2 }, (_, i) => grid.size - 1 - 2 * i);
+  return strips.map((right) => right <= 6 ? right - 1 : right).flatMap((right) => stripPositions(grid.size, right)).filter(([x, y]) => !grid.reserved[y][x]);
+}
+__name(dataPositions, "dataPositions");
+function applyMask(x, y, bit) {
+  return bit !== ((x + y) % 2 === 0);
+}
+__name(applyMask, "applyMask");
+function placeData(grid, codewords) {
+  dataPositions(grid).forEach(([x, y], index) => {
+    const bit = index < codewords.length * 8 && (codewords[index >>> 3] >>> 7 - (index & 7) & 1) === 1;
+    grid.dark[y][x] = applyMask(x, y, bit);
+  });
+}
+__name(placeData, "placeData");
+function buildMatrix(version, codewords) {
+  const grid = createGrid(17 + 4 * version);
+  drawTiming(grid);
+  drawFinders(grid);
+  drawAlignment(grid, version);
+  drawFormat(grid);
+  drawVersion(grid, version);
+  placeData(grid, codewords);
+  return grid.dark;
+}
+__name(buildMatrix, "buildMatrix");
+function qrMatrix(text) {
+  const { version, codewords } = encodeData(text);
+  return buildMatrix(version, interleave(codewords, LAYOUTS[version - 1]));
+}
+__name(qrMatrix, "qrMatrix");
+function qrSvg(text) {
+  const matrix = qrMatrix(text);
+  const quietZone = 4;
+  const side = matrix.length + 2 * quietZone;
+  let path = "";
+  for (const [y, row] of matrix.entries()) {
+    for (const [x, isDark] of row.entries()) {
+      if (isDark) {
+        path += `M${x + quietZone} ${y + quietZone}h1v1h-1z`;
+      }
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${side} ${side}" role="img" aria-label="QR code of the setup link" shape-rendering="crispEdges"><rect width="${side}" height="${side}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+}
+__name(qrSvg, "qrSvg");
+
+// src/setup/page.ts
+function escapeHtml(text) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+}
+__name(escapeHtml, "escapeHtml");
+var STYLE = `body{font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:2rem auto;padding:0 1rem}
+a.open,button{display:inline-block;padding:.75rem 1.25rem;background:#1a56db;color:#fff;border:0;border-radius:.5rem;text-decoration:none;font:inherit;cursor:pointer}
+button.danger{background:#b42318}input{display:block;width:100%;box-sizing:border-box;padding:.5rem;margin:.25rem 0 .75rem;font:inherit}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.25rem .5rem .25rem 0}section{margin:1.5rem 0}
+svg{width:16rem;height:16rem;display:block;margin:1.5rem 0}code{word-break:break-all}`;
+var POLICY = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'";
+function htmlResponse(title, body, status, policy) {
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>${STYLE}</style><body>${body}</body></html>`;
+  return new Response(html, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Content-Security-Policy": policy
+    }
+  });
+}
+__name(htmlResponse, "htmlResponse");
+function page(body, status = 200) {
+  return htmlResponse("Chirkut server", body, status, POLICY);
+}
+__name(page, "page");
+function pageWithScript(title, body, script) {
+  const nonce = randomToken(16);
+  const policy = `${POLICY}; script-src 'nonce-${nonce}'`;
+  return htmlResponse(title, `${body}<script nonce="${nonce}">${script}<\/script>`, 200, policy);
+}
+__name(pageWithScript, "pageWithScript");
+function linkHtml(link) {
+  return `<p><a class="open" href="${escapeHtml(link)}">Open in Chirkut</a></p>
+<p>Or scan this code with the Chirkut app:</p>
+${qrSvg(link)}
+<p>Link: <code>${escapeHtml(link)}</code></p>`;
+}
+__name(linkHtml, "linkHtml");
+function setupLink(origin, code) {
+  return `chirkut://setup?server=${origin}&code=${code}`;
+}
+__name(setupLink, "setupLink");
+function setupPage(origin, code) {
+  if (code === null) {
+    return page(
+      '<h1>Chirkut server</h1><p>This server is set up. Open the Chirkut app to join a community.</p><p>The owner manages communities at <a href="/owner">/owner</a>.</p>'
+    );
+  }
+  return page(
+    `<h1>Set up your Chirkut server</h1>
+<p>Open this on the phone that will run the community. The code works once.</p>
+${linkHtml(setupLink(origin, code))}`
+  );
+}
+__name(setupPage, "setupPage");
+
+// src/owner/pages.ts
+var BACK = '<p><a href="/owner">Back to the communities</a></p>';
+function notConfiguredPage() {
+  return page(`<h1>Owner page</h1>
+<p>The owner code is not set. Set it in the folder <code>server/</code>:</p>
+<p><code>npx wrangler secret put OWNER_CODE</code></p>
+<p>Choose a long random code and keep it in your password manager. Then reload this page.</p>`);
+}
+__name(notConfiguredPage, "notConfiguredPage");
+function signInPage() {
+  return page(`<h1>Owner sign-in</h1>
+<form method="post" action="/owner/sign-in">
+<label>Owner code<input type="password" name="code" autocomplete="current-password" required></label>
+<button>Sign in</button>
+</form>`);
+}
+__name(signInPage, "signInPage");
+function messagePage(status, message) {
+  return page(`<h1>Owner page</h1><p>${escapeHtml(message)}</p>${BACK}`, status);
+}
+__name(messagePage, "messagePage");
+function idField(id) {
+  return `<input type="hidden" name="community" value="${escapeHtml(id)}">`;
+}
+__name(idField, "idField");
+function communitySection(row) {
+  const created = new Date(row.createdAt).toISOString().slice(0, 10);
+  return `<section>
+<h2>${escapeHtml(row.name)}</h2>
+<p>Created ${created}. ${row.summary.members} members, ${row.summary.admins} admins, ${row.summary.waiting} waiting.</p>
+<form method="post" action="/owner/recover">${idField(row.id)}
+<label>An old invite link of this community, or its community key<input name="key" required></label>
+<button>Recover admin</button>
+</form>
+<form method="post" action="/owner/reset">${idField(row.id)}
+<label>Type the community name to delete everything it holds<input name="name" autocomplete="off" required></label>
+<button class="danger">Reset community</button>
+</form>
+</section>`;
+}
+__name(communitySection, "communitySection");
+function dashboardPage(rows) {
+  const list = rows.length === 0 ? "<p>No communities yet.</p>" : rows.map(communitySection).join("");
+  return page(`<h1>Communities</h1>
+${list}
+<form method="post" action="/owner/new-community"><button>New community</button></form>
+<form method="post" action="/owner/sign-out"><button>Sign out</button></form>`);
+}
+__name(dashboardPage, "dashboardPage");
+function newCommunityPage(link) {
+  return page(`<h1>New community</h1>
+<p>Open this on the phone that will run the community. The link works once, within a day.</p>
+${linkHtml(link)}${BACK}`);
+}
+__name(newCommunityPage, "newCommunityPage");
+function recoveryPage(name, link) {
+  return page(`<h1>Recover admin of ${escapeHtml(name)}</h1>
+<p>Open this on the new admin's phone. The link works once and makes that person an admin at once. A new link replaces an unused one.</p>
+${linkHtml(link)}${BACK}`);
+}
+__name(recoveryPage, "recoveryPage");
+
+// src/owner/owner.ts
+var COOKIE = "__Host-owner";
+var COMMUNITY_ID = /^[\w-]{22}$/;
+var KEY_IN_LINK = /key=([\w-]{43})/;
+var BARE_KEY = /^[\w-]{43}$/;
+async function formOf(request) {
+  return new URLSearchParams(new TextDecoder().decode(await readBody(request, JSON_BODY_MAX_BYTES)));
+}
+__name(formOf, "formOf");
+function sessionOf(request) {
+  for (const part of (request.headers.get("Cookie") ?? "").split("; ")) {
+    if (part.startsWith(`${COOKIE}=`)) {
+      return part.slice(COOKIE.length + 1);
+    }
+  }
+  return "";
+}
+__name(sessionOf, "sessionOf");
+function cookie(value, maxAgeSeconds) {
+  return `${COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAgeSeconds}`;
+}
+__name(cookie, "cookie");
+function redirectToOwner(setCookie) {
+  const headers = new Headers({ Location: "/owner" });
+  if (setCookie) {
+    headers.set("Set-Cookie", setCookie);
+  }
+  return new Response(null, { status: 303, headers });
+}
+__name(redirectToOwner, "redirectToOwner");
+async function signIn(request, env) {
+  const setup = env.SETUP.getByName("setup");
+  const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const outcome = await setup.signIn(address, (await formOf(request)).get("code") ?? "");
+  if (outcome === "limited") {
+    throw new HttpError(429, "Too many wrong codes. Try again in a while.");
+  }
+  if (outcome === "wrong") {
+    throw new HttpError(403, "That is not the owner code.");
+  }
+  return redirectToOwner(cookie(await setup.startSession(), 3600));
+}
+__name(signIn, "signIn");
+async function listCommunities(env) {
+  const registered = await env.SETUP.getByName("setup").communities();
+  return Promise.all(registered.map(async (entry) => ({ ...entry, summary: await env.COMMUNITY.getByName(entry.id).summary() })));
+}
+__name(listCommunities, "listCommunities");
+async function registeredCommunity(env, form) {
+  const id = form.get("community") ?? "";
+  const found = (await env.SETUP.getByName("setup").communities()).find((entry) => entry.id === id);
+  if (!COMMUNITY_ID.test(id) || !found) {
+    throw new HttpError(404, "No such community.");
+  }
+  return found;
+}
+__name(registeredCommunity, "registeredCommunity");
+async function newCommunity(request, env) {
+  const code = await env.SETUP.getByName("setup").issueCode();
+  return newCommunityPage(setupLink(new URL(request.url).origin, code));
+}
+__name(newCommunity, "newCommunity");
+function communityKey(text) {
+  const key = KEY_IN_LINK.exec(text)?.[1] ?? (BARE_KEY.test(text.trim()) ? text.trim() : null);
+  if (key === null) {
+    throw new HttpError(400, "Paste an old invite link of this community, or its community key of 43 characters.");
+  }
+  return key;
+}
+__name(communityKey, "communityKey");
+async function recover(request, env) {
+  const form = await formOf(request);
+  const entry = await registeredCommunity(env, form);
+  const key = communityKey(form.get("key") ?? "");
+  const code = await env.COMMUNITY.getByName(entry.id).recoveryCode();
+  const link = `${new URL(request.url).origin}/c/${entry.id}#invite=${code}&key=${key}`;
+  return recoveryPage(entry.name, link);
+}
+__name(recover, "recover");
+async function reset(request, env) {
+  const form = await formOf(request);
+  const entry = await registeredCommunity(env, form);
+  if (form.get("name") !== entry.name) {
+    throw new HttpError(400, "The name did not match, so nothing was deleted.");
+  }
+  await env.COMMUNITY.getByName(entry.id).reset();
+  await env.SETUP.getByName("setup").forget(entry.id);
+  return redirectToOwner();
+}
+__name(reset, "reset");
+async function signedIn(request, env, method, pathname) {
+  if (pathname === "/owner" && method === "GET") {
+    return dashboardPage(await listCommunities(env));
+  }
+  if (method !== "POST") {
+    throw new HttpError(404, "No such page.");
+  }
+  switch (pathname) {
+    case "/owner/new-community":
+      return newCommunity(request, env);
+    case "/owner/recover":
+      return recover(request, env);
+    case "/owner/reset":
+      return reset(request, env);
+    case "/owner/sign-out":
+      return redirectToOwner(cookie("", 0));
+    default:
+      throw new HttpError(404, "No such page.");
+  }
+}
+__name(signedIn, "signedIn");
+async function dispatch(request, env) {
+  const { pathname } = new URL(request.url);
+  if (pathname === "/owner/sign-in" && request.method === "POST") {
+    return signIn(request, env);
+  }
+  if (!await env.SETUP.getByName("setup").isSession(sessionOf(request))) {
+    if (pathname === "/owner" && request.method === "GET") {
+      return signInPage();
+    }
+    throw new HttpError(401, "Sign in first.");
+  }
+  return signedIn(request, env, request.method, pathname);
+}
+__name(dispatch, "dispatch");
+async function handleOwner(request, env) {
+  if (!env.OWNER_CODE) {
+    return notConfiguredPage();
+  }
+  try {
+    return await dispatch(request, env);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return messagePage(error.status, error.message);
+    }
+    throw error;
+  }
+}
+__name(handleOwner, "handleOwner");
+
+// src/community/community.ts
+import { DurableObject } from "cloudflare:workers";
+
+// src/community/members.ts
+function roleOf(sql, publicKey) {
+  const rows = sql.exec("SELECT role FROM members WHERE public_key = ?", publicKey).toArray();
+  return rows[0]?.role ?? null;
+}
+__name(roleOf, "roleOf");
+function countAdmins(sql) {
+  return sql.exec("SELECT count(*) AS total FROM members WHERE role = 'admin'").one().total;
+}
+__name(countAdmins, "countAdmins");
+function requireAnotherAdmin(sql) {
+  if (countAdmins(sql) <= 1) {
+    throw new HttpError(409, "a community must keep at least one admin");
+  }
+}
+__name(requireAnotherAdmin, "requireAnotherAdmin");
+function listMembers(call, member) {
+  const rows = call.sql.exec("SELECT public_key, role, profile FROM members ORDER BY rowid").toArray();
+  const members = rows.filter((row) => row.role !== "pending").map((row) => ({ key: row.public_key, role: row.role, profile: row.profile }));
+  if (member.role !== "admin") {
+    return json({ members });
+  }
+  const waiting = rows.filter((row) => row.role === "pending").map((row) => ({ key: row.public_key, profile: row.profile }));
+  return json({ members, waiting });
+}
+__name(listMembers, "listMembers");
+function approveMember(call) {
+  const approved = call.sql.exec("UPDATE members SET role = 'member' WHERE public_key = ? AND role = 'pending' RETURNING public_key", call.params.key).toArray();
+  if (approved.length === 0) {
+    throw new HttpError(404, "nobody is waiting with that key");
+  }
+  return json({ ok: true });
+}
+__name(approveMember, "approveMember");
+function removeMember(call, member) {
+  const target = call.params.key;
+  if (member.role !== "admin" && member.publicKey !== target) {
+    throw new HttpError(403, "only an admin can remove another member");
+  }
+  const role = roleOf(call.sql, target);
+  if (role === null) {
+    throw new HttpError(404, "no such member");
+  }
+  if (role === "admin") {
+    requireAnotherAdmin(call.sql);
+  }
+  call.sql.exec("DELETE FROM members WHERE public_key = ?", target);
+  call.sql.exec("DELETE FROM messages WHERE recipient = ?", target);
+  call.sql.exec("DELETE FROM mailbox_rate WHERE recipient = ?", target);
+  call.sql.exec("DELETE FROM key_packages WHERE owner = ?", target);
+  for (const socket of call.state.getWebSockets(target)) {
+    socket.close(1e3, "removed");
+  }
+  return json({ ok: true });
+}
+__name(removeMember, "removeMember");
+function setRole(call) {
+  const target = call.params.key;
+  const role = parseObject(call.body).role;
+  if (role !== "admin" && role !== "member") {
+    throw new HttpError(400, "role must be 'admin' or 'member'");
+  }
+  const current = roleOf(call.sql, target);
+  if (current !== "admin" && current !== "member") {
+    throw new HttpError(404, "no such member");
+  }
+  if (current === "admin" && role === "member") {
+    requireAnotherAdmin(call.sql);
+  }
+  call.sql.exec("UPDATE members SET role = ? WHERE public_key = ?", role, target);
+  return json({ ok: true });
+}
+__name(setRole, "setRole");
+function updateMe(call, member) {
+  const body = parseObject(call.body);
+  const changes = ["profile", "deliveryTokenHash", "pushAddress"].filter((name) => name in body);
+  if (changes.length === 0) {
+    throw new HttpError(400, "send at least one of profile, deliveryTokenHash, pushAddress");
+  }
+  const profile = "profile" in body ? base64urlField(body, "profile", PROFILE_MAX_CHARS) : null;
+  const tokenHash = "deliveryTokenHash" in body ? keyField(body, "deliveryTokenHash") : null;
+  const pushAddress = "pushAddress" in body ? textField(body, "pushAddress", PUSH_ADDRESS_MAX_CHARS) : null;
+  if (profile !== null) {
+    call.sql.exec("UPDATE members SET profile = ? WHERE public_key = ?", profile, member.publicKey);
+  }
+  if (tokenHash !== null) {
+    call.sql.exec("UPDATE members SET token_hash = ? WHERE public_key = ?", tokenHash, member.publicKey);
+  }
+  if (pushAddress !== null) {
+    call.sql.exec("UPDATE members SET push_address = ? WHERE public_key = ?", pushAddress, member.publicKey);
+  }
+  return json({ ok: true });
+}
+__name(updateMe, "updateMe");
+
+// src/community/auth.ts
+var AUTHORIZATION_PATTERN = /^Chirkut ([\w-]{43})\.(\d{1,12})\.([\w-]{86})$/;
+async function verifySignature(request, body) {
+  const header = request.headers.get("Authorization");
+  if (!header) {
+    throw new HttpError(401, "Authorization header is missing");
+  }
+  const parts = AUTHORIZATION_PATTERN.exec(header);
+  if (!parts) {
+    throw new HttpError(401, "Authorization header is malformed");
+  }
+  const [, publicKey, seconds, signature] = parts;
+  if (Math.abs(Date.now() / 1e3 - Number(seconds)) > CLOCK_SKEW_SECONDS) {
+    throw new HttpError(401, `request time is more than ${CLOCK_SKEW_SECONDS} seconds from the server clock`);
+  }
+  const bodyHash = toBase64Url(await sha256(body));
+  const signed2 = new TextEncoder().encode(`${request.method}
+${new URL(request.url).pathname}
+${seconds}
+${bodyHash}`);
+  let valid;
+  try {
+    const key = await crypto.subtle.importKey("raw", fromBase64Url(publicKey), "Ed25519", false, ["verify"]);
+    valid = await crypto.subtle.verify("Ed25519", key, fromBase64Url(signature), signed2);
+  } catch {
+    valid = false;
+  }
+  if (!valid) {
+    throw new HttpError(401, "signature does not match");
+  }
+  return publicKey;
+}
+__name(verifySignature, "verifySignature");
+async function signedMember(call) {
+  const publicKey = await verifySignature(call.request, call.body);
+  const role = roleOf(call.sql, publicKey);
+  if (role !== "admin" && role !== "member") {
+    throw new HttpError(403, "not a member of this community");
+  }
+  return { publicKey, role };
+}
+__name(signedMember, "signedMember");
+function requireAdmin(member) {
+  if (member.role !== "admin") {
+    throw new HttpError(403, "only an admin can do this");
+  }
+}
+__name(requireAdmin, "requireAdmin");
+async function holdsDeliveryToken(call, memberKey) {
+  const token = call.request.headers.get("Delivery-Token");
+  if (!token || !/^[\w-]{43}$/.test(token)) {
+    return false;
+  }
+  const rows = call.sql.exec("SELECT token_hash FROM members WHERE public_key = ? AND role != 'pending'", memberKey).toArray();
+  const stored = rows[0]?.token_hash;
+  if (!stored) {
+    return false;
+  }
+  return toBase64Url(await sha256(fromBase64Url(token))) === stored;
+}
+__name(holdsDeliveryToken, "holdsDeliveryToken");
+
+// src/community/cleanup.ts
+async function scheduleCleanup(state) {
+  if (await state.storage.getAlarm() === null) {
+    await state.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
+  }
+}
+__name(scheduleCleanup, "scheduleCleanup");
+function holdsExpirable(sql) {
+  const row = sql.exec("SELECT EXISTS (SELECT 1 FROM messages) OR EXISTS (SELECT 1 FROM files) AS found").one();
+  return row.found === 1;
+}
+__name(holdsExpirable, "holdsExpirable");
+async function runCleanup(state) {
+  const sql = state.storage.sql;
+  const now = Date.now();
+  const cutoff = now - RETENTION_MS;
+  sql.exec("DELETE FROM messages WHERE received_at < ?", cutoff);
+  sql.exec("DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE created_at < ?)", cutoff);
+  sql.exec("DELETE FROM files WHERE created_at < ?", cutoff);
+  sql.exec("DELETE FROM mailbox_rate WHERE minute < ?", Math.floor(now / 6e4) - 1);
+  if (holdsExpirable(sql)) {
+    await state.storage.setAlarm(now + CLEANUP_INTERVAL_MS);
+  }
+}
+__name(runCleanup, "runCleanup");
+
+// src/community/schema.ts
+var STATEMENTS = [
+  "CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL)",
+  // role is 'admin', 'member' or 'pending' (asked to join, not yet approved)
+  `CREATE TABLE IF NOT EXISTS members (
+    public_key TEXT PRIMARY KEY,
+    role TEXT NOT NULL,
+    profile TEXT NOT NULL,
+    token_hash TEXT,
+    push_address TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipient TEXT NOT NULL,
+    body BLOB NOT NULL,
+    received_at INTEGER NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS messages_by_recipient ON messages (recipient, id)",
+  `CREATE TABLE IF NOT EXISTS mailbox_rate (
+    recipient TEXT PRIMARY KEY,
+    minute INTEGER NOT NULL,
+    sent INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS key_packages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner TEXT NOT NULL,
+    data TEXT NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS key_packages_by_owner ON key_packages (owner, id)",
+  "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
+  `CREATE TABLE IF NOT EXISTS file_chunks (
+    file_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (file_id, seq)
+  )`
+];
+function createTables(sql) {
+  for (const statement of STATEMENTS) {
+    sql.exec(statement);
+  }
+}
+__name(createTables, "createTables");
+
+// src/community/owner.ts
+var RECOVERY_HASH = "recovery_hash";
+function count(sql, where) {
+  return sql.exec(`SELECT count(*) AS total FROM members WHERE ${where}`).one().total;
+}
+__name(count, "count");
+function summarize(sql) {
+  return {
+    members: count(sql, "role IN ('member', 'admin')"),
+    admins: count(sql, "role = 'admin'"),
+    waiting: count(sql, "role = 'pending'")
+  };
+}
+__name(summarize, "summarize");
+async function issueRecovery(sql) {
+  const code = randomToken(16);
+  const hash = toBase64Url(await sha256(new TextEncoder().encode(code)));
+  sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", RECOVERY_HASH, hash);
+  return code;
+}
+__name(issueRecovery, "issueRecovery");
+async function wipe(state) {
+  for (const socket of state.getWebSockets()) {
+    socket.close(1e3, "community removed");
+  }
+  await state.storage.deleteAlarm();
+  await state.storage.deleteAll();
+  createTables(state.storage.sql);
+}
+__name(wipe, "wipe");
+
+// src/community/files.ts
+async function uploadFile(call) {
+  if (call.body.length === 0) {
+    throw new HttpError(400, "file is empty");
+  }
+  const id = randomToken(16);
+  call.sql.exec("INSERT INTO files (id, created_at) VALUES (?, ?)", id, Date.now());
+  for (let start = 0, seq = 0; start < call.body.length; start += FILE_CHUNK_BYTES, seq++) {
+    const chunk = call.body.slice(start, start + FILE_CHUNK_BYTES);
+    call.sql.exec("INSERT INTO file_chunks (file_id, seq, data) VALUES (?, ?, ?)", id, seq, chunk.buffer);
+  }
+  await scheduleCleanup(call.state);
+  return json({ id }, 201);
+}
+__name(uploadFile, "uploadFile");
+function downloadFile(call) {
+  const id = call.params.id;
+  if (call.sql.exec("SELECT 1 FROM files WHERE id = ?", id).toArray().length === 0) {
+    throw new HttpError(404, "no such file");
+  }
+  const chunks = call.sql.exec("SELECT data FROM file_chunks WHERE file_id = ? ORDER BY seq", id).toArray().map((row) => new Uint8Array(row.data));
+  const file = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    file.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return new Response(file, { headers: { "Content-Type": "application/octet-stream", "Cache-Control": "no-store" } });
+}
+__name(downloadFile, "downloadFile");
+
+// src/community/link-page.ts
+var DOWNLOAD = "https://github.com/shourovrm/chirkut/releases/latest";
+var OPEN_IN_APP = `
+const isContact = location.hash.startsWith("#contact=");
+document.getElementById(isContact ? "contact" : "invite").hidden = false;
+document.getElementById("open").href =
+  (isContact ? "chirkut://contact?link=" : "chirkut://join?link=") + encodeURIComponent(location.href);`;
+function linkPage(communityName) {
+  const name = escapeHtml(communityName);
+  const body = `<div id="invite" hidden><h1>Join ${name}</h1>
+<p>${name} is a community on Chirkut, a private messenger.</p></div>
+<div id="contact" hidden><h1>New contact</h1>
+<p>Someone wants to chat with you on Chirkut, a private messenger.</p></div>
+<p><a class="open" id="open" href="#">Open in Chirkut</a></p>
+<p>No Chirkut on this phone yet? <a href="${DOWNLOAD}">Get the app</a>, then come back to this page.</p>`;
+  return pageWithScript("Chirkut", body, OPEN_IN_APP);
+}
+__name(linkPage, "linkPage");
+
+// src/community/invites.ts
+var INVITE_HASH = "invite_hash";
+var INVITE_SEPARATOR = ":";
+function describeCommunity(call) {
+  const name = call.sql.exec("SELECT value FROM meta WHERE name = 'name'").one().value;
+  if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
+    return linkPage(name);
+  }
+  return json({ name, inviteRequired: true });
+}
+__name(describeCommunity, "describeCommunity");
+function oneOf(value, name, allowed) {
+  if (typeof value !== "number" || !allowed.includes(value)) {
+    throw new HttpError(400, `${name} must be one of ${allowed.join(", ")}`);
+  }
+  return value;
+}
+__name(oneOf, "oneOf");
+function inviteTerms(body) {
+  if (body.length === 0) return { seconds: INVITE_DEFAULT_SECONDS, uses: 1 };
+  const { expiresInSeconds, uses = 1 } = parseObject(body);
+  return {
+    seconds: oneOf(expiresInSeconds, "expiresInSeconds", INVITE_LIFETIMES_SECONDS),
+    uses: oneOf(uses, "uses", INVITE_USES)
+  };
+}
+__name(inviteTerms, "inviteTerms");
+function storeInvite(sql, invite) {
+  const value = [invite.hash, invite.expiresAt, invite.usesLeft].join(INVITE_SEPARATOR);
+  sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", INVITE_HASH, value);
+}
+__name(storeInvite, "storeInvite");
+async function createInvite(call) {
+  const terms = inviteTerms(call.body);
+  const expiresAt = Date.now() + terms.seconds * 1e3;
+  const code = randomToken(16);
+  const hash = toBase64Url(await sha256(new TextEncoder().encode(code)));
+  storeInvite(call.sql, { hash, expiresAt, usesLeft: terms.uses });
+  return json({ inviteCode: code, expiresAt, uses: terms.uses }, 201);
+}
+__name(createInvite, "createInvite");
+function storedValue(sql, name) {
+  return sql.exec("SELECT value FROM meta WHERE name = ?", name).toArray()[0]?.value;
+}
+__name(storedValue, "storedValue");
+async function recoveryOpens(sql, codeHash) {
+  const hash = storedValue(sql, RECOVERY_HASH);
+  return hash !== void 0 && await sameSecret(hash, codeHash);
+}
+__name(recoveryOpens, "recoveryOpens");
+function inviteOpenedBy(sql, codeHash) {
+  const [hash, expiresAt, usesLeft = "1"] = (storedValue(sql, INVITE_HASH) ?? "").split(INVITE_SEPARATOR);
+  if (hash !== codeHash || !(Date.now() < Number(expiresAt))) return null;
+  return { hash, expiresAt: Number(expiresAt), usesLeft: Number(usesLeft) };
+}
+__name(inviteOpenedBy, "inviteOpenedBy");
+function useInvite(sql, invite) {
+  if (invite.usesLeft > 1) {
+    storeInvite(sql, { ...invite, usesLeft: invite.usesLeft - 1 });
+  } else {
+    sql.exec("DELETE FROM meta WHERE name = ?", INVITE_HASH);
+  }
+}
+__name(useInvite, "useInvite");
+async function join(call) {
+  const body = parseObject(call.body);
+  const code = textField(body, "inviteCode", 64);
+  const memberKey = keyField(body, "memberKey");
+  const profile = base64urlField(body, "profile", PROFILE_MAX_CHARS);
+  const codeHash = toBase64Url(await sha256(new TextEncoder().encode(code)));
+  const recovering = await recoveryOpens(call.sql, codeHash);
+  const invite = inviteOpenedBy(call.sql, codeHash);
+  if (!recovering && !invite) {
+    throw new HttpError(403, "the invite code is wrong, already used or expired");
+  }
+  if (roleOf(call.sql, memberKey) !== null) {
+    throw new HttpError(409, "that key is already a member or waiting");
+  }
+  const role = invite ? "pending" : "admin";
+  call.sql.exec("INSERT INTO members (public_key, role, profile) VALUES (?, ?, ?)", memberKey, role, profile);
+  if (invite) {
+    useInvite(call.sql, invite);
+    return json({ status: "waiting" }, 202);
+  }
+  call.sql.exec("DELETE FROM meta WHERE name = ?", RECOVERY_HASH);
+  return json({ status: "admin" }, 201);
+}
+__name(join, "join");
+
+// src/community/key-packages.ts
+function uploadKeyPackages(call, member) {
+  const list = parseObject(call.body).keyPackages;
+  if (!Array.isArray(list) || list.length === 0 || list.length > KEY_PACKAGES_MAX_STORED) {
+    throw new HttpError(400, `keyPackages must be a list of 1 to ${KEY_PACKAGES_MAX_STORED} items`);
+  }
+  const packages = list.map((item) => base64urlValue(item, "keyPackages item", KEY_PACKAGE_MAX_CHARS));
+  const stored = call.sql.exec("SELECT count(*) AS total FROM key_packages WHERE owner = ?", member.publicKey).one().total;
+  if (stored + packages.length > KEY_PACKAGES_MAX_STORED) {
+    throw new HttpError(409, `at most ${KEY_PACKAGES_MAX_STORED} key packages can be stored`);
+  }
+  for (const data of packages) {
+    call.sql.exec("INSERT INTO key_packages (owner, data) VALUES (?, ?)", member.publicKey, data);
+  }
+  return json({ stored: stored + packages.length }, 201);
+}
+__name(uploadKeyPackages, "uploadKeyPackages");
+async function takeKeyPackage(call) {
+  const owner = call.params.key;
+  if (call.request.headers.has("Authorization")) {
+    await signedMember(call);
+    if (roleOf(call.sql, owner) === null) {
+      throw new HttpError(404, "no such member");
+    }
+  } else if (!await holdsDeliveryToken(call, owner)) {
+    throw new HttpError(403, "sign the request as a member or send the delivery token");
+  }
+  const taken = call.sql.exec("DELETE FROM key_packages WHERE id = (SELECT min(id) FROM key_packages WHERE owner = ?) RETURNING data", owner).toArray();
+  if (taken.length === 0) {
+    throw new HttpError(404, "no key package is left");
+  }
+  return json({ keyPackage: taken[0].data });
+}
+__name(takeKeyPackage, "takeKeyPackage");
+
+// src/community/live.ts
+var QUIET_AFTER_MS = 25e3;
+function openLive(call, member) {
+  if (call.request.headers.get("Upgrade") !== "websocket") {
+    throw new HttpError(426, "this address speaks WebSocket only");
+  }
+  const { 0: client, 1: server } = new WebSocketPair();
+  call.state.acceptWebSocket(server, [member.publicKey]);
+  server.serializeAttachment(Date.now());
+  return new Response(null, { status: 101, webSocket: client });
+}
+__name(openLive, "openLive");
+function isListening(state, socket) {
+  const openedAt = socket.deserializeAttachment();
+  const pingedAt = state.getWebSocketAutoResponseTimestamp(socket)?.getTime();
+  return Date.now() - (pingedAt ?? openedAt ?? 0) < QUIET_AFTER_MS;
+}
+__name(isListening, "isListening");
+
+// src/community/wake.ts
+async function wake(env, pushAddress, urgent) {
+  if (!env.RELAY_URL) {
+    return;
+  }
+  try {
+    const response = await fetch(new URL("/wake", env.RELAY_URL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(urgent ? { pushAddress, urgent } : { pushAddress }),
+      signal: AbortSignal.timeout(3e3)
+    });
+    if (!response.ok) {
+      console.error("push relay refused the wake-up", response.status);
+    }
+  } catch (error) {
+    console.error("push relay unreachable", error instanceof Error ? error.name : "unknown error");
+  }
+}
+__name(wake, "wake");
+
+// src/community/mailbox.ts
+function countAgainstRateLimit(sql, recipient) {
+  const minute = Math.floor(Date.now() / 6e4);
+  const { sent } = sql.exec(
+    `INSERT INTO mailbox_rate (recipient, minute, sent) VALUES (?, ?, 1)
+       ON CONFLICT (recipient) DO UPDATE SET
+         sent = CASE WHEN minute = excluded.minute THEN sent + 1 ELSE 1 END,
+         minute = excluded.minute
+       RETURNING sent`,
+    recipient,
+    minute
+  ).one();
+  if (sent > MAILBOX_MESSAGES_PER_MINUTE) {
+    throw new HttpError(429, `a mailbox accepts at most ${MAILBOX_MESSAGES_PER_MINUTE} messages a minute`);
+  }
+}
+__name(countAgainstRateLimit, "countAgainstRateLimit");
+function pushAddressOf(sql, recipient) {
+  const rows = sql.exec("SELECT push_address FROM members WHERE public_key = ?", recipient).toArray();
+  return rows[0]?.push_address ?? null;
+}
+__name(pushAddressOf, "pushAddressOf");
+async function deliver(call) {
+  const recipient = call.params.key;
+  if (!await holdsDeliveryToken(call, recipient)) {
+    throw new HttpError(403, "delivery token is missing or wrong");
+  }
+  const body = parseObject(call.body);
+  const message = bytesField(body, "message", MESSAGE_MAX_BYTES);
+  const wakesRecipient = optionalFlag(body, "wake") ?? true;
+  const urgent = optionalFlag(body, "urgent") ?? false;
+  countAgainstRateLimit(call.sql, recipient);
+  const receivedAt = Date.now();
+  const { id } = call.sql.exec("INSERT INTO messages (recipient, body, received_at) VALUES (?, ?, ?) RETURNING id", recipient, message.buffer, receivedAt).one();
+  await scheduleCleanup(call.state);
+  const sockets = call.state.getWebSockets(recipient);
+  if (sockets.length > 0) {
+    const notice = JSON.stringify({ id, message: toBase64Url(message), receivedAt });
+    for (const socket of sockets) {
+      socket.send(notice);
+    }
+  }
+  const listening = sockets.some((socket) => isListening(call.state, socket));
+  if (!wakesRecipient || listening && !urgent) {
+    return json({ id }, 201);
+  }
+  const pushAddress = pushAddressOf(call.sql, recipient);
+  if (pushAddress) {
+    await wake(call.env, pushAddress, urgent);
+  }
+  return json({ id }, 201);
+}
+__name(deliver, "deliver");
+function listMessages(call, member) {
+  const rows = call.sql.exec(
+    "SELECT id, body, received_at FROM messages WHERE recipient = ? ORDER BY id LIMIT ?",
+    member.publicKey,
+    MAILBOX_PAGE_SIZE
+  ).toArray();
+  const messages = rows.map((row) => ({ id: row.id, message: toBase64Url(new Uint8Array(row.body)), receivedAt: row.received_at }));
+  return json({ messages });
+}
+__name(listMessages, "listMessages");
+function acknowledge(call, member) {
+  const ids = parseObject(call.body).ids;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > ACK_MAX_IDS || !ids.every(Number.isSafeInteger)) {
+    throw new HttpError(400, `ids must be a list of 1 to ${ACK_MAX_IDS} message ids`);
+  }
+  let deleted = 0;
+  for (const id of ids) {
+    deleted += call.sql.exec("DELETE FROM messages WHERE recipient = ? AND id = ? RETURNING id", member.publicKey, id).toArray().length;
+  }
+  return json({ deleted });
+}
+__name(acknowledge, "acknowledge");
+
+// src/community/turn.ts
+var STUN_ONLY = { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478"] }] };
+async function callServers(env) {
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) {
+    return json(STUN_ONLY);
+  }
+  const url = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(env.TURN_KEY_ID)}/credentials/generate-ice-servers`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ ttl: TURN_TTL_SECONDS })
+  });
+  if (!response.ok) {
+    throw new HttpError(502, `the TURN service answered ${response.status}`);
+  }
+  const answer = await response.json();
+  if (!Array.isArray(answer.iceServers)) {
+    throw new HttpError(502, "the TURN service sent an unexpected answer");
+  }
+  return json({ iceServers: answer.iceServers });
+}
+__name(callServers, "callServers");
+
+// src/community/routes.ts
+var KEY = "(?<key>[\\w-]{43})";
+function open(method, path, handler, maxBody = JSON_BODY_MAX_BYTES) {
+  return { method, path: new RegExp(`^${path}$`), who: "anyone", handler, maxBody };
+}
+__name(open, "open");
+function signed({ method, path, who, handler, maxBody = JSON_BODY_MAX_BYTES }) {
+  return { method, path: new RegExp(`^${path}$`), who, handler, maxBody };
+}
+__name(signed, "signed");
+var routes = [
+  open("GET", "/", describeCommunity),
+  signed({ method: "POST", path: "/invites", who: "admin", handler: createInvite }),
+  open("POST", "/join", join),
+  signed({ method: "GET", path: "/members", who: "member", handler: listMembers }),
+  signed({ method: "POST", path: `/members/${KEY}/approve`, who: "admin", handler: approveMember }),
+  signed({ method: "POST", path: `/members/${KEY}/remove`, who: "member", handler: removeMember }),
+  signed({ method: "POST", path: `/members/${KEY}/role`, who: "admin", handler: setRole }),
+  signed({ method: "PUT", path: "/me", who: "member", handler: updateMe }),
+  signed({ method: "POST", path: "/key-packages", who: "member", handler: uploadKeyPackages }),
+  open("POST", `/members/${KEY}/key-package`, takeKeyPackage),
+  open("POST", `/mailboxes/${KEY}`, deliver, MESSAGE_REQUEST_MAX_BYTES),
+  signed({ method: "GET", path: "/mailbox", who: "member", handler: listMessages }),
+  signed({ method: "POST", path: "/mailbox/ack", who: "member", handler: acknowledge }),
+  signed({ method: "GET", path: "/live", who: "member", handler: openLive }),
+  signed({ method: "POST", path: "/files", who: "member", handler: uploadFile, maxBody: FILE_MAX_BYTES }),
+  open("GET", "/files/(?<id>[\\w-]{22})", downloadFile),
+  signed({ method: "GET", path: "/turn", who: "member", handler: /* @__PURE__ */ __name((call) => callServers(call.env), "handler") })
+];
+function findRoute(method, path) {
+  const matching = routes.filter((candidate) => candidate.path.test(path));
+  if (matching.length === 0) {
+    throw new HttpError(404, "no such address");
+  }
+  const route2 = matching.find((candidate) => candidate.method === method);
+  if (!route2) {
+    throw new HttpError(405, "method not allowed here");
+  }
+  return { route: route2, params: route2.path.exec(path)?.groups ?? {} };
+}
+__name(findRoute, "findRoute");
+
+// src/community/community.ts
+var PATH_PREFIX = /^\/c\/[\w-]{22}/;
+var Community = class extends DurableObject {
+  static {
+    __name(this, "Community");
+  }
+  constructor(state, env) {
+    super(state, env);
+    createTables(state.storage.sql);
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+  // Called once by the Worker when the setup code is used.
+  create(input) {
+    const sql = this.ctx.storage.sql;
+    if (sql.exec("SELECT 1 FROM meta WHERE name = 'name'").toArray().length > 0) {
+      throw new Error("community already exists");
+    }
+    this.ctx.storage.transactionSync(() => {
+      sql.exec("INSERT INTO meta (name, value) VALUES ('name', ?)", input.name);
+      sql.exec("INSERT INTO members (public_key, role, profile) VALUES (?, 'admin', ?)", input.adminKey, input.adminProfile);
+    });
+  }
+  // The owner's page asks for these through the Worker; no phone can reach them.
+  summary() {
+    return summarize(this.ctx.storage.sql);
+  }
+  recoveryCode() {
+    return issueRecovery(this.ctx.storage.sql);
+  }
+  reset() {
+    return wipe(this.ctx);
+  }
+  async fetch(request) {
+    try {
+      return await this.handle(request);
+    } catch (error) {
+      if (error instanceof HttpError) {
+        return errorResponse(error);
+      }
+      console.error("unhandled error", error instanceof Error ? error.name : "unknown");
+      return errorResponse(new HttpError(500, "internal error"));
+    }
+  }
+  async handle(request) {
+    const sql = this.ctx.storage.sql;
+    if (sql.exec("SELECT 1 FROM meta WHERE name = 'name'").toArray().length === 0) {
+      throw new HttpError(404, "no such community");
+    }
+    const path = new URL(request.url).pathname.replace(PATH_PREFIX, "") || "/";
+    const { route: route2, params } = findRoute(request.method, path);
+    const body = await readBody(request, route2.maxBody);
+    const call = { request, params, body, sql, state: this.ctx, env: this.env };
+    if (route2.who === "anyone") {
+      return await route2.handler(call);
+    }
+    const member = await signedMember(call);
+    if (route2.who === "admin") {
+      requireAdmin(member);
+    }
+    return await route2.handler(call, member);
+  }
+  async alarm() {
+    await runCleanup(this.ctx);
+  }
+  webSocketMessage(socket) {
+    socket.close(1008, "this channel only sends");
+  }
+  webSocketClose(socket, code) {
+    socket.close(code === 1005 || code === 1006 ? 1e3 : code, "closed");
+  }
+};
+
+// src/setup/setup.ts
+import { DurableObject as DurableObject2 } from "cloudflare:workers";
+
+// src/owner/session.ts
+var SESSION_PATTERN = /^(\d{1,15})\.([\w-]{43})$/;
+function hmacKey(secret, usages) {
+  return crypto.subtle.importKey("raw", secret, { name: "HMAC", hash: "SHA-256" }, false, usages);
+}
+__name(hmacKey, "hmacKey");
+async function signSession(secret, now) {
+  const expires = String(now + OWNER_SESSION_MS);
+  const signature = await crypto.subtle.sign("HMAC", await hmacKey(secret, ["sign"]), new TextEncoder().encode(expires));
+  return `${expires}.${toBase64Url(new Uint8Array(signature))}`;
+}
+__name(signSession, "signSession");
+async function sessionIsValid(secret, session, now) {
+  const parts = SESSION_PATTERN.exec(session);
+  if (!parts || Number(parts[1]) <= now) {
+    return false;
+  }
+  const key = await hmacKey(secret, ["verify"]);
+  return crypto.subtle.verify("HMAC", key, fromBase64Url(parts[2]), new TextEncoder().encode(parts[1]));
+}
+__name(sessionIsValid, "sessionIsValid");
+
+// src/setup/setup.ts
+var CODE = "code";
+var USED = "used";
+var SESSION_SECRET = "session_secret";
+var ISSUED = "issued:";
+var COMMUNITY = "community:";
+var FAILURES = "failures:";
+var CREATED_DIGITS = 15;
+async function hashed(code) {
+  return toBase64Url(await sha256(new TextEncoder().encode(code)));
+}
+__name(hashed, "hashed");
+var Setup = class extends DurableObject2 {
+  static {
+    __name(this, "Setup");
+  }
+  // The first-run code to show on the setup page, made on first use. Null once it is spent or
+  // once any community exists: from then on the owner makes the setup links.
+  code() {
+    const kv = this.ctx.storage.kv;
+    if (kv.get(USED) || this.communities().length > 0) {
+      return null;
+    }
+    const existing = kv.get(CODE);
+    if (existing) {
+      return existing;
+    }
+    const code = randomToken(32);
+    kv.put(CODE, code);
+    return code;
+  }
+  // A new one-time setup code for the owner. Only its hash is kept.
+  async issueCode() {
+    const code = randomToken(32);
+    this.ctx.storage.kv.put(ISSUED + await hashed(code), Date.now() + OWNER_SETUP_CODE_MS);
+    return code;
+  }
+  // True once, for the right code; the code is spent at the same moment.
+  async consume(attempt) {
+    const issued = ISSUED + await hashed(attempt);
+    const kv = this.ctx.storage.kv;
+    const expires = kv.get(issued);
+    if (expires !== void 0) {
+      kv.delete(issued);
+      return expires > Date.now();
+    }
+    const code = this.code();
+    if (code === null || !await sameSecret(code, attempt)) {
+      return false;
+    }
+    kv.put(USED, true);
+    kv.delete(CODE);
+    return true;
+  }
+  // The key starts with the creation time, so the list comes back oldest first.
+  register(id, name) {
+    const created = String(Date.now()).padStart(CREATED_DIGITS, "0");
+    this.ctx.storage.kv.put(`${COMMUNITY}${created}:${id}`, name);
+  }
+  forget(id) {
+    for (const [key] of this.ctx.storage.kv.list({ prefix: COMMUNITY })) {
+      if (key.endsWith(`:${id}`)) {
+        this.ctx.storage.kv.delete(key);
+      }
+    }
+  }
+  communities() {
+    const found = [];
+    for (const [key, name] of this.ctx.storage.kv.list({ prefix: COMMUNITY })) {
+      const [created, id] = key.slice(COMMUNITY.length).split(":");
+      found.push({ id, name, createdAt: Number(created) });
+    }
+    return found;
+  }
+  // Checks the owner code. After too many wrong codes from one address that address is
+  // refused for a while, even with the right code.
+  async signIn(address, attempt) {
+    const kv = this.ctx.storage.kv;
+    const now = Date.now();
+    const recorded = kv.get(FAILURES + address);
+    const failures = recorded && now - recorded.since < OWNER_SIGN_IN_WINDOW_MS ? recorded : { count: 0, since: now };
+    if (failures.count >= OWNER_SIGN_IN_FAILURES) {
+      return "limited";
+    }
+    const code = this.env.OWNER_CODE;
+    if (code && await sameSecret(code, attempt)) {
+      kv.delete(FAILURES + address);
+      return "ok";
+    }
+    kv.put(FAILURES + address, { count: failures.count + 1, since: failures.since });
+    return "wrong";
+  }
+  async startSession() {
+    return signSession(this.sessionSecret(), Date.now());
+  }
+  async isSession(session) {
+    return sessionIsValid(this.sessionSecret(), session, Date.now());
+  }
+  sessionSecret() {
+    const kv = this.ctx.storage.kv;
+    const existing = kv.get(SESSION_SECRET);
+    if (existing) {
+      return existing;
+    }
+    const secret = crypto.getRandomValues(new Uint8Array(32));
+    kv.put(SESSION_SECRET, secret);
+    return secret;
+  }
+};
+
+// src/index.ts
+var COMMUNITY_PATH = /^\/c\/[\w-]{22}(\/|$)/;
+async function showSetupPage(request, env) {
+  const code = await env.SETUP.getByName("setup").code();
+  return setupPage(new URL(request.url).origin, code);
+}
+__name(showSetupPage, "showSetupPage");
+async function createCommunity(request, env) {
+  const body = parseObject(await readBody(request, JSON_BODY_MAX_BYTES));
+  const code = textField(body, "code", 64);
+  const name = textField(body, "name", NAME_MAX_CHARS);
+  const adminKey = keyField(body, "adminKey");
+  const adminProfile = base64urlField(body, "profile", PROFILE_MAX_CHARS);
+  if (!await env.SETUP.getByName("setup").consume(code)) {
+    throw new HttpError(403, "the setup code is wrong or already used");
+  }
+  const community = randomToken(16);
+  await env.COMMUNITY.getByName(community).create({ name, adminKey, adminProfile });
+  await env.SETUP.getByName("setup").register(community, name);
+  return json({ community }, 201);
+}
+__name(createCommunity, "createCommunity");
+var PAGES = {
+  "GET /": showSetupPage,
+  "POST /setup": createCommunity
+};
+async function route(request, env) {
+  const { pathname } = new URL(request.url);
+  const page2 = PAGES[`${request.method} ${pathname}`];
+  if (page2) {
+    return page2(request, env);
+  }
+  if (pathname === "/owner" || pathname.startsWith("/owner/")) {
+    return handleOwner(request, env);
+  }
+  if (COMMUNITY_PATH.test(pathname)) {
+    return env.COMMUNITY.getByName(pathname.split("/")[2]).fetch(request);
+  }
+  if (pathname === "/" || pathname === "/setup") {
+    throw new HttpError(405, "method not allowed here");
+  }
+  throw new HttpError(404, "no such address");
+}
+__name(route, "route");
+var index_default = {
+  async fetch(request, env) {
+    try {
+      return await route(request, env);
+    } catch (error) {
+      if (error instanceof HttpError) {
+        return errorResponse(error);
+      }
+      console.error("unhandled error", error instanceof Error ? error.name : "unknown");
+      return errorResponse(new HttpError(500, "internal error"));
+    }
+  }
+};
+export {
+  Community,
+  Setup,
+  index_default as default
+};
+//# sourceMappingURL=index.js.map

@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import kotlinx.coroutines.launch
 
 private val StartSteps = listOf(
     R.string.start_step_account,
@@ -19,16 +21,23 @@ private val StartSteps = listOf(
     R.string.start_step_invite
 )
 
-/** How to start a community: four steps, and Begin opens [address] in the browser. */
+/** How to start a community: four steps, and Begin opens Cloudflare in the browser. */
 @Composable
-fun StartGuideScreen(address: String, onBack: () -> Unit, onScan: () -> Unit) {
+fun StartGuideScreen(onBack: () -> Unit, onScan: () -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val setup = rememberHomeSetup()
     StartScaffold(title = R.string.start_action_start, onBack = onBack) {
         NumberedSteps(StartSteps)
         Spacer(Modifier.weight(1f))
         StartButton(
             label = R.string.start_action_begin,
-            onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
+            onClick = {
+                scope.launch {
+                    val page = Uri.parse(setup.begin())
+                    context.startActivity(Intent(Intent.ACTION_VIEW, page))
+                }
+            }
         )
         // The setup page shows a code that opens the next step on this phone.
         TextButton(onClick = onScan, modifier = Modifier.fillMaxWidth()) {

@@ -1,0 +1,127 @@
+package app.chirkut.community
+
+import android.util.Log
+import app.chirkut.messaging.toHex
+import kotlinx.coroutines.delay
+import org.json.JSONObject
+
+private const val TAG = "CloudflareHome"
+private const val API = "https://api.cloudflare.com"
+private const val ACCOUNTS = "/client/v4/accounts"
+private const val WORKER = "chirkut-server"
+private const val NOT_FOUND = 404
+private const val ID_CHARS = 8
+private const val BOUNDARY = "chirkut-home"
+
+// A new address takes up to a few minutes to answer everywhere.
+private const val ADDRESS_TRIES = 60
+private const val ADDRESS_WAIT_MILLIS = 3_000L
+
+private val setupCodePattern = Regex("""chirkut://setup\?[^"\s]*code=([\w-]{43})""")
+
+/** A home that is ready for its first community, and the code that opens its owner page. */
+class NewHome(val setup: SetupLink, val ownerCode: String)
+
+/** The server program as it is shipped with the app, and Cloudflare's settings for it. */
+class ServerProgram(val metadata: ByteArray, val module: ByteArray)
+
+/**
+ * Installs the community server in the person's own Cloudflare account, with the access [token]
+ * they gave. [send] sends a request to an address. Functions throw ServerException, or
+ * CommunityException when the person has to choose differently.
+ */
+class CloudflareHome(
+    private val token: String,
+    private val send: suspend (origin: String, request: ApiRequest) -> ApiResponse
+) {
+    /**
+     * Can be run again after it failed half way. A home that is there already is never
+     * replaced: its communities would lose their server.
+     */
+    suspend fun install(program: ServerProgram): NewHome {
+        val workers = "$ACCOUNTS/${accountId()}/workers"
+        val origin = "https://$WORKER.${subdomain(workers)}.workers.dev"
+        val script = "$workers/scripts/$WORKER"
+        if (!isInstalled(workers)) upload(script, program)
+        sendJson("POST", "$script/subdomain", mapOf("enabled" to true))
+        val code = setupCodeOf(origin) ?: throw CommunityException(Problem.HomeExists)
+        val ownerCode = newSecret().toBase64Url()
+        sendJson(
+            "PUT",
+            "$script/secrets",
+            mapOf("name" to "OWNER_CODE", "text" to ownerCode, "type" to "secret_text")
+        )
+        return NewHome(SetupLink(origin, code), ownerCode)
+    }
+
+    private suspend fun accountId(): String {
+        val accounts = get(ACCOUNTS).getJSONArray("result").objects()
+        if (accounts.size != 1) throw CommunityException(Problem.OneAccount)
+        return accounts.single().getString("id")
+    }
+
+    // The part of the address that all programs of the account share. A new account has none.
+    private suspend fun subdomain(workers: String): String {
+        val path = "$workers/subdomain"
+        return try {
+            get(path).getJSONObject("result").getString("subdomain")
+        } catch (refused: ServerException) {
+            if (refused.status != NOT_FOUND) throw refused
+            val name = "chirkut-" + newSecret().toHex().take(ID_CHARS)
+            sendJson("PUT", path, mapOf("subdomain" to name))
+            name
+        }
+    }
+
+    private suspend fun isInstalled(workers: String): Boolean =
+        get("$workers/scripts").getJSONArray("result").objects().any {
+            it.getString("id") == WORKER
+        }
+
+    private suspend fun upload(script: String, program: ServerProgram) {
+        val type = "multipart/form-data; boundary=$BOUNDARY"
+        val headers = authorization() + ("Content-Type" to type)
+        send(API, ApiRequest("PUT", script, uploadBody(program), false, headers))
+    }
+
+    // Null when the home has its first community already.
+    private suspend fun setupCodeOf(origin: String): String? {
+        repeat(ADDRESS_TRIES) {
+            try {
+                val page = send(origin, ApiRequest("GET", "/", signed = false))
+                return setupCodePattern.find(page.body.decodeToString())?.groupValues?.last()
+            } catch (notYet: ServerException) {
+                Log.i(TAG, "The new address does not answer yet", notYet)
+                delay(ADDRESS_WAIT_MILLIS)
+            }
+        }
+        throw ServerException(NOT_REACHED, "The new address did not answer")
+    }
+
+    private suspend fun get(path: String): JSONObject =
+        send(API, ApiRequest("GET", path, signed = false, headers = authorization())).json()
+
+    private suspend fun sendJson(method: String, path: String, fields: Map<String, Any>) {
+        val headers = authorization() + JsonHeaders
+        send(API, ApiRequest(method, path, jsonBody(fields), false, headers))
+    }
+
+    private fun authorization() = mapOf("Authorization" to "Bearer $token")
+}
+
+/** The settings and the program as the two parts of one multipart/form-data body. */
+internal fun uploadBody(program: ServerProgram): ByteArray =
+    part("name=\"metadata\"", "application/json", program.metadata) +
+        part(
+            "name=\"index.js\"; filename=\"index.js\"",
+            "application/javascript+module",
+            program.module
+        ) +
+        "--$BOUNDARY--\r\n".encodeToByteArray()
+
+private fun part(names: String, type: String, content: ByteArray): ByteArray {
+    val head = "--$BOUNDARY\r\n" +
+        "Content-Disposition: form-data; $names\r\n" +
+        "Content-Type: $type\r\n\r\n"
+    return head.encodeToByteArray() + content + "\r\n".encodeToByteArray()
+}

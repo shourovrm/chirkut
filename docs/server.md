@@ -101,6 +101,34 @@ admin shared earlier and pastes it into the form.
   member's key, the server's address and the delivery token, all three of
   which are in a contact code.
 
+## Setup from the app
+
+Begin opens Cloudflare's sign-in in the browser (OAuth with PKCE, no client
+secret). Cloudflare returns to `chirkut://cloudflare` with a one-time code, which
+the app trades for an access token. With it the app:
+
+1. finds the one account the person chose;
+2. gives the account a `workers.dev` name if it has none;
+3. uploads `app/src/main/assets/server/` as `chirkut-server`, unless it is there;
+4. turns its address on and reads the setup code from `GET /`;
+5. sets a fresh `OWNER_CODE`, which the app shows once;
+6. gives the token back. It is never stored.
+
+A `chirkut-server` that already has a community is never changed. Calls through
+Cloudflare's relay are not set up, so two phones on strict networks may not
+connect until the owner adds a TURN key (`server/README.md`).
+
+`npm run build` in `server/` refreshes the copy of the program the app ships.
+Run it after every change to the server.
+
+To register the app with Cloudflare, once for the project: in the dashboard
+open Manage Account, OAuth clients, and create a client with grant type
+authorization code, token authentication `none`, redirect address
+`chirkut://cloudflare`, and the scopes in `community/CloudflareSignIn.kt`. Put its
+client id in `CLOUDFLARE_CLIENT_ID` in that file. A new client works only for
+members of its own account; to open it to everyone, verify a domain and make it
+public.
+
 ## Push relay
 
 The relay is a second, separate Worker run by the project. It holds the

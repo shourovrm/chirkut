@@ -5,9 +5,10 @@ calls on Android. A chirkut is a small handwritten note.
 
 ## Status
 
-Chirkut is in early testing, at version 0.0.2. The Android app has
+Chirkut is in early testing, at version 0.0.6. The Android app has
 encrypted one-to-one and group chat, one-to-one and group voice and video
-calls, forwarding, and notifications with reply. The community server in
+calls, forwarding, notifications with reply, several communities at once, and
+contact codes for people in other communities. The community server in
 `server/` is a Cloudflare Worker. Some screens still show sample data: the
 invite and security code screens and the notice board.
 
@@ -46,11 +47,14 @@ These points are settled.
 - A contact code is a QR code or link holding a person's public key, their
   server's address and a delivery token. Two people in different
   communities exchange codes and then chat and call one to one.
-- Setting up a server takes one click on the project page and a free
-  Cloudflare account. The new server shows a one-time link and QR code;
-  opening the link on the same phone, or scanning the code from another
-  screen, makes that person the first admin. One server can hold many
-  communities, and it updates itself. The server's owner, who holds the
+- A server is set up inside the app, with a free Cloudflare account. The
+  person signs in to Cloudflare in the browser and allows it; the app installs
+  the server in their account, gives the access back, and makes that person
+  the first admin. This works once the app is registered with Cloudflare
+  (`docs/server.md`). Until then the server is installed by hand
+  (`server/README.md`), and it shows a one-time link and QR code for the app.
+  One server can hold many communities. It does not update itself yet. The
+  server's owner, who holds the
   owner code, makes more communities, recovers a lost admin and resets a
   community on a web page of the server, without any phone.
 - First launch offers Join a community and Skip. A person with no

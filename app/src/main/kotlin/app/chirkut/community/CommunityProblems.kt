@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-private const val NOT_REACHED = 0
 private const val FORBIDDEN = 403
 
 internal fun problemOf(refused: ServerException): Problem = when (refused.status) {

@@ -10,6 +10,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import app.chirkut.community.ContactCode
 import app.chirkut.community.SetupLink
+import app.chirkut.community.SignInAnswer
 import app.chirkut.qr.QrScannerScreen
 import app.chirkut.ui.people.ROUTE_INVITE
 import app.chirkut.ui.people.addContactRoute
@@ -24,6 +25,8 @@ private const val LOG_TAG = "StartNavigation"
 private const val LINK = "link"
 private const val SERVER = "server"
 private const val CODE = "code"
+private const val STATE = "state"
+private const val HOME_PATTERN = "home_setup?$CODE={$CODE}&$STATE={$STATE}"
 private const val JOIN_LINK_PATTERN = "$JOIN_LINK?$LINK={$LINK}"
 private const val NAME_PATTERN = "$NAME_COMMUNITY?$SERVER={$SERVER}&$CODE={$CODE}"
 
@@ -33,8 +36,8 @@ private const val SETUP_DEEP_LINK = "chirkut://setup?server={$SERVER}&code={$COD
 // The page a browser shows for an invite link opens the app here.
 private const val JOIN_DEEP_LINK = "chirkut://join?link={$LINK}"
 
-// Where Begin leads: the page that opens a free Cloudflare account.
-private const val START_ADDRESS = "https://dash.cloudflare.com/sign-up"
+// The Cloudflare sign-in comes back to the app here.
+private const val HOME_DEEP_LINK = "chirkut://cloudflare?code={$CODE}&state={$STATE}"
 
 // Opens the Invite link screen with the field already filled.
 fun joinLinkRoute(link: String) = "$JOIN_LINK?$LINK=${Uri.encode(link)}"
@@ -46,6 +49,7 @@ fun nameCommunityRoute(setup: SetupLink) =
 internal fun NavGraphBuilder.startScreens(navController: NavHostController) {
     joinScreens(navController)
     createScreens(navController)
+    homeScreen(navController)
     composable(HOW_IT_WORKS) { HowItWorksScreen(onBack = { navController.popBackStack() }) }
 }
 
@@ -69,11 +73,7 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
 private fun NavGraphBuilder.createScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
     composable(START_GUIDE) {
-        StartGuideScreen(
-            START_ADDRESS,
-            onBack = back,
-            onScan = { navController.navigate(JOIN_SCAN) }
-        )
+        StartGuideScreen(onBack = back, onScan = { navController.navigate(JOIN_SCAN) })
     }
     val arguments = listOf(
         navArgument(SERVER) {
@@ -91,6 +91,28 @@ private fun NavGraphBuilder.createScreens(navController: NavHostController) {
         val code = entry.arguments?.getString(CODE).orEmpty()
         val setup = if (server.isEmpty() || code.isEmpty()) null else SetupLink(server, code)
         NameCommunityRoute(setup, onBack = back, onCreated = { navController.showInvite() })
+    }
+}
+
+private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
+    val arguments = listOf(
+        navArgument(CODE) { defaultValue = "" },
+        navArgument(STATE) { defaultValue = "" }
+    )
+    val deepLinks = listOf(navDeepLink { uriPattern = HOME_DEEP_LINK })
+    composable(HOME_PATTERN, arguments, deepLinks) { entry ->
+        HomeSetupScreen(
+            answer = SignInAnswer(
+                code = entry.arguments?.getString(CODE).orEmpty(),
+                state = entry.arguments?.getString(STATE).orEmpty()
+            ),
+            onBack = { navController.popBackStack() },
+            onReady = { setup ->
+                navController.navigate(nameCommunityRoute(setup)) {
+                    popUpTo(HOME_PATTERN) { inclusive = true }
+                }
+            }
+        )
     }
 }
 
