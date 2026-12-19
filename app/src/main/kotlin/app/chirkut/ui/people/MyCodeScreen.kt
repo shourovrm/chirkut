@@ -48,7 +48,7 @@ private fun CodeToShare(code: ContactCode, modifier: Modifier) {
     val shareText = stringResource(R.string.contact_share_text, code.name, code.text())
     Column(modifier.fillMaxSize().padding(Spacing.dp16)) {
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
         ) {

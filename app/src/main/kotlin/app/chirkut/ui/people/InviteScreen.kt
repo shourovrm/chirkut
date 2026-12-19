@@ -86,7 +86,7 @@ private fun InviteContent(invite: InviteState.Ready, onChoose: (InviteTerms) -> 
     Column(Modifier.fillMaxSize().padding(Spacing.dp16)) {
         TermsChoices(invite.terms, onChoose)
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
         ) {
@@ -129,7 +129,11 @@ private fun TermsNotes(terms: InviteTerms) {
             InvitePeople.Group -> R.string.people_invite_works_group
         }
         val lifetime = stringResource(terms.lifetime.label())
-        Text(stringResource(works, lifetime), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = stringResource(works, lifetime),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
         Text(
             text = stringResource(R.string.people_invite_replaces),
             style = MaterialTheme.typography.bodySmall,
