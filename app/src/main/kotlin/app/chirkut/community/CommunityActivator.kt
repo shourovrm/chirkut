@@ -48,6 +48,11 @@ class CommunityActivator(private val context: CommunityContext) {
         return listed
     }
 
+    /** Starts the Session of a guest, whose pass needs no approval. */
+    fun activate(guest: CommunityRecord) {
+        context.session = sessionFor(guest)
+    }
+
     // Key packages made before members were bound to their identity keys were signed with
     // random keys; no chat can join with them, so they are removed rather than migrated.
     private suspend fun dropUnboundKeyPackages() {

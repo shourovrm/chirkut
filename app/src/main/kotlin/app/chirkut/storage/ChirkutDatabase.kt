@@ -16,6 +16,7 @@ private const val VERSION_4 = 4
 private const val VERSION_5 = 5
 private const val VERSION_6 = 6
 private const val VERSION_7 = 7
+private const val VERSION_8 = 8
 
 @Database(
     entities = [
@@ -34,9 +35,10 @@ private const val VERSION_7 = 7
         StoredKeyPackage::class,
         StoredItem::class,
         CallHistoryEntry::class,
-        OutsideContact::class
+        OutsideContact::class,
+        GuestChat::class
     ],
-    version = VERSION_7,
+    version = VERSION_8,
     exportSchema = true
 )
 @TypeConverters(SealedFileConverter::class)
@@ -62,6 +64,8 @@ abstract class ChirkutDatabase : RoomDatabase() {
     abstract fun messengerDao(): MessengerDao
 
     abstract fun callHistory(): CallHistoryDao
+
+    abstract fun guestChats(): GuestChatDao
 }
 
 // Version 4: a member's profile photo, kept as JSON; members stored before have none.
@@ -113,6 +117,16 @@ private val MIGRATION_6_7 = object : Migration(VERSION_6, VERSION_7) {
     }
 }
 
+// Version 8: the people with no community this member lent a mailbox to.
+private val MIGRATION_7_8 = object : Migration(VERSION_7, VERSION_8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS guest_chat (guestKey TEXT NOT NULL, " +
+                "endsAt INTEGER NOT NULL, ended INTEGER NOT NULL, PRIMARY KEY(guestKey))"
+        )
+    }
+}
+
 /**
  * Opens the database in [file], which SQLCipher keeps encrypted on disk as a whole. All files
  * have the same passphrase.
@@ -122,7 +136,7 @@ fun openChirkutDatabase(context: Context, file: String): ChirkutDatabase {
     val passphrase = DatabaseKey(context).passphrase()
     return Room.databaseBuilder(context, ChirkutDatabase::class.java, file)
         .openHelperFactory(SupportOpenHelperFactory(passphrase))
-        .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+        .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
         // No fallback that wipes the data: a new version without its upgrade step stops
         // the app with Room's error instead of deleting the community, chats and profile.
         .build()

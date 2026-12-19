@@ -28,6 +28,21 @@ class CommunityStarter(private val context: CommunityContext) {
         return context.remember(record)
     }
 
+    /**
+     * Takes the pass of [link] for this phone and keeps [name] as the own name. The guest is in
+     * no community: only a mailbox on the member's server, for as long as the pass lasts.
+     */
+    suspend fun joinAsGuest(link: GuestLink, name: String): CommunityRecord {
+        val about = context.app.database.ownProfile().get()?.about.orEmpty()
+        context.app.database.ownProfile().save(OwnProfile(name, about))
+        val keys = newKeys(newSecret())
+        val home = link.member.home
+        val server = httpGuestServerApi(home.origin, home.community, identityOf(keys))
+        guarded { server.redeemGuestPass(link.pass, sha256(keys.deliveryToken)) }
+        val record = CommunityRecord(home.community, home.origin, link.member.name, keys, Standing.Guest.name)
+        return context.remember(record)
+    }
+
     private suspend fun ownProfile(): OwnProfile {
         val own = context.app.database.ownProfile().get()
         if (own == null || own.name.isBlank()) throw CommunityException(Problem.NoProfile)

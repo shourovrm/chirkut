@@ -66,6 +66,11 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
         starter.join(invite)
     }
 
+    /** Takes the pass of a guest link, so that this phone can chat with the member who made it. */
+    suspend fun joinAsGuest(link: GuestLink, name: String) {
+        activator.activate(starter.joinAsGuest(link, name))
+    }
+
     /** A new invite link for the admin to share. */
     suspend fun inviteLink(terms: InviteTerms): String = guarded { members.inviteLink(terms) }
 

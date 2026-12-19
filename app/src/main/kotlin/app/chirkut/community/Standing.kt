@@ -3,8 +3,14 @@ package app.chirkut.community
 import androidx.annotation.StringRes
 import app.chirkut.R
 
-/** How a person stands in the community. A person who is waiting has not been let in yet. */
-enum class Standing { Waiting, Member, Admin }
+/**
+ * How a person stands in the community. A person who is waiting has not been let in yet. A
+ * guest has a pass for one member's mailbox and is in no community of their own.
+ */
+enum class Standing { Waiting, Member, Admin, Guest }
+
+/** A member or an admin: someone with a place in the community, not waiting and not a guest. */
+fun Standing.isMember(): Boolean = this == Standing.Member || this == Standing.Admin
 
 /** Why joining or starting a community, or a change to it, did not work. */
 enum class Problem(@StringRes val message: Int) {

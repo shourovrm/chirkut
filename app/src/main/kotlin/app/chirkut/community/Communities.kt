@@ -128,6 +128,23 @@ class Communities(private val app: ChirkutApplication) {
         }
     }
 
+    /**
+     * Chats with the member of a guest link as a guest, and returns the chat's id. The guest
+     * is in no community: this phone only keeps a mailbox for the pass. Throws CommunityException.
+     */
+    suspend fun joinAsGuest(link: GuestLink, name: String): String {
+        resume()
+        return changing.withLock {
+            if (all.value.any { it.community.value?.id == link.member.home.community }) {
+                throw CommunityException(Problem.AlreadyInCommunity)
+            }
+            val service = unused()
+            service.joinAsGuest(link, name)
+            show(service)
+            service.startGuestChat(link)
+        }
+    }
+
     private fun joinedOn(service: CommunityService): Flow<JoinedCommunity?> =
         service.community.map { record ->
             record?.let { JoinedCommunity(service, it, service.chats) }

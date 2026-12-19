@@ -54,28 +54,32 @@ class HttpMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
     private fun tokenOf(person: MailboxAddress) =
         mapOf("Delivery-Token" to person.deliveryToken.toBase64Url())
 
-    override suspend fun waitingMessages(): List<WaitingMessage> {
-        val response = endpoint.http.send(ApiRequest("GET", endpoint.path("/mailbox")))
-        val ahead = clockAhead(response)
-        return response.json().getJSONArray("messages").objects().map {
-            WaitingMessage(
-                it.getLong("id").toString(),
-                it.getString("message").fromBase64Url(),
-                it.getLong("receivedAt") + ahead
-            )
-        }
-    }
-
-    // How far this phone's clock is ahead of the server's, so that the age of a message, such
-    // as a new call, does not depend on either clock being right.
-    private fun clockAhead(response: ApiResponse): Long =
-        if (response.sentAtMillis == 0L) 0 else System.currentTimeMillis() - response.sentAtMillis
+    override suspend fun waitingMessages(): List<WaitingMessage> =
+        endpoint.http.send(ApiRequest("GET", endpoint.path("/mailbox"))).waitingMessages()
 
     override suspend fun acknowledge(messageIds: List<String>) {
         if (messageIds.isEmpty()) return
-        val body = jsonBody(mapOf("ids" to JSONArray(messageIds.map { it.toLong() })))
-        endpoint.http.send(
-            ApiRequest("POST", endpoint.path("/mailbox/ack"), body, headers = JsonHeaders)
+        endpoint.http.send(acknowledgeRequest(endpoint.path("/mailbox/ack"), messageIds))
+    }
+}
+
+internal fun acknowledgeRequest(path: String, messageIds: List<String>): ApiRequest {
+    val body = jsonBody(mapOf("ids" to JSONArray(messageIds.map { it.toLong() })))
+    return ApiRequest("POST", path, body, headers = JsonHeaders)
+}
+
+internal fun ApiResponse.waitingMessages(): List<WaitingMessage> {
+    val ahead = clockAhead(this)
+    return json().getJSONArray("messages").objects().map {
+        WaitingMessage(
+            it.getLong("id").toString(),
+            it.getString("message").fromBase64Url(),
+            it.getLong("receivedAt") + ahead
         )
     }
 }
+
+// How far this phone's clock is ahead of the server's, so that the age of a message, such
+// as a new call, does not depend on either clock being right.
+private fun clockAhead(response: ApiResponse): Long =
+    if (response.sentAtMillis == 0L) 0 else System.currentTimeMillis() - response.sentAtMillis

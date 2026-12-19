@@ -65,8 +65,14 @@ class CommunityContext(val app: ChirkutApplication, val database: ChirkutDatabas
         }
     )
 
-    fun serverFor(record: CommunityRecord): ServerApi =
-        httpServerApi(record.serverAddress, record.id, identityOf(record.keys))
+    fun serverFor(record: CommunityRecord): ServerApi {
+        val identity = identityOf(record.keys)
+        return if (record.standingOf() == Standing.Guest) {
+            httpGuestServerApi(record.serverAddress, record.id, identity)
+        } else {
+            httpServerApi(record.serverAddress, record.id, identity)
+        }
+    }
 
     /** Keeps [record] in storage and in [state]. It finishes even if the screen has gone. */
     suspend fun remember(record: CommunityRecord): CommunityRecord {

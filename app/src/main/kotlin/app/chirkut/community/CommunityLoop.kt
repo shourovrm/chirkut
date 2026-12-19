@@ -61,6 +61,8 @@ class CommunityLoop(
     }
 
     private suspend fun stayConnected() {
+        // A guest has no live connection; the visits every few seconds are enough.
+        if (context.state.value?.standingOf() == Standing.Guest) return
         while (true) {
             context.session?.live?.listen { news.trySend(Unit) }
             delay(RECONNECT_MILLIS)
@@ -76,7 +78,7 @@ class CommunityLoop(
 
     /** Keeps key packages, the own photo and the member list up to date. */
     suspend fun upkeep() = attempt { record ->
-        if (record.standingOf() != Standing.Waiting) refresh()
+        if (record.standingOf().isMember()) refresh()
     }
 
     // What fails because the server is unreachable is tried again the next time.
@@ -133,6 +135,7 @@ class CommunityLoop(
         if (!published) publisher.publishWhenDue()
         published = true
         members.refresh()
+        GuestChats(context.database.guestChats(), session.server).refresh()
         context.chats?.addNewMembersToAnnouncements()
     }
 }

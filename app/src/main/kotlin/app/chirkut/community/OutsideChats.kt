@@ -33,7 +33,7 @@ suspend fun Communities.startChatWith(code: ContactCode): String {
 }
 
 // A cancellation is an IllegalStateException too; it is not a failed start.
-private fun failedStart(cause: IllegalStateException): Exception =
+internal fun failedStart(cause: IllegalStateException): Exception =
     cause as? CancellationException ?: CommunityException(Problem.Failed, cause)
 
 private suspend fun CommunityService.startChatWith(code: ContactCode): String {
@@ -53,7 +53,7 @@ private suspend fun ChatService.startMember(code: ContactCode): String {
     return startPerson(member)
 }
 
-private suspend fun CommunityService.startOutside(chats: ChatService, code: ContactCode): String {
+internal suspend fun CommunityService.startOutside(chats: ChatService, code: ContactCode): String {
     val ownCode = checkNotNull(ownContactCode()) { "no community session" }
     chats.members.saveOutsider(code)
     val contact = checkNotNull(chats.members.contact(code.key)) { "the contact was not saved" }
