@@ -18,12 +18,20 @@ class CommunityMembers(
 ) {
     private val decisions = AdminDecisions(context)
 
-    suspend fun refresh() {
-        val record = current()
-        val server = context.serverFor(record)
-        val list = decisions.startedByFounder(server.members())
+    /** Fetches and saves the list. Returns it as the server sent it. */
+    suspend fun refresh(): MemberList {
+        val list = context.serverFor(current()).members()
         store(list)
-        if (current().standingOf() == Standing.Admin) backup.follow(decisions, list)
+        return list
+    }
+
+    /**
+     * An admin's upkeep of the signed records and the backup home. A server from before them
+     * refuses it, so it runs after everything that works with any server.
+     */
+    suspend fun keepAdminRecords(list: MemberList) {
+        if (current().standingOf() != Standing.Admin) return
+        backup.follow(decisions, decisions.startedByFounder(list))
     }
 
     /**

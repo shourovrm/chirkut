@@ -137,13 +137,15 @@ class CommunityLoop(
         if (session.messenger.keyPackages.oneUseCount() < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
-        session.messenger.keyPackages.publishLastResortOnce()
         // Checked once per run of the app, so the photo is on the server again before it expires.
         if (!published) publisher.publishWhenDue()
         published = true
-        members.refresh()
-        GuestChats(context.members, session.server).refresh()
+        val list = members.refresh()
         context.chats?.addNewMembersToAnnouncements()
+        // Last, because a server from before these features refuses them.
+        members.keepAdminRecords(list)
+        GuestChats(context.members, session.server).refresh()
+        session.messenger.keyPackages.publishLastResortOnce()
     }
 }
 
