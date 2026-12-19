@@ -29,29 +29,26 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         val members = answer.getJSONArray("members").objects().map { listed(it) }
         // Only an admin is sent the people who are waiting.
         val waiting = answer.optJSONArray("waiting")?.objects().orEmpty().map { person(it) }
-        val records = answer.optJSONArray("records")?.objects().orEmpty().mapNotNull { adminRecord(it) }
+        val records = answer.optJSONArray("records")?.objects().orEmpty()
+            .mapNotNull { adminRecord(it) }
         return MemberList(members, waiting, records)
     }
 
     override suspend fun approve(memberKey: ByteArray, record: AdminRecord) {
-        val body = jsonBody(mapOf("record" to recordJson(record)))
-        endpoint.http.send(ApiRequest("POST", memberPath(memberKey, "approve"), body, headers = JsonHeaders))
+        post(memberPath(memberKey, "approve"), mapOf("record" to recordJson(record)))
     }
 
     override suspend fun remove(memberKey: ByteArray, record: AdminRecord) {
-        val body = jsonBody(mapOf("record" to recordJson(record)))
-        endpoint.http.send(ApiRequest("POST", memberPath(memberKey, "remove"), body, headers = JsonHeaders))
+        post(memberPath(memberKey, "remove"), mapOf("record" to recordJson(record)))
     }
 
     override suspend fun setRole(memberKey: ByteArray, role: Role, record: AdminRecord) {
-        val body = jsonBody(mapOf("role" to role.name.lowercase(), "record" to recordJson(record)))
-        val path = memberPath(memberKey, "role")
-        endpoint.http.send(ApiRequest("POST", path, body, headers = JsonHeaders))
+        val fields = mapOf("role" to role.name.lowercase(), "record" to recordJson(record))
+        post(memberPath(memberKey, "role"), fields)
     }
 
     override suspend fun addRecord(record: AdminRecord) {
-        val body = jsonBody(mapOf("record" to recordJson(record)))
-        endpoint.http.send(ApiRequest("POST", endpoint.path("/records"), body, headers = JsonHeaders))
+        post(endpoint.path("/records"), mapOf("record" to recordJson(record)))
     }
 
     override suspend fun newInvite(terms: InviteTerms): String {
@@ -78,17 +75,21 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         )
     }
 
+    private suspend fun post(path: String, fields: Map<String, Any>) {
+        endpoint.http.send(ApiRequest("POST", path, jsonBody(fields), headers = JsonHeaders))
+    }
+
     private fun memberPath(memberKey: ByteArray, action: String) =
         endpoint.path("/members/${memberKey.toBase64Url()}/$action")
-
-    private fun listed(json: JSONObject) = ListedMember(
-        json.getString("key").fromBase64Url(),
-        if (json.getString("role") == "admin") Role.Admin else Role.Member,
-        json.getString("profile").fromBase64Url()
-    )
-
-    private fun person(json: JSONObject) = WaitingPerson(
-        json.getString("key").fromBase64Url(),
-        json.getString("profile").fromBase64Url()
-    )
 }
+
+private fun listed(json: JSONObject) = ListedMember(
+    json.getString("key").fromBase64Url(),
+    if (json.getString("role") == "admin") Role.Admin else Role.Member,
+    json.getString("profile").fromBase64Url()
+)
+
+private fun person(json: JSONObject) = WaitingPerson(
+    json.getString("key").fromBase64Url(),
+    json.getString("profile").fromBase64Url()
+)

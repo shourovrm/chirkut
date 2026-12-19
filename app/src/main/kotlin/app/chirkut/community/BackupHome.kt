@@ -38,7 +38,8 @@ class BackupHome(private val context: CommunityContext) {
         val address = status.address ?: return
         if (status.state != BackupState.Approved) return
         decisions.nameBackup(address)
-        val named = context.remember(community.withHome(community.home.copy(backupAddress = address)))
+        val home = community.home.copy(backupAddress = address)
+        val named = context.remember(community.withHome(home))
         copy(context.serverFor(named).members(), null)
     }
 
@@ -70,7 +71,8 @@ class BackupHome(private val context: CommunityContext) {
             backup.mirror(MirrorCopy(community.id, list.members, list.records, invite))
         } catch (refused: ServerException) {
             // Only the admin who set the copy up may write it at first; the others retry later.
-            Log.w(LOG_TAG, "The backup home did not take the copy, status ${refused.status}", refused)
+            val status = refused.status
+            Log.w(LOG_TAG, "The backup home did not take the copy, status $status", refused)
             lastCopy = ""
         }
     }

@@ -67,13 +67,17 @@ class CommunityContext(val app: ChirkutApplication, val database: ChirkutDatabas
 
     fun serverFor(record: CommunityRecord): ServerApi {
         val identity = identityOf(record.keys)
-        if (record.standingOf() == Standing.Guest) {
-            return httpGuestServerApi(record.serverAddress, record.id, identity)
-        }
         val address = record.address()
-        val home = httpServerApi(address.origin, address.community, identity)
-        val other = record.otherAddress() ?: return home
-        return BothHomes(home, httpServerApi(other.origin, other.community, identity))
+        val other = record.otherAddress()
+        return when {
+            record.standingOf() == Standing.Guest ->
+                httpGuestServerApi(record.serverAddress, record.id, identity)
+            other == null -> httpServerApi(address.origin, address.community, identity)
+            else -> BothHomes(
+                httpServerApi(address.origin, address.community, identity),
+                httpServerApi(other.origin, other.community, identity)
+            )
+        }
     }
 
     /** Keeps [record] in storage and in [state]. It finishes even if the screen has gone. */

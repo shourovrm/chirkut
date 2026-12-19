@@ -17,7 +17,8 @@ class CommunityStarter(private val context: CommunityContext) {
         // The founder is this phone: no admin record is trusted that does not start from it.
         val founder = keys.publicKey.toBase64Url()
         val home = HomeState(founderKey = founder)
-        val record = CommunityRecord(id, setup.origin, name, keys, Standing.Waiting.name, home)
+        val record = CommunityRecord(id, setup.origin, name, keys, Standing.Waiting.name)
+            .withHome(home)
         return context.remember(record)
     }
 

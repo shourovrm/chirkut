@@ -15,7 +15,8 @@ class InviteMaker(private val context: CommunityContext, private val backup: Bac
         val record = checkNotNull(context.state.value) { "this phone is in no community" }
         val code = context.serverFor(record).newInvite(terms)
         // The backup holds the invite's hash, when it ends and how many may use it.
-        val endsAt = System.currentTimeMillis() + terms.lifetime.seconds * MILLIS_PER_SECOND_OF_INVITE
+        val endsIn = terms.lifetime.seconds * MILLIS_PER_SECOND_OF_INVITE
+        val endsAt = System.currentTimeMillis() + endsIn
         val hash = sha256(code.encodeToByteArray()).toBase64Url()
         backup.keepInvite("$hash:$endsAt:${terms.people.count}")
         val home = record.address()

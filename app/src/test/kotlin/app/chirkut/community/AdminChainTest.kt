@@ -15,25 +15,28 @@ class AdminChainTest {
     private val member = Identity.create()
     private val stranger = Identity.create()
 
-    private fun record(by: Identity, seq: Int, action: AdminAction, subject: Identity, data: String = "") =
-        signAdminRecord(by, COMMUNITY, AdminDecision(seq, action, subject.publicKey, data))
+    private fun Identity.signs(seq: Int, action: AdminAction, subject: Identity) =
+        signAdminRecord(this, COMMUNITY, AdminDecision(seq, action, subject.publicKey))
+
+    private fun signsWithData(by: Identity, decision: AdminDecision) =
+        signAdminRecord(by, COMMUNITY, decision)
 
     private fun Identity.key() = publicKey.toBase64Url()
 
-    private fun founded() = record(founder, 0, AdminAction.MakeAdmin, founder)
+    private fun founded() = founder.signs(0, AdminAction.MakeAdmin, founder)
 
     private fun replay(vararg records: AdminRecord, pinned: Identity? = founder) =
         replayAdminRecords(COMMUNITY, pinned?.key(), records.toList())
 
     private fun withTwoAdmins() = arrayOf(
         founded(),
-        record(founder, 1, AdminAction.Approve, second),
-        record(founder, 2, AdminAction.MakeAdmin, second)
+        founder.signs(1, AdminAction.Approve, second),
+        founder.signs(2, AdminAction.MakeAdmin, second)
     )
 
     @Test
     fun recordsFromTheFounderSupportTheMembersAndAdminsTheyName() {
-        val chain = replay(*withTwoAdmins(), record(second, 3, AdminAction.Approve, member))
+        val chain = replay(*withTwoAdmins(), second.signs(3, AdminAction.Approve, member))
 
         assertEquals(setOf(founder.key(), second.key()), chain.admins)
         assertEquals(setOf(founder.key(), second.key(), member.key()), chain.members)
@@ -42,10 +45,11 @@ class AdminChainTest {
 
     @Test
     fun aForgedSignatureIsRejectedAndSoIsEverythingAfterIt() {
-        val signedByStranger = record(stranger, 1, AdminAction.Approve, member)
-        val forged = AdminRecord(signedByStranger.decision, founder.publicKey, signedByStranger.signature)
+        val signedByStranger = stranger.signs(1, AdminAction.Approve, member)
+        val forged =
+            AdminRecord(signedByStranger.decision, founder.publicKey, signedByStranger.signature)
 
-        val chain = replay(founded(), forged, record(founder, 2, AdminAction.Approve, second))
+        val chain = replay(founded(), forged, founder.signs(2, AdminAction.Approve, second))
 
         assertEquals(1, chain.length)
         assertEquals(setOf(founder.key()), chain.members)
@@ -63,8 +67,8 @@ class AdminChainTest {
     fun aRecordFromSomeoneWhoIsNotAnAdminIsRejected() {
         val chain = replay(
             founded(),
-            record(founder, 1, AdminAction.Approve, member),
-            record(member, 2, AdminAction.MakeAdmin, member)
+            founder.signs(1, AdminAction.Approve, member),
+            member.signs(2, AdminAction.MakeAdmin, member)
         )
 
         assertEquals(setOf(founder.key()), chain.admins)
@@ -80,13 +84,13 @@ class AdminChainTest {
 
     @Test
     fun aGapOrARepeatedNumberIsRejected() {
-        assertEquals(1, replay(founded(), record(founder, 2, AdminAction.Approve, member)).length)
-        assertEquals(1, replay(founded(), record(founder, 0, AdminAction.Approve, member)).length)
+        assertEquals(1, replay(founded(), founder.signs(2, AdminAction.Approve, member)).length)
+        assertEquals(1, replay(founded(), founder.signs(0, AdminAction.Approve, member)).length)
     }
 
     @Test
     fun theFirstRecordMustBeTheFoundersOwn() {
-        val byStranger = record(stranger, 0, AdminAction.MakeAdmin, stranger)
+        val byStranger = stranger.signs(0, AdminAction.MakeAdmin, stranger)
 
         assertEquals(0, replay(byStranger).length)
         assertEquals(stranger.key(), replay(byStranger, pinned = null).founder)
@@ -94,20 +98,20 @@ class AdminChainTest {
 
     @Test
     fun theFirstRecordMustMakeItsSignerAnAdmin() {
-        assertEquals(0, replay(record(founder, 0, AdminAction.Approve, member)).length)
-        assertEquals(0, replay(record(founder, 0, AdminAction.MakeAdmin, member)).length)
+        assertEquals(0, replay(founder.signs(0, AdminAction.Approve, member)).length)
+        assertEquals(0, replay(founder.signs(0, AdminAction.MakeAdmin, member)).length)
     }
 
     @Test
     fun aMemberMayRemoveThemselfButNotSomeoneElse() {
         val approved = arrayOf(
             founded(),
-            record(founder, 1, AdminAction.Approve, member),
-            record(founder, 2, AdminAction.Approve, second)
+            founder.signs(1, AdminAction.Approve, member),
+            founder.signs(2, AdminAction.Approve, second)
         )
 
-        val left = replay(*approved, record(member, 3, AdminAction.Remove, member))
-        val other = replay(*approved, record(member, 3, AdminAction.Remove, second))
+        val left = replay(*approved, member.signs(3, AdminAction.Remove, member))
+        val other = replay(*approved, member.signs(3, AdminAction.Remove, second))
 
         assertEquals(setOf(founder.key(), second.key()), left.members)
         assertEquals(3, other.members.size)
@@ -115,8 +119,8 @@ class AdminChainTest {
 
     @Test
     fun theLastAdminCannotBeRemovedOrStepDown() {
-        val steppedDown = replay(founded(), record(founder, 1, AdminAction.RemoveAdmin, founder))
-        val removed = replay(founded(), record(founder, 1, AdminAction.Remove, founder))
+        val steppedDown = replay(founded(), founder.signs(1, AdminAction.RemoveAdmin, founder))
+        val removed = replay(founded(), founder.signs(1, AdminAction.Remove, founder))
 
         assertEquals(1, steppedDown.length)
         assertEquals(1, removed.length)
@@ -124,8 +128,8 @@ class AdminChainTest {
 
     @Test
     fun anotherAdminCannotRemoveOrDemoteTheFounder() {
-        val demoted = replay(*withTwoAdmins(), record(second, 3, AdminAction.RemoveAdmin, founder))
-        val removed = replay(*withTwoAdmins(), record(second, 3, AdminAction.Remove, founder))
+        val demoted = replay(*withTwoAdmins(), second.signs(3, AdminAction.RemoveAdmin, founder))
+        val removed = replay(*withTwoAdmins(), second.signs(3, AdminAction.Remove, founder))
 
         assertEquals(3, demoted.length)
         assertEquals(3, removed.length)
@@ -134,14 +138,14 @@ class AdminChainTest {
 
     @Test
     fun theFounderCanStepDownThemself() {
-        val chain = replay(*withTwoAdmins(), record(founder, 3, AdminAction.RemoveAdmin, founder))
+        val chain = replay(*withTwoAdmins(), founder.signs(3, AdminAction.RemoveAdmin, founder))
 
         assertEquals(setOf(second.key()), chain.admins)
     }
 
     @Test
     fun aServerListNeedsTheRecordsToBeTrusted() {
-        val chain = replay(founded(), record(founder, 1, AdminAction.Approve, member))
+        val chain = replay(founded(), founder.signs(1, AdminAction.Approve, member))
 
         assertEquals(Standing.Admin, chain.standingOf(founder.key(), Standing.Admin))
         assertEquals(Standing.Member, chain.standingOf(member.key(), Standing.Member))
@@ -153,7 +157,7 @@ class AdminChainTest {
 
     @Test
     fun withRecordsThatDoNotHoldNobodyIsTrusted() {
-        val chain = replay(record(stranger, 0, AdminAction.MakeAdmin, stranger))
+        val chain = replay(stranger.signs(0, AdminAction.MakeAdmin, stranger))
 
         assertFalse(chain.legacy)
         assertEquals(Standing.Unconfirmed, chain.standingOf(founder.key(), Standing.Admin))
@@ -182,7 +186,8 @@ class AdminChainTest {
             listOf(second.publicKey, founder.publicKey),
             listOf(member.publicKey)
         )
-        val bootstrap = record(second, 0, AdminAction.Bootstrap, second, data)
+        val bootstrap =
+            signsWithData(second, AdminDecision(0, AdminAction.Bootstrap, second.publicKey, data))
 
         val chain = replay(bootstrap, pinned = null)
 
@@ -195,7 +200,14 @@ class AdminChainTest {
     fun aBootstrapFromSomeoneItDoesNotListAsAdminIsRejected() {
         val data = bootstrapData(listOf(founder.publicKey), listOf(stranger.publicKey))
 
-        val chain = replay(record(stranger, 0, AdminAction.Bootstrap, stranger, data), pinned = null)
+        val chain =
+            replay(
+                signsWithData(
+                    stranger,
+                    AdminDecision(0, AdminAction.Bootstrap, stranger.publicKey, data)
+                ),
+                pinned = null
+            )
 
         assertEquals(0, chain.length)
     }
@@ -203,18 +215,35 @@ class AdminChainTest {
     @Test
     fun aBootstrapIsAcceptedOnlyOnceAsTheFirstRecord() {
         val data = bootstrapData(listOf(founder.publicKey), emptyList())
-        val again = record(founder, 1, AdminAction.Bootstrap, founder, data)
+        val again =
+            signsWithData(founder, AdminDecision(1, AdminAction.Bootstrap, founder.publicKey, data))
 
-        assertEquals(1, replay(record(founder, 0, AdminAction.Bootstrap, founder, data), again).length)
+        assertEquals(
+            1,
+            replay(
+                signsWithData(
+                    founder,
+                    AdminDecision(0, AdminAction.Bootstrap, founder.publicKey, data)
+                ),
+                again
+            ).length
+        )
     }
 
     @Test
     fun anAdminNamesTheBackupHomeAndAMemberCannot() {
-        val named = replay(*withTwoAdmins(), record(second, 3, AdminAction.AddBackup, second, BACKUP))
+        val named =
+            replay(
+                *withTwoAdmins(),
+                signsWithData(
+                    second,
+                    AdminDecision(3, AdminAction.AddBackup, second.publicKey, BACKUP)
+                )
+            )
         val byMember = replay(
             *withTwoAdmins(),
-            record(founder, 3, AdminAction.Approve, member),
-            record(member, 4, AdminAction.AddBackup, member, BACKUP)
+            founder.signs(3, AdminAction.Approve, member),
+            signsWithData(member, AdminDecision(4, AdminAction.AddBackup, member.publicKey, BACKUP))
         )
 
         assertEquals(BACKUP, named.backup)

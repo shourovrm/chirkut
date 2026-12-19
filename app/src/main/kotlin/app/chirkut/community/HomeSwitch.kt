@@ -15,7 +15,8 @@ class HomeSwitch(private val context: CommunityContext) {
         val old = record.home
         val check = checkList(chain, listedRecords, old.recordCount)
         val watch = watchHome(old.unreachableSince, now(), check)
-        val seen = if (check == HomeCheck.Fine) maxOf(old.recordCount, chain.length) else old.recordCount
+        val verified = check == HomeCheck.Fine
+        val seen = if (verified) maxOf(old.recordCount, chain.length) else old.recordCount
         val home = old.copy(
             founderKey = old.founderKey ?: chain.founder,
             recordCount = seen,

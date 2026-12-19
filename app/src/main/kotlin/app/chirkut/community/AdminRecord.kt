@@ -52,9 +52,13 @@ class AdminRecord(val decision: AdminDecision, val signer: ByteArray, val signat
 /** [decision] as a record of [communityId], signed by [identity]. */
 fun signAdminRecord(identity: Identity, communityId: String, decision: AdminDecision): AdminRecord {
     val unsigned = AdminRecord(decision, identity.publicKey, ByteArray(0))
-    return AdminRecord(decision, identity.publicKey, identity.sign(unsigned.signedText(communityId)))
+    val signature = identity.sign(unsigned.signedText(communityId))
+    return AdminRecord(decision, identity.publicKey, signature)
 }
 
 /** The data of a Bootstrap: the admin keys, then the member keys, as the server expects it. */
-fun bootstrapData(admins: List<ByteArray>, members: List<ByteArray>): String =
-    admins.joinToString(",") { it.toBase64Url() } + "|" + members.joinToString(",") { it.toBase64Url() }
+fun bootstrapData(admins: List<ByteArray>, members: List<ByteArray>): String {
+    val adminKeys = admins.joinToString(",") { it.toBase64Url() }
+    val memberKeys = members.joinToString(",") { it.toBase64Url() }
+    return "$adminKeys|$memberKeys"
+}

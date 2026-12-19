@@ -15,7 +15,8 @@ class BothHomes(private val home: ServerApi, private val other: ServerApi) : Ser
         try {
             other.updateOwnRecord(record)
         } catch (failed: ServerException) {
-            Log.w(LOG_TAG, "The other home did not take the record, status ${failed.status}", failed)
+            val status = failed.status
+            Log.w(LOG_TAG, "The other home did not take the record, status $status", failed)
         }
     }
 }

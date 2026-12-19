@@ -126,7 +126,7 @@ private val MIGRATION_7_8 = object : Migration(VERSION_7, VERSION_8) {
     }
 }
 
-// Version 9: the founder and the backup home of a community, and the state of its signed admin records.
+// Version 9: the founder and backup home of a community and the state of its admin records.
 private val MIGRATION_8_9 = object : Migration(VERSION_8, VERSION_9) {
     override fun migrate(db: SupportSQLiteDatabase) {
         val counters = listOf("recordCount", "onBackup", "unreachableSince", "moveNotice")
@@ -147,7 +147,14 @@ fun openChirkutDatabase(context: Context, file: String): ChirkutDatabase {
     val passphrase = DatabaseKey(context).passphrase()
     return Room.databaseBuilder(context, ChirkutDatabase::class.java, file)
         .openHelperFactory(SupportOpenHelperFactory(passphrase))
-        .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        .addMigrations(
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9
+        )
         // No fallback that wipes the data: a new version without its upgrade step stops
         // the app with Room's error instead of deleting the community, chats and profile.
         .build()

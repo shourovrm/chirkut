@@ -9,12 +9,16 @@ import app.chirkut.storage.CommunityRecord
  */
 class AdminDecisions(private val context: CommunityContext) {
     suspend fun approve(memberKey: ByteArray) {
-        decide(AdminAction.Approve, memberKey) { server, record -> server.approve(memberKey, record) }
+        decide(AdminAction.Approve, memberKey) { server, record ->
+            server.approve(memberKey, record)
+        }
     }
 
     /** Declines a person who waits, or removes a member. */
     suspend fun remove(memberKey: ByteArray) {
-        decide(AdminAction.Remove, memberKey) { server, record -> server.remove(memberKey, record) }
+        decide(AdminAction.Remove, memberKey) { server, record ->
+            server.remove(memberKey, record)
+        }
     }
 
     suspend fun setRole(memberKey: ByteArray, role: Role) {
@@ -26,8 +30,8 @@ class AdminDecisions(private val context: CommunityContext) {
     suspend fun nameBackup(address: String) {
         val community = current()
         val own = community.keys.publicKey
-        val record = signed(community, AdminAction.AddBackup, own, address)
-        context.serverFor(community).addRecord(record)
+        val decision = AdminDecision(nextSeq(community), AdminAction.AddBackup, own, address)
+        context.serverFor(community).addRecord(sign(community, decision))
     }
 
     /**
@@ -45,19 +49,15 @@ class AdminDecisions(private val context: CommunityContext) {
         send: suspend (ServerApi, AdminRecord) -> Unit
     ) {
         val community = current()
-        send(context.serverFor(community), signed(community, action, subject))
+        val decision = AdminDecision(nextSeq(community), action, subject)
+        send(context.serverFor(community), sign(community, decision))
     }
 
-    private suspend fun signed(
-        community: CommunityRecord,
-        action: AdminAction,
-        subject: ByteArray,
-        data: String = ""
-    ): AdminRecord {
-        val list = started(community, context.serverFor(community).members())
-        val decision = AdminDecision(list.records.size, action, subject, data)
-        return signAdminRecord(identityOf(community.keys), community.id, decision)
-    }
+    private suspend fun nextSeq(community: CommunityRecord): Int =
+        started(community, context.serverFor(community).members()).records.size
+
+    private fun sign(community: CommunityRecord, decision: AdminDecision) =
+        signAdminRecord(identityOf(community.keys), community.id, decision)
 
     // A community from before records has none. Whoever of its admins acts first starts them:
     // a lone admin as the founder, one of several with a bootstrap that lists the admins and
@@ -74,7 +74,7 @@ class AdminDecisions(private val context: CommunityContext) {
             AdminDecision(0, AdminAction.Bootstrap, own, data)
         }
         val server = context.serverFor(community)
-        server.addRecord(signAdminRecord(identityOf(community.keys), community.id, decision))
+        server.addRecord(sign(community, decision))
         return server.members()
     }
 

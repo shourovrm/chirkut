@@ -31,7 +31,9 @@ class RealRoster(
 
     override val viewerIsAdmin: Boolean get() = viewer.standingOf() == Standing.Admin
 
-    override val founder: Int? = entries.indices.firstOrNull { entries[it].memberKey == viewer.home.founderKey }
+    override val founder: Int? = entries.indices.firstOrNull {
+        entries[it].memberKey == viewer.home.founderKey
+    }
 
     override val members: List<Int>
         get() = entries.idsWhere {

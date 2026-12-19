@@ -33,24 +33,29 @@ class CommunityRecord(
     val serverAddress: String,
     val name: String,
     @Embedded val keys: CommunityKeys,
-    val standing: String,
-    @Embedded val home: HomeState = HomeState()
+    val standing: String
 ) {
+    @Embedded
+    var home: HomeState = HomeState()
+
     fun standingOf(): Standing = Standing.valueOf(standing)
 
-    fun withStanding(changed: Standing) =
-        CommunityRecord(id, serverAddress, name, keys, changed.name, home)
+    fun withStanding(changed: Standing) = copy(standing = changed.name)
 
-    fun withDeliveryToken(token: ByteArray) = CommunityRecord(
-        id,
-        serverAddress,
-        name,
-        CommunityKeys(keys.secret, keys.publicKey, keys.privateKey, token),
-        standing,
-        home
-    )
+    fun withDeliveryToken(token: ByteArray) =
+        copy(keys = CommunityKeys(keys.secret, keys.publicKey, keys.privateKey, token))
 
-    fun withHome(changed: HomeState) = CommunityRecord(id, serverAddress, name, keys, standing, changed)
+    fun withHome(changed: HomeState) = copy(home = changed)
+
+    private fun copy(
+        keys: CommunityKeys = this.keys,
+        standing: String = this.standing,
+        home: HomeState = this.home
+    ): CommunityRecord {
+        val copied = CommunityRecord(id, serverAddress, name, keys, standing)
+        copied.home = home
+        return copied
+    }
 
     /** Where the community is now: the first server, or the backup once the phone moved. */
     fun address(): CommunityAddress =

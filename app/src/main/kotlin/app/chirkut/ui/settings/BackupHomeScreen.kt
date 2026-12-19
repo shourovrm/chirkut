@@ -1,5 +1,6 @@
 package app.chirkut.ui.settings
 
+import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -68,6 +69,7 @@ private suspend fun addBackup(add: suspend (SetupLink) -> Unit, text: String): I
     val setup = try {
         SetupLink.parse(text)
     } catch (notALink: IllegalArgumentException) {
+        Log.w("BackupHomeScreen", "Not a setup link", notALink)
         return R.string.backup_bad_link
     }
     return try {

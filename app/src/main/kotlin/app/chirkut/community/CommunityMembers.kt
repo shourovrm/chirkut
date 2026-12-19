@@ -5,8 +5,6 @@ import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
 import java.time.LocalDate
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 private const val LOG_TAG = "CommunityMembers"
