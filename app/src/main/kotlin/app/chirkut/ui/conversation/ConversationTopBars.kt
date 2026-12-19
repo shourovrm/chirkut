@@ -39,7 +39,9 @@ data class ChatBarActions(
     // Null for a sample chat, which has no skin to choose.
     val onChatSkin: (() -> Unit)? = null,
     // Null unless the chat is with a person of another community.
-    val onRemoveContact: (() -> Unit)? = null
+    val onRemoveContact: (() -> Unit)? = null,
+    // Null unless the chat is with a guest whose pass is still open.
+    val onEndGuestChat: (() -> Unit)? = null
 )
 
 class SelectionActions(
@@ -86,9 +88,18 @@ private fun ChatTitle(opened: OpenChat) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            opened.memberCount?.let { MemberCount(it) }
+            opened.note?.let { Note(it) } ?: opened.memberCount?.let { MemberCount(it) }
         }
     }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -108,6 +119,7 @@ private fun ChatMenu(actions: ChatBarActions) {
         R.string.conversation_disappearing_title to actions.onDisappearing,
         R.string.conversation_add_people to actions.onAddPeople,
         R.string.skin_chat_title to actions.onChatSkin,
+        R.string.guest_end to actions.onEndGuestChat,
         R.string.contact_remove to actions.onRemoveContact
     )
     Box {

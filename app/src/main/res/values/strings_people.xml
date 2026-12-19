@@ -57,4 +57,22 @@
   <string name="contact_remove_title">Remove %1$s?</string>
   <string name="contact_error_no_community">Join or start a community first, then try again.</string>
   <string name="contact_error_own_code">This is your own code. Ask the other person for theirs.</string>
+  <string name="guest_link">Guest link</string>
+  <string name="guest_hint">Chat for a while with someone who is not in a community.</string>
+  <string name="guest_day">1 day</string>
+  <string name="guest_week">7 days</string>
+  <string name="guest_month">30 days</string>
+  <string name="guest_create">Create link</string>
+  <string name="guest_works">Works for %1$s. They see only your chat with them.</string>
+  <string name="guest_share_text">Chat with %1$s on Chirkut for a while
+%2$s</string>
+  <string name="guest_title">Chat as a guest</string>
+  <string name="guest_join_body">%1$s invited you to chat for a while. You do not need a community.</string>
+  <string name="guest_name">Your name</string>
+  <string name="guest_start">Start chat</string>
+  <string name="guest_ends">Guest · ends %1$s</string>
+  <string name="guest_ended">Guest · ended</string>
+  <string name="guest_end">End guest chat</string>
+  <string name="guest_end_title">End the chat with %1$s?</string>
+  <string name="guest_end_body">They can no longer write to you.</string>
 </resources>

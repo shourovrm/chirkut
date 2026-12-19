@@ -8,6 +8,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.chirkut.messaging.ChatServices
+import app.chirkut.ui.people.ROUTE_GUEST_LINK
 import app.chirkut.ui.people.ROUTE_MY_CODE
 import app.chirkut.ui.start.JOIN_SCAN
 
@@ -27,7 +28,8 @@ fun NavGraphBuilder.chatsScreens(navController: NavHostController) {
                 onMessageYourself = starter::openSelf,
                 codes = CodeActions(
                     onScan = { navController.navigate(JOIN_SCAN) },
-                    onShowOwn = { navController.navigate(ROUTE_MY_CODE) }
+                    onShowOwn = { navController.navigate(ROUTE_MY_CODE) },
+                    onGuestLink = { navController.navigate(ROUTE_GUEST_LINK) }
                 )
             )
         )

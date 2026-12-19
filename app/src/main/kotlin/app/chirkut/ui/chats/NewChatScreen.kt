@@ -63,6 +63,7 @@ private fun ActionRows(actions: NewChatActions) {
         ActionRow(R.string.chats_message_yourself, R.drawable.ic_person, actions.onMessageYourself)
         ActionRow(R.string.people_scan_code, R.drawable.ic_qr_code_scanner, actions.codes.onScan)
         ActionRow(R.string.contact_my_code, R.drawable.ic_qr_code, actions.codes.onShowOwn)
+        ActionRow(R.string.guest_link, R.drawable.ic_person_add, actions.codes.onGuestLink)
     }
 }
 

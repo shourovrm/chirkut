@@ -57,4 +57,22 @@
   <string name="contact_remove_title">%1$s-কে সরাবেন?</string>
   <string name="contact_error_no_community">আগে একটি কমিউনিটিতে যোগ দিন বা শুরু করুন, তারপর আবার চেষ্টা করুন।</string>
   <string name="contact_error_own_code">এটি আপনার নিজের কোড। অন্যজনের কোড চেয়ে নিন।</string>
+  <string name="guest_link">অতিথি লিংক</string>
+  <string name="guest_hint">যিনি কোনো কমিউনিটিতে নেই, তাঁর সঙ্গে কিছুদিন কথা বলুন।</string>
+  <string name="guest_day">১ দিন</string>
+  <string name="guest_week">৭ দিন</string>
+  <string name="guest_month">৩০ দিন</string>
+  <string name="guest_create">লিংক বানান</string>
+  <string name="guest_works">%1$s চলবে। তিনি শুধু আপনার সঙ্গে তাঁর চ্যাট দেখবেন।</string>
+  <string name="guest_share_text">কিছুদিন Chirkut-এ %1$s-এর সঙ্গে কথা বলুন
+%2$s</string>
+  <string name="guest_title">অতিথি হিসেবে চ্যাট</string>
+  <string name="guest_join_body">%1$s আপনাকে কিছুদিন কথা বলতে ডেকেছেন। কমিউনিটি লাগবে না।</string>
+  <string name="guest_name">আপনার নাম</string>
+  <string name="guest_start">চ্যাট শুরু করুন</string>
+  <string name="guest_ends">অতিথি · শেষ %1$s</string>
+  <string name="guest_ended">অতিথি · শেষ হয়েছে</string>
+  <string name="guest_end">অতিথি চ্যাট শেষ করুন</string>
+  <string name="guest_end_title">%1$s-এর সঙ্গে চ্যাট শেষ করবেন?</string>
+  <string name="guest_end_body">তিনি আর আপনাকে লিখতে পারবেন না।</string>
 </resources>
