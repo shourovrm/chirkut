@@ -26,6 +26,7 @@ import app.chirkut.appearance.LockGate
 import app.chirkut.appearance.setScreenSecurity
 import app.chirkut.call.CurrentCall
 import app.chirkut.call.IncomingCallNotification
+import app.chirkut.call.showOverLockScreen
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.ui.AutostartGuide
 import app.chirkut.ui.ChirkutApp
@@ -82,6 +83,8 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             AskToNotify()
+            val call by app.callCenter.current.collectAsState()
+            SideEffect { showOverLockScreen(this, call != null) }
             val repository = remember { SettingsRepository(app.database.settings()) }
             // Nothing is drawn until the saved settings are known, so the app never
             // flashes the wrong theme or opens unlocked when App lock is on.
