@@ -37,6 +37,7 @@
   <string name="people_nobody_waiting">No one is waiting.</string>
   <string name="people_add_admin">Add admin</string>
   <string name="people_founder">Started the community</string>
+  <string name="people_not_confirmed">Not confirmed by an admin</string>
   <string name="people_add_photo">Add photo</string>
   <string name="people_remove_photo">Remove photo</string>
   <string name="people_save">Save</string>

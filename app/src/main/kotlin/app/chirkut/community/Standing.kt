@@ -5,12 +5,15 @@ import app.chirkut.R
 
 /**
  * How a person stands in the community. A person who is waiting has not been let in yet. A
- * guest has a pass for one member's mailbox and is in no community of their own.
+ * guest has a pass for one member's mailbox and is in no community of their own. An
+ * unconfirmed person is listed by the server but no signed admin record supports them, so
+ * they count as a member and never as an admin.
  */
-enum class Standing { Waiting, Member, Admin, Guest }
+enum class Standing { Waiting, Member, Admin, Guest, Unconfirmed }
 
 /** A member or an admin: someone with a place in the community, not waiting and not a guest. */
-fun Standing.isMember(): Boolean = this == Standing.Member || this == Standing.Admin
+fun Standing.isMember(): Boolean =
+    this == Standing.Member || this == Standing.Admin || this == Standing.Unconfirmed
 
 /** Why joining or starting a community, or a change to it, did not work. */
 enum class Problem(@StringRes val message: Int) {

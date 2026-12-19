@@ -66,6 +66,11 @@ private fun MemberRow(id: Int, member: Member, onOpenMember: (Int) -> Unit) {
     ListItem(
         headlineContent = { Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = Modifier.clickable { onOpenMember(id) },
+        supportingContent = if (member.confirmed) {
+            null
+        } else {
+            { Text(stringResource(R.string.people_not_confirmed)) }
+        },
         leadingContent = { MemberAvatar(member) },
         trailingContent = {
             if (member.verified) {

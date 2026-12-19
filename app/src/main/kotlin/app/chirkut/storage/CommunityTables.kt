@@ -23,6 +23,8 @@ class CommunityKeys(
 /**
  * The community this phone belongs to. [standing] is a Standing name: Waiting until an
  * admin has let this member in and the phone has published its token and key packages.
+ * [founderKey] is the first admin's public key (base64url), pinned the first time the signed
+ * admin records are seen: only records that start from that key are trusted after.
  */
 @Entity(tableName = "community")
 class CommunityRecord(
@@ -30,20 +32,24 @@ class CommunityRecord(
     val serverAddress: String,
     val name: String,
     @Embedded val keys: CommunityKeys,
-    val standing: String
+    val standing: String,
+    val founderKey: String? = null
 ) {
     fun standingOf(): Standing = Standing.valueOf(standing)
 
     fun withStanding(changed: Standing) =
-        CommunityRecord(id, serverAddress, name, keys, changed.name)
+        CommunityRecord(id, serverAddress, name, keys, changed.name, founderKey)
 
     fun withDeliveryToken(token: ByteArray) = CommunityRecord(
         id,
         serverAddress,
         name,
         CommunityKeys(keys.secret, keys.publicKey, keys.privateKey, token),
-        standing
+        standing,
+        founderKey
     )
+
+    fun withFounder(key: String) = CommunityRecord(id, serverAddress, name, keys, standing, key)
 }
 
 @Dao

@@ -31,8 +31,7 @@ class RealRoster(
 
     override val viewerIsAdmin: Boolean get() = viewer.standingOf() == Standing.Admin
 
-    // The server does not say who started the community.
-    override val founder: Int? = null
+    override val founder: Int? = entries.indices.firstOrNull { entries[it].memberKey == viewer.founderKey }
 
     override val members: List<Int>
         get() = entries.idsWhere {
@@ -52,7 +51,8 @@ class RealRoster(
             colorIndex = record.memberKey.hashCode() and Int.MAX_VALUE,
             admin = record.roleOf() == Standing.Admin,
             verified = record.verifiedOn != null,
-            photo = record.profile.photo
+            photo = record.profile.photo,
+            confirmed = record.roleOf() != Standing.Unconfirmed
         )
     }
 

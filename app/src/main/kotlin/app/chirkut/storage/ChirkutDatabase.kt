@@ -17,6 +17,7 @@ private const val VERSION_5 = 5
 private const val VERSION_6 = 6
 private const val VERSION_7 = 7
 private const val VERSION_8 = 8
+private const val VERSION_9 = 9
 
 @Database(
     entities = [
@@ -38,7 +39,7 @@ private const val VERSION_8 = 8
         OutsideContact::class,
         GuestChat::class
     ],
-    version = VERSION_8,
+    version = VERSION_9,
     exportSchema = true
 )
 @TypeConverters(SealedFileConverter::class)
@@ -125,6 +126,13 @@ private val MIGRATION_7_8 = object : Migration(VERSION_7, VERSION_8) {
     }
 }
 
+// Version 9: the founder of a community, whose signed admin records are trusted.
+private val MIGRATION_8_9 = object : Migration(VERSION_8, VERSION_9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE community ADD COLUMN founderKey TEXT")
+    }
+}
+
 /**
  * Opens the database in [file], which SQLCipher keeps encrypted on disk as a whole. All files
  * have the same passphrase.
@@ -134,7 +142,7 @@ fun openChirkutDatabase(context: Context, file: String): ChirkutDatabase {
     val passphrase = DatabaseKey(context).passphrase()
     return Room.databaseBuilder(context, ChirkutDatabase::class.java, file)
         .openHelperFactory(SupportOpenHelperFactory(passphrase))
-        .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+        .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
         // No fallback that wipes the data: a new version without its upgrade step stops
         // the app with Room's error instead of deleting the community, chats and profile.
         .build()

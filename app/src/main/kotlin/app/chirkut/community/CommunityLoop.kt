@@ -94,8 +94,9 @@ class CommunityLoop(
     }
 
     private suspend fun waitForApproval(record: CommunityRecord) {
-        val listed = activator.checkApproval(record) ?: return
-        members.store(listed)
+        activator.checkApproval(record) ?: return
+        // Refreshing, not storing what the check read: a new community's first record is made here.
+        members.refresh()
     }
 
     // What was read is handed over even when the visit fails or is stopped halfway, and so is

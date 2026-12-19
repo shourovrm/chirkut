@@ -34,7 +34,12 @@ class ListedMember(val key: ByteArray, val role: Role, val profile: ByteArray)
 /** A person who asked to join and waits for an admin. */
 class WaitingPerson(val key: ByteArray, val profile: ByteArray)
 
-class MemberList(val members: List<ListedMember>, val waiting: List<WaitingPerson>)
+/** [records] are the signed admin decisions in order: see AdminRecord. */
+class MemberList(
+    val members: List<ListedMember>,
+    val waiting: List<WaitingPerson>,
+    val records: List<AdminRecord> = emptyList()
+)
 
 /** One sealed message waiting in the mailbox. receivedAt is told in this phone's clock. */
 class WaitingMessage(val id: String, val message: ByteArray, val receivedAt: Long)
@@ -56,11 +61,14 @@ interface MemberDirectory {
 
     suspend fun members(): MemberList
 
-    suspend fun approve(memberKey: ByteArray)
+    suspend fun approve(memberKey: ByteArray, record: AdminRecord)
 
-    suspend fun remove(memberKey: ByteArray)
+    suspend fun remove(memberKey: ByteArray, record: AdminRecord)
 
-    suspend fun setRole(memberKey: ByteArray, role: Role)
+    suspend fun setRole(memberKey: ByteArray, role: Role, record: AdminRecord)
+
+    /** Starts the record list: the only admin signs themself in as the founder. */
+    suspend fun addFirstRecord(record: AdminRecord)
 
     suspend fun newInvite(terms: InviteTerms): String
 

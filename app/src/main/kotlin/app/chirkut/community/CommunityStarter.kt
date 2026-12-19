@@ -13,7 +13,9 @@ class CommunityStarter(private val context: CommunityContext) {
         val request = SetupRequest(setup.code, name, sealedProfile(own, keys))
         val id = guarded { setUpCommunity(setup.origin, identityOf(keys), request) }
         // Waiting until the first visit to the server has published this member's token.
-        val record = CommunityRecord(id, setup.origin, name, keys, Standing.Waiting.name)
+        // The founder is this phone: no admin record is trusted that does not start from it.
+        val founder = keys.publicKey.toBase64Url()
+        val record = CommunityRecord(id, setup.origin, name, keys, Standing.Waiting.name, founder)
         return context.remember(record)
     }
 

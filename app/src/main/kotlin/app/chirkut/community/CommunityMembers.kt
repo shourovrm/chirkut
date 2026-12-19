@@ -14,15 +14,21 @@ private const val LOG_TAG = "CommunityMembers"
 /** The member list kept in storage, and the admin's changes to it. */
 class CommunityMembers(private val context: CommunityContext, private val departures: Departures) {
     suspend fun refresh() {
-        store(context.serverFor(current()).members())
+        val record = current()
+        val server = context.serverFor(record)
+        store(AdminDecisions(server, record).withFirstRecord(server.members()))
     }
 
-    /** Saves the list, keeping this phone's own marks, and follows a change of own role. */
+    /**
+     * Saves the list, keeping this phone's own marks, and follows a change of own role. A
+     * person is trusted only as far as the signed admin records support.
+     */
     suspend fun store(list: MemberList) {
-        val record = current()
+        val chain = replayAdminRecords(current().id, current().founderKey, list.records)
+        val record = pinFounder(chain)
         val before = context.members.all()
         val mapper = MemberMapper(record.keys.secret, before.associateBy { it.memberKey })
-        val fresh = list.sealed().map { mapper.map(it) }
+        val fresh = list.sealed(chain).map { mapper.map(it) }
         context.members.saveAll(fresh)
         context.members.deleteOthers(fresh.map { it.memberKey })
         followOwnRole(record, fresh)
@@ -30,19 +36,37 @@ class CommunityMembers(private val context: CommunityContext, private val depart
     }
 
     suspend fun approve(memberKey: ByteArray) {
-        context.serverFor(current()).approve(memberKey)
+        val (server, decisions) = decider()
+        server.approve(memberKey, decisions.sign(AdminAction.Approve, memberKey))
         refresh()
     }
 
     /** Declines a person who waits, or removes a member. */
     suspend fun remove(memberKey: ByteArray) {
-        context.serverFor(current()).remove(memberKey)
+        val (server, decisions) = decider()
+        server.remove(memberKey, decisions.sign(AdminAction.Remove, memberKey))
         refresh()
     }
 
     suspend fun setRole(memberKey: ByteArray, role: Role) {
-        context.serverFor(current()).setRole(memberKey, role)
+        val (server, decisions) = decider()
+        val action = if (role == Role.Admin) AdminAction.MakeAdmin else AdminAction.RemoveAdmin
+        server.setRole(memberKey, role, decisions.sign(action, memberKey))
         refresh()
+    }
+
+    private fun decider(): Pair<ServerApi, AdminDecisions> {
+        val record = current()
+        val server = context.serverFor(record)
+        return server to AdminDecisions(server, record)
+    }
+
+    // The first founder seen is kept, so a server cannot later swap in a different one.
+    private suspend fun pinFounder(chain: AdminChain): CommunityRecord {
+        val record = current()
+        val founder = chain.founder
+        if (record.founderKey != null || founder == null) return record
+        return context.remember(record.withFounder(founder))
     }
 
     // Each new invite replaces the one before, so they are made in the order asked for.
