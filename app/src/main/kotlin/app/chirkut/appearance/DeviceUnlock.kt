@@ -35,10 +35,13 @@ fun rememberUnlock(onUnlocked: () -> Unit): () -> Unit {
         if (result.resultCode == Activity.RESULT_OK) currentOnUnlocked()
     }
     return {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            promptForUnlock(context, currentOnUnlocked)
-        } else {
-            confirmScreenLock(context, screenLock, currentOnUnlocked)
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        when {
+            // A phone without a screen lock has nothing to ask.
+            !keyguard.isDeviceSecure -> currentOnUnlocked()
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+                promptForUnlock(context, currentOnUnlocked)
+            else -> confirmScreenLock(context, screenLock)
         }
     }
 }
@@ -56,26 +59,19 @@ private fun promptForUnlock(context: Context, onUnlocked: () -> Unit) {
         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
             onUnlocked()
         }
-
-        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-            // A phone without a screen lock has nothing to ask. Any other error, such as
-            // Cancel, leaves the app locked and the Unlock button on screen.
-            if (errorCode == BiometricPrompt.BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL) onUnlocked()
-        }
     }
+    // An error, such as Cancel, leaves the app locked and the Unlock button on screen.
     prompt.authenticate(CancellationSignal(), ContextCompat.getMainExecutor(context), callback)
 }
 
 private fun confirmScreenLock(
     context: Context,
-    launcher: ManagedActivityResultLauncher<Intent, ActivityResult>,
-    onUnlocked: () -> Unit
+    launcher: ManagedActivityResultLauncher<Intent, ActivityResult>
 ) {
     val keyguard = context.getSystemService(KeyguardManager::class.java)
     val intent = keyguard.createConfirmDeviceCredentialIntent(
         context.getString(R.string.app_name),
         null
     )
-    // No intent means the phone has no screen lock, so there is nothing to ask.
-    if (intent == null) onUnlocked() else launcher.launch(intent)
+    launcher.launch(intent)
 }
