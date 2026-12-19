@@ -71,5 +71,16 @@
   <string name="home_continue">Continue</string>
   <string name="home_error_sign_in">The Cloudflare sign-in did not finish. Go back and begin again.</string>
   <string name="home_error_one_account">Choose one Cloudflare account only. Go back and begin again.</string>
+  <string name="home_owner_code_saved">I saved the code</string>
+  <string name="home_error_owner_code">That owner code is not right. Check it and try again.</string>
+  <string name="place_title">Where should it live?</string>
+  <string name="place_my_home">In my home</string>
+  <string name="place_my_home_hint">Ready at once. Shares the free limits.</string>
+  <string name="place_new_home">In a new home</string>
+  <string name="place_new_home_hint">Sign in to another Cloudflare account</string>
+  <string name="your_home_title">Your home</string>
+  <string name="your_home_text">This phone did not set the home up. Enter its address and owner code once. They stay on this phone, encrypted.</string>
+  <string name="your_home_address">Home address</string>
+  <string name="start_action_use_home">Use my home</string>
   <string name="home_error_exists">This Cloudflare account already has a home. Use another account.</string>
 </resources>

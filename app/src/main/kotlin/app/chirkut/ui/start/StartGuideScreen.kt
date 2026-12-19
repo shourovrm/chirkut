@@ -34,7 +34,7 @@ private val StartStepsByHand = listOf(
 
 /** How to start a community: the steps, what it needs, and Begin opens Cloudflare. */
 @Composable
-fun StartGuideScreen(onBack: () -> Unit, onScan: () -> Unit) {
+fun StartGuideScreen(onBack: () -> Unit, onScan: () -> Unit, onUseHome: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val setup = rememberHomeSetup()
@@ -58,6 +58,10 @@ fun StartGuideScreen(onBack: () -> Unit, onScan: () -> Unit) {
         // The setup page shows a code that opens the next step on this phone.
         TextButton(onClick = onScan, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.join_action_scan))
+        }
+        // A phone that did not set its home up has nothing saved to ask from.
+        TextButton(onClick = onUseHome, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.start_action_use_home))
         }
     }
 }

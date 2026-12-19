@@ -20,6 +20,8 @@ const val JOIN_SCAN = "join_scan"
 const val START_GUIDE = "start_guide"
 const val NAME_COMMUNITY = "name_community"
 const val HOW_IT_WORKS = "how_it_works"
+const val START_PLACE = "start_place"
+const val YOUR_HOME = "your_home"
 
 private const val LOG_TAG = "StartNavigation"
 private const val LINK = "link"
@@ -50,6 +52,7 @@ internal fun NavGraphBuilder.startScreens(navController: NavHostController) {
     joinScreens(navController)
     createScreens(navController)
     homeScreen(navController)
+    placeScreens(navController)
     composable(HOW_IT_WORKS) { HowItWorksScreen(onBack = { navController.popBackStack() }) }
 }
 
@@ -73,7 +76,11 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
 private fun NavGraphBuilder.createScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
     composable(START_GUIDE) {
-        StartGuideScreen(onBack = back, onScan = { navController.navigate(JOIN_SCAN) })
+        StartGuideScreen(
+            onBack = back,
+            onScan = { navController.navigate(JOIN_SCAN) },
+            onUseHome = { navController.navigate(YOUR_HOME) }
+        )
     }
     val arguments = listOf(
         navArgument(SERVER) {
@@ -114,6 +121,27 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
             }
         )
     }
+}
+
+// Where a community starts when this phone may know a home of its own.
+private fun NavGraphBuilder.placeScreens(navController: NavHostController) {
+    val back: () -> Unit = { navController.popBackStack() }
+    composable(START_PLACE) {
+        StartPlaceRoute(
+            onBack = back,
+            onNewHome = {
+                navController.navigate(START_GUIDE) { popUpTo(START_PLACE) { inclusive = true } }
+            },
+            onReady = { setup -> navController.openName(setup, START_PLACE) }
+        )
+    }
+    composable(YOUR_HOME) {
+        YourHomeRoute(onBack = back, onReady = { setup -> navController.openName(setup, YOUR_HOME) })
+    }
+}
+
+private fun NavHostController.openName(setup: SetupLink, leaving: String) {
+    navigate(nameCommunityRoute(setup)) { popUpTo(leaving) { inclusive = true } }
 }
 
 // A contact code opens the person, and a setup code Name your community. Anything else is

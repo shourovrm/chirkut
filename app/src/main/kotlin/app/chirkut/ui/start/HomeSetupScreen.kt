@@ -4,8 +4,12 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.os.PersistableBundle
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -16,12 +20,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import app.chirkut.ChirkutApplication
 import app.chirkut.R
 import app.chirkut.community.HomeSetup
@@ -29,6 +36,7 @@ import app.chirkut.community.NewHome
 import app.chirkut.community.Problem
 import app.chirkut.community.SetupLink
 import app.chirkut.community.SignInAnswer
+import app.chirkut.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
 @Composable
@@ -67,6 +75,7 @@ private fun Working() {
 private fun ColumnScope.OwnerCode(home: NewHome, onReady: (SetupLink) -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    var saved by rememberSaveable { mutableStateOf(false) }
     Text(stringResource(R.string.home_owner_code), style = MaterialTheme.typography.titleMedium)
     Text(home.ownerCode, style = MaterialTheme.typography.bodyLarge)
     Text(
@@ -74,8 +83,22 @@ private fun ColumnScope.OwnerCode(home: NewHome, onReady: (SetupLink) -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = saved, onValueChange = { saved = it }, role = Role.Checkbox),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = saved, onCheckedChange = null)
+        Text(
+            text = stringResource(R.string.home_owner_code_saved),
+            modifier = Modifier.padding(start = Spacing.dp16),
+            style = MaterialTheme.typography.bodyLarge
+        )
+    }
     Spacer(Modifier.weight(1f))
-    StartButton(label = R.string.home_continue, onClick = { onReady(home.setup) })
+    // The phone keeps the code, but the person is the second keeper: a new phone starts without it.
+    StartButton(label = R.string.home_continue, onClick = { onReady(home.setup) }, enabled = saved)
     TextButton(
         onClick = {
             val code = ClipData.newPlainText(null, home.ownerCode)

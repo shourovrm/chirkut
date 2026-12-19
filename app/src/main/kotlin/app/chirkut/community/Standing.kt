@@ -12,6 +12,7 @@ enum class Problem(@StringRes val message: Int) {
     NoProfile(R.string.phone_error_no_profile),
     AlreadyInCommunity(R.string.phone_error_already_in),
     CodeRefused(R.string.phone_error_code_refused),
+    OwnerCodeRefused(R.string.home_error_owner_code),
     NoCommunity(R.string.contact_error_no_community),
     OwnCode(R.string.contact_error_own_code),
     SignInStopped(R.string.home_error_sign_in),

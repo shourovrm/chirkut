@@ -11,21 +11,27 @@ private const val WORKERS = "/client/v4/accounts/acc1/workers"
 private const val RELAY_KEYS = "/client/v4/accounts/acc1/realtime/turn_keys"
 private const val HOME = "https://chirkut-server.lane14.workers.dev"
 private val setupCode = "c".repeat(43)
+private val readyPage = "<p>This server is ready.</p>"
+// What the public page used to carry. It must no longer be read.
+private val oldPage = """<a href="chirkut://setup?server=$HOME&amp;code=ppppppppppppppppppppppppppppppppppppppppppp">Open</a>"""
 
 /** Answers like Cloudflare and the new home do, and notes every request. */
 private class FakeCloudflare {
     val sent = mutableListOf<String>()
+    val requests = mutableListOf<ApiRequest>()
     val answers = mutableMapOf(
         "GET $API/client/v4/accounts" to """{"result":[{"id":"acc1"}]}""",
         "GET $API$WORKERS/subdomain" to """{"result":{"subdomain":"lane14"}}""",
         "GET $API$WORKERS/scripts" to """{"result":[{"id":"my-blog"}]}""",
-        "GET $HOME/" to """<a href="chirkut://setup?server=$HOME&amp;code=$setupCode">Open</a>""",
+        "GET $HOME/" to readyPage,
+        "POST $HOME/owner/setup-code" to """{"code":"$setupCode"}""",
         "POST $API$RELAY_KEYS" to """{"result":{"uid":"k1","secret":"s1"}}"""
     )
 
     fun send(origin: String, request: ApiRequest): ApiResponse {
         val line = request.method + " " + origin + request.path
         sent += line
+        requests += request
         val answer = answers[line]
             ?: if (request.method == "GET") throw ServerException(404, "nothing at $line") else "{}"
         return ApiResponse(200, answer.encodeToByteArray(), 0)
@@ -58,6 +64,24 @@ class CloudflareHomeTest {
     }
 
     @Test
+    fun theSetupCodeComesFromTheOwnerRouteAndNotFromThePublicPage() = runBlocking {
+        cloudflare.answers["GET $HOME/"] = readyPage + oldPage
+
+        val ready = home.install(program)
+
+        assertEquals(setupCode, ready.setup.code)
+        val asked = cloudflare.requests.single { it.path == "/owner/setup-code" }
+        assertEquals("Bearer ${ready.ownerCode}", asked.headers["Authorization"])
+    }
+
+    @Test
+    fun theOwnerCodeIsSetBeforeTheSetupCodeIsAsked() = runBlocking {
+        home.install(program)
+
+        assertTrue(cloudflare.sent.indexOf(secret) < cloudflare.sent.indexOf("POST $HOME/owner/setup-code"))
+    }
+
+    @Test
     fun aNewHomeGetsAKeyForTheCallRelay() = runBlocking {
         home.install(program)
 
@@ -70,7 +94,6 @@ class CloudflareHomeTest {
     fun aHomeInUseIsLeftAsItIs() {
         cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
         cloudflare.answers["GET $HOME/"] = "This server is set up."
-
         assertEquals(Problem.HomeExists, problemOfInstall())
         assertFalse(upload in cloudflare.sent)
         assertFalse(secret in cloudflare.sent)

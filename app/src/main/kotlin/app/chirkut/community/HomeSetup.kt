@@ -38,7 +38,9 @@ class HomeSetup(private val app: ChirkutApplication) {
         val isOurs = answer.state.isNotEmpty() && answer.state == signIn.state
         if (!isOurs || answer.code.isEmpty()) throw CommunityException(Problem.SignInStopped)
         settings.save(StoredSetting(PENDING_SIGN_IN, ""))
-        return cloudflareGuarded { installWith(signIn.tokenRequest(answer.code)) }
+        val home = cloudflareGuarded { installWith(signIn.tokenRequest(answer.code)) }
+        OwnedServers(settings).remember(OwnedServer(home.setup.origin, home.ownerCode))
+        return home
     }
 
     private suspend fun installWith(tokenRequest: ApiRequest): NewHome {

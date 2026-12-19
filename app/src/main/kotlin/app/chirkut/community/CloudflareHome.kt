@@ -17,7 +17,12 @@ private const val BOUNDARY = "chirkut-home"
 private const val ADDRESS_TRIES = 60
 private const val ADDRESS_WAIT_MILLIS = 3_000L
 
-private val setupCodePattern = Regex("""chirkut://setup\?[^"\s]*code=([\w-]{43})""")
+// The public page of a server with no community yet. It shows no code.
+private const val READY_PAGE = "This server is ready"
+
+// The new owner code may take a moment to reach everywhere. Wrong tries count against a limit
+// of five at the server, so there are fewer tries than that.
+private const val CODE_TRIES = 4
 
 /** A home that is ready for its first community, and the code that opens its owner page. */
 class NewHome(val setup: SetupLink, val ownerCode: String)
@@ -45,11 +50,12 @@ class CloudflareHome(
         val script = "$workers/scripts/$WORKER"
         if (!isInstalled(workers)) upload(script, program)
         sendJson("POST", "$script/subdomain", mapOf("enabled" to true))
-        val code = setupCodeOf(origin) ?: throw CommunityException(Problem.HomeExists)
-        addCallRelay(account, script)
+        // Before anything is changed: a home with a community keeps its owner code.
+        if (!isReady(origin)) throw CommunityException(Problem.HomeExists)
         val ownerCode = newSecret().toBase64Url()
         putSecret(script, "OWNER_CODE", ownerCode)
-        return NewHome(SetupLink(origin, code), ownerCode)
+        addCallRelay(account, script)
+        return NewHome(SetupLink(origin, setupCodeOf(origin, ownerCode)), ownerCode)
     }
 
     // Calls between phones that cannot reach each other directly go through Cloudflare's relay,
@@ -96,18 +102,30 @@ class CloudflareHome(
         send(API, ApiRequest("PUT", script, uploadBody(program), false, headers))
     }
 
-    // Null when the home has its first community already.
-    private suspend fun setupCodeOf(origin: String): String? {
+    // False when the home has its first community already.
+    private suspend fun isReady(origin: String): Boolean {
         repeat(ADDRESS_TRIES) {
             try {
                 val page = send(origin, ApiRequest("GET", "/", signed = false))
-                return setupCodePattern.find(page.body.decodeToString())?.groupValues?.last()
+                return READY_PAGE in page.body.decodeToString()
             } catch (notYet: ServerException) {
                 Log.i(TAG, "The new address does not answer yet", notYet)
                 delay(ADDRESS_WAIT_MILLIS)
             }
         }
         throw ServerException(NOT_REACHED, "The new address did not answer")
+    }
+
+    private suspend fun setupCodeOf(origin: String, ownerCode: String): String {
+        repeat(CODE_TRIES - 1) {
+            try {
+                return requestSetupCode(origin, ownerCode, send)
+            } catch (notYet: ServerException) {
+                Log.i(TAG, "The owner code is not accepted yet", notYet)
+                delay(ADDRESS_WAIT_MILLIS)
+            }
+        }
+        return requestSetupCode(origin, ownerCode, send)
     }
 
     private suspend fun get(path: String): JSONObject =
