@@ -48,6 +48,9 @@ describe("wake flood", () => {
     expect((await wakeFrom(ip, ADDRESS)).status).toBe(200);
   });
 
+});
+
+describe("wake flood from one caller", () => {
   it("refuses one caller after its limit for a minute, while another caller works", async () => {
     mockGoogle();
     const flooder = `flooder-${counter}`;

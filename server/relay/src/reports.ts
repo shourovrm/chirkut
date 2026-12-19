@@ -22,7 +22,7 @@ async function isBearer(request: Request, secret: string): Promise<boolean> {
 
 export async function handleReportPost(request: Request, env: Cloudflare.Env): Promise<Response> {
   requireReportsEnabled(env);
-  await limitCaller(request, env, "reports", REPORTS_PER_IP_PER_HOUR, HOUR_MS);
+  await limitCaller(request, env, { kind: "reports", limit: REPORTS_PER_IP_PER_HOUR, windowMs: HOUR_MS });
   const report = validateReport(await readJsonObject(request, REPORT_BODY_MAX_BYTES));
   await env.REPORT_STORE.getByName("reports").add(report);
   return jsonResponse({ ok: true }, 201);

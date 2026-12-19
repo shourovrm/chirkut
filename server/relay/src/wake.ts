@@ -29,7 +29,7 @@ function readUrgent(body: Record<string, unknown>): boolean {
 
 export async function handleWake(request: Request, env: Cloudflare.Env): Promise<Response> {
   // Counted first, so a flood of junk costs the sender its allowance too.
-  await limitCaller(request, env, "wake", WAKE_CALLS_PER_IP_PER_MINUTE, MINUTE_MS);
+  await limitCaller(request, env, { kind: "wake", limit: WAKE_CALLS_PER_IP_PER_MINUTE, windowMs: MINUTE_MS });
   const body = await readJsonObject(request, WAKE_BODY_MAX_BYTES);
   const pushAddress = readPushAddress(body);
   const urgent = readUrgent(body);
