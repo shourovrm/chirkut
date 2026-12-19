@@ -57,7 +57,7 @@ class OutsideContact(
 }
 
 @Dao
-interface CommunityMemberDao {
+interface CommunityMemberDao : GuestChatDao {
     // Rows keep the order they were first stored in, so a member's position stays put.
     @Query("SELECT * FROM community_member ORDER BY rowid")
     fun observe(): Flow<List<MemberRecord>>

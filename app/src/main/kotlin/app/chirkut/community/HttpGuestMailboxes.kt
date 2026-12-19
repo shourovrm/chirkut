@@ -8,9 +8,8 @@ private const val NOT_FOUND = 404
  * pass belongs to this phone's key.
  */
 class HttpGuestMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
-    override suspend fun uploadKeyPackages(keyPackages: List<ByteArray>) {
+    override suspend fun uploadKeyPackages(keyPackages: List<ByteArray>): Unit =
         throw UnsupportedOperationException("A guest starts chats and is never added to one")
-    }
 
     override suspend fun takeKeyPackage(of: MailboxAddress): ByteArray? = try {
         val request = ApiRequest("POST", endpoint.path("/guest/key-package"))
@@ -27,7 +26,8 @@ class HttpGuestMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
                 "urgent" to (delivery == Delivery.Urgent)
             )
         )
-        val request = ApiRequest("POST", endpoint.path("/guest/messages"), body, headers = JsonHeaders)
+        val request =
+            ApiRequest("POST", endpoint.path("/guest/messages"), body, headers = JsonHeaders)
         endpoint.http.send(request)
     }
 

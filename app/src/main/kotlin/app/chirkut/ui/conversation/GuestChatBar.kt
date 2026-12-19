@@ -5,13 +5,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
@@ -33,7 +33,7 @@ fun rememberGuestChat(link: ChatLink): GuestChat? {
     val person by produceState<ByteArray?>(initialValue = null, link.chatId) {
         value = link.service.otherPersonOf(link.chatId)
     }
-    val guests by remember(service) { service.database.guestChats().observe() }
+    val guests by remember(service) { service.database.communityMembers().observeGuests() }
         .collectAsState(initial = emptyList())
     val key = person?.toBase64Url()
     return guests.firstOrNull { it.guestKey == key }
@@ -42,16 +42,20 @@ fun rememberGuestChat(link: ChatLink): GuestChat? {
 /** "Guest · ends 12 Dec", or "Guest · ended"; null for a chat that is not with a guest. */
 @Composable
 fun guestNote(guest: GuestChat?): String? {
-    if (guest == null) return null
-    if (guest.ended) return stringResource(R.string.guest_ended)
-    val date = DateTimeFormatter.ofPattern("d MMM")
-        .format(Instant.ofEpochMilli(guest.endsAt).atZone(ZoneId.systemDefault()))
-    return stringResource(R.string.guest_ends, date)
+    val date = guest?.let {
+        DateTimeFormatter.ofPattern("d MMM")
+            .format(Instant.ofEpochMilli(it.endsAt).atZone(ZoneId.systemDefault()))
+    }
+    return when {
+        guest == null || date == null -> null
+        guest.ended -> stringResource(R.string.guest_ended)
+        else -> stringResource(R.string.guest_ends, date)
+    }
 }
 
 /**
- * Asks, then ends the open guest chat; its note then says it ended. Null when the chat is not with a
- * guest, or is over already.
+ * Asks, then ends the open guest chat; its note then says it ended. Null when the chat is
+ * not with a guest, or is over already.
  */
 @Composable
 fun rememberEndGuestChat(guest: GuestChat?, name: String): (() -> Unit)? {
@@ -72,7 +76,11 @@ fun rememberEndGuestChat(guest: GuestChat?, name: String): (() -> Unit)? {
                         try {
                             service.endGuestChat(guest)
                         } catch (refused: CommunityException) {
-                            Toast.makeText(context, refused.problem.message, Toast.LENGTH_LONG).show()
+                            Toast.makeText(
+                                context,
+                                refused.problem.message,
+                                Toast.LENGTH_LONG
+                            ).show()
                         }
                     }
                 }) { Text(stringResource(R.string.guest_end)) }

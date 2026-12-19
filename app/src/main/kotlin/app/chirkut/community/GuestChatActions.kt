@@ -1,6 +1,5 @@
 package app.chirkut.community
 
-import app.chirkut.messaging.startPerson
 import app.chirkut.storage.GuestChat
 
 /**
@@ -16,7 +15,7 @@ suspend fun CommunityService.guestLink(lifetime: GuestLifetime): GuestLink {
 /** Ends the guest chat with [chat]'s guest: their mailbox is deleted. Throws CommunityException. */
 suspend fun CommunityService.endGuestChat(chat: GuestChat) {
     val session = session ?: throw CommunityException(Problem.NoCommunity)
-    val guests = GuestChats(database.guestChats(), session.server)
+    val guests = GuestChats(database.communityMembers(), session.server)
     guarded { guests.end(chat.guestKey.fromBase64Url()) }
 }
 

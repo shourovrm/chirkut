@@ -3,6 +3,7 @@ package app.chirkut.ui.people
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,40 +59,61 @@ fun GuestLinkScreen(onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = { BackTopBar(onBack, stringResource(R.string.guest_link)) }) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(Spacing.dp16),
-            verticalArrangement = Arrangement.spacedBy(Spacing.dp16),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.guest_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
+        Box(Modifier.padding(padding)) {
+            GuestLinkContent(
+                state = GuestLinkState(lifetime, link, busy),
+                onChoose = {
+                    lifetime = it
+                    link = null
+                },
+                onCreate = create
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
-                for (choice in GuestLifetime.entries) {
-                    FilterChip(
-                        selected = choice == lifetime,
-                        onClick = {
-                            lifetime = choice
-                            link = null
-                        },
-                        label = { Text(stringResource(choice.label())) },
-                        shape = MaterialTheme.shapes.small
-                    )
-                }
-            }
-            val made = link
-            if (made == null) {
-                Button(
-                    onClick = create,
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
-                ) { Text(stringResource(R.string.guest_create)) }
-            } else {
-                MadeLink(made, lifetime)
-            }
+        }
+    }
+}
+
+private class GuestLinkState(val lifetime: GuestLifetime, val link: GuestLink?, val busy: Boolean)
+
+@Composable
+private fun GuestLinkContent(
+    state: GuestLinkState,
+    onChoose: (GuestLifetime) -> Unit,
+    onCreate: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(Spacing.dp16),
+        verticalArrangement = Arrangement.spacedBy(Spacing.dp16),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.guest_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
+        LifetimeChoices(state.lifetime, onChoose)
+        if (state.link == null) {
+            Button(
+                onClick = onCreate,
+                enabled = !state.busy,
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium
+            ) { Text(stringResource(R.string.guest_create)) }
+        } else {
+            MadeLink(state.link, state.lifetime)
+        }
+    }
+}
+
+@Composable
+private fun LifetimeChoices(selected: GuestLifetime, onChoose: (GuestLifetime) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
+        for (choice in GuestLifetime.entries) {
+            FilterChip(
+                selected = choice == selected,
+                onClick = { onChoose(choice) },
+                label = { Text(stringResource(choice.label())) },
+                shape = MaterialTheme.shapes.small
+            )
         }
     }
 }

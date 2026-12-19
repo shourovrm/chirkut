@@ -1,6 +1,5 @@
 package app.chirkut.storage
 
-import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.Query
@@ -15,17 +14,17 @@ import kotlinx.coroutines.flow.Flow
 @Entity(tableName = "guest_chat")
 class GuestChat(@PrimaryKey val guestKey: String, val endsAt: Long, val ended: Boolean)
 
-@Dao
+/** The guest chats' queries, which CommunityMemberDao adds to the people of the community. */
 interface GuestChatDao {
     @Query("SELECT * FROM guest_chat")
-    fun observe(): Flow<List<GuestChat>>
+    fun observeGuests(): Flow<List<GuestChat>>
 
     @Query("SELECT * FROM guest_chat")
-    suspend fun all(): List<GuestChat>
+    suspend fun allGuests(): List<GuestChat>
 
     @Upsert
-    suspend fun save(chat: GuestChat)
+    suspend fun saveGuest(chat: GuestChat)
 
     @Query("UPDATE guest_chat SET ended = 1 WHERE guestKey = :guestKey")
-    suspend fun markEnded(guestKey: String)
+    suspend fun markGuestEnded(guestKey: String)
 }

@@ -145,11 +145,6 @@ class Communities(private val app: ChirkutApplication) {
         }
     }
 
-    private fun joinedOn(service: CommunityService): Flow<JoinedCommunity?> =
-        service.community.map { record ->
-            record?.let { JoinedCommunity(service, it, service.chats) }
-        }
-
     // A file that held a community keeps its chats, so it is never used for another one. Key
     // packages are made when a member is let in, so a file without any was never used.
     private suspend fun unused(): CommunityService {
@@ -167,6 +162,11 @@ class Communities(private val app: ChirkutApplication) {
         .mapNotNull { extraDatabase.matchEntire(it)?.groupValues?.last()?.toInt() }
         .sorted()
 }
+
+private fun joinedOn(service: CommunityService): Flow<JoinedCommunity?> =
+    service.community.map { record ->
+        record?.let { JoinedCommunity(service, it, service.chats) }
+    }
 
 private fun fileOf(number: Int) = "community-$number.db"
 

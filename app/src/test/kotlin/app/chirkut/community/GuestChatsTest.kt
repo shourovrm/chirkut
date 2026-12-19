@@ -15,15 +15,15 @@ private const val ENDS_AT = 1_800_000_000_000L
 private class FakeStore : GuestChatDao {
     val chats = mutableMapOf<String, GuestChat>()
 
-    override fun observe(): Flow<List<GuestChat>> = flowOf(chats.values.toList())
+    override fun observeGuests(): Flow<List<GuestChat>> = flowOf(chats.values.toList())
 
-    override suspend fun all(): List<GuestChat> = chats.values.toList()
+    override suspend fun allGuests(): List<GuestChat> = chats.values.toList()
 
-    override suspend fun save(chat: GuestChat) {
+    override suspend fun saveGuest(chat: GuestChat) {
         chats[chat.guestKey] = chat
     }
 
-    override suspend fun markEnded(guestKey: String) {
+    override suspend fun markGuestEnded(guestKey: String) {
         chats[guestKey]?.let { chats[guestKey] = GuestChat(guestKey, it.endsAt, ended = true) }
     }
 }
@@ -50,7 +50,7 @@ class GuestChatsTest {
 
     @Test
     fun endingAGuestChatCallsTheServerAndMarksTheChatEnded() = runBlocking {
-        store.save(GuestChat(guestKey, ENDS_AT, ended = false))
+        store.saveGuest(GuestChat(guestKey, ENDS_AT, ended = false))
 
         GuestChats(store, passes).end(guest)
 
@@ -72,7 +72,7 @@ class GuestChatsTest {
 
     @Test
     fun aPassTheServerNoLongerListsIsOver() = runBlocking {
-        store.save(GuestChat(guestKey, ENDS_AT, ended = false))
+        store.saveGuest(GuestChat(guestKey, ENDS_AT, ended = false))
 
         GuestChats(store, passes).refresh()
 

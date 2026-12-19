@@ -135,7 +135,7 @@ class CommunityLoop(
         if (!published) publisher.publishWhenDue()
         published = true
         members.refresh()
-        GuestChats(context.database.guestChats(), session.server).refresh()
+        GuestChats(context.members, session.server).refresh()
         context.chats?.addNewMembersToAnnouncements()
     }
 }

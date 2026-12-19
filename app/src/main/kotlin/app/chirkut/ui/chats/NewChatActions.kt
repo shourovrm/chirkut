@@ -9,8 +9,4 @@ class NewChatActions(
 )
 
 /** The contact codes: scan someone's, or show one's own. */
-class CodeActions(
-    val onScan: () -> Unit,
-    val onShowOwn: () -> Unit,
-    val onGuestLink: () -> Unit
-)
+class CodeActions(val onScan: () -> Unit, val onShowOwn: () -> Unit, val onGuestLink: () -> Unit)

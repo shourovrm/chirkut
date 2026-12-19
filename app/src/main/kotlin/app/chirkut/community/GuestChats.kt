@@ -14,15 +14,15 @@ class GuestChats(private val store: GuestChatDao, private val passes: GuestPasse
         val open = passes.guestPasses().mapNotNull { pass ->
             pass.key?.let { it.toBase64Url() to pass.endsAt }
         }.toMap()
-        for ((key, endsAt) in open) store.save(GuestChat(key, endsAt, ended = false))
-        for (chat in store.all()) {
-            if (!chat.ended && chat.guestKey !in open) store.markEnded(chat.guestKey)
+        for ((key, endsAt) in open) store.saveGuest(GuestChat(key, endsAt, ended = false))
+        for (chat in store.allGuests()) {
+            if (!chat.ended && chat.guestKey !in open) store.markGuestEnded(chat.guestKey)
         }
     }
 
     /** Ends the guest's pass on the server, so nothing more reaches or leaves their mailbox. */
     suspend fun end(guestKey: ByteArray) {
         passes.endGuestPass(guestKey)
-        store.markEnded(guestKey.toBase64Url())
+        store.markGuestEnded(guestKey.toBase64Url())
     }
 }

@@ -64,8 +64,6 @@ abstract class ChirkutDatabase : RoomDatabase() {
     abstract fun messengerDao(): MessengerDao
 
     abstract fun callHistory(): CallHistoryDao
-
-    abstract fun guestChats(): GuestChatDao
 }
 
 // Version 4: a member's profile photo, kept as JSON; members stored before have none.

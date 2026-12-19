@@ -17,7 +17,9 @@ class HttpGuestPasses(private val endpoint: CommunityEndpoint) : GuestPasses {
     }
 
     override suspend fun endGuestPass(guestKey: ByteArray) {
-        endpoint.http.send(ApiRequest("POST", endpoint.path("/guests/${guestKey.toBase64Url()}/end")))
+        endpoint.http.send(
+            ApiRequest("POST", endpoint.path("/guests/${guestKey.toBase64Url()}/end"))
+        )
     }
 
     // The guest has no signature of this community yet: the pass stands for one.

@@ -17,6 +17,8 @@ enum class InviteLifetime(val seconds: Long) {
 }
 
 private const val GROUP_SIZE = 50
+private const val WEEK_DAYS = 7
+private const val MONTH_DAYS = 30
 
 /** How many people can ask to join with one invite. The server allows these two. */
 enum class InvitePeople(val count: Int) {
@@ -103,11 +105,11 @@ interface Mailboxes {
 /** How long a guest pass lasts. The server allows these three. */
 enum class GuestLifetime(val days: Int) {
     Day(1),
-    Week(7),
-    Month(30)
+    Week(WEEK_DAYS),
+    Month(MONTH_DAYS)
 }
 
-/** A guest pass as it was made: the code goes into the guest link. [endsAt] is the server's clock. */
+/** A guest pass as it was made: [pass] goes into the guest link; [endsAt] is the server's clock. */
 class NewGuestPass(val pass: String, val endsAt: Long)
 
 /** One pass of this member. [key] is null until the guest has taken it. */
@@ -119,7 +121,7 @@ interface GuestPasses {
 
     suspend fun guestPasses(): List<ListedGuest>
 
-    /** Deletes the pass and the guest's mailbox. Throws ServerException 404 when it is not this member's. */
+    /** Deletes the pass and the guest's mailbox. ServerException 404: not this member's. */
     suspend fun endGuestPass(guestKey: ByteArray)
 
     /** The guest's side: takes the pass for this phone's key and delivery token. */

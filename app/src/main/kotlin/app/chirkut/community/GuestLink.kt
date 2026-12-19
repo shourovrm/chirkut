@@ -10,6 +10,9 @@ private val guestPattern = Regex(
 
 private const val NAME_MAX_CHARS = 100
 
+// The name, key and token: the last three parts of the link.
+private const val MEMBER_FIELDS = 3
+
 /**
  * What a member gives to a person who is in no community, to chat for a while:
  * https://{server}/c/{community}#guest={pass}&name={name}&key={key}&token={delivery token}.
@@ -29,7 +32,8 @@ class GuestLink(val pass: String, val member: ContactCode) {
             val match = requireNotNull(guestPattern.matchEntire(text.trim())) {
                 "Not a guest link"
             }
-            val (origin, community, pass, name, key, token) = match.destructured
+            val (origin, community, pass) = match.destructured
+            val (name, key, token) = match.groupValues.takeLast(MEMBER_FIELDS)
             val member = ContactCode(
                 URLDecoder.decode(name, "UTF-8").take(NAME_MAX_CHARS),
                 CommunityAddress(origin, community),

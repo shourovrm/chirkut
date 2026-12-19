@@ -39,7 +39,14 @@ class CommunityStarter(private val context: CommunityContext) {
         val home = link.member.home
         val server = httpGuestServerApi(home.origin, home.community, identityOf(keys))
         guarded { server.redeemGuestPass(link.pass, sha256(keys.deliveryToken)) }
-        val record = CommunityRecord(home.community, home.origin, link.member.name, keys, Standing.Guest.name)
+        val record =
+            CommunityRecord(
+                home.community,
+                home.origin,
+                link.member.name,
+                keys,
+                Standing.Guest.name
+            )
         return context.remember(record)
     }
 
