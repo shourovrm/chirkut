@@ -11,6 +11,9 @@ class HttpGuestMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
     override suspend fun uploadKeyPackages(keyPackages: List<ByteArray>): Unit =
         throw UnsupportedOperationException("A guest starts chats and is never added to one")
 
+    override suspend fun uploadLastResortKeyPackage(keyPackage: ByteArray): Unit =
+        throw UnsupportedOperationException("A guest starts chats and is never added to one")
+
     override suspend fun takeKeyPackage(of: MailboxAddress): ByteArray? = try {
         val request = ApiRequest("POST", endpoint.path("/guest/key-package"))
         endpoint.http.send(request).json().getString("keyPackage").fromBase64Url()
