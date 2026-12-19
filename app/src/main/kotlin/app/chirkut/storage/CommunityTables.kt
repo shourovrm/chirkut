@@ -36,6 +36,14 @@ class CommunityRecord(
 
     fun withStanding(changed: Standing) =
         CommunityRecord(id, serverAddress, name, keys, changed.name)
+
+    fun withDeliveryToken(token: ByteArray) = CommunityRecord(
+        id,
+        serverAddress,
+        name,
+        CommunityKeys(keys.secret, keys.publicKey, keys.privateKey, token),
+        standing
+    )
 }
 
 @Dao

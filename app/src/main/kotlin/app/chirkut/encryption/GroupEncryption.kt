@@ -44,6 +44,15 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
         return NewMembers(result.framedCommitBytes, welcome)
     }
 
+    /** Takes [memberKeys] out of the chat. The commit goes to the members who stay. */
+    fun remove(memberKeys: List<ByteArray>): ByteArray {
+        for ((leafIndex, _) in group.members()) {
+            val identity = identityAt(leafIndex)
+            if (memberKeys.any { it.contentEquals(identity) }) group.proposeRemove(leafIndex)
+        }
+        return group.commit().framedCommitBytes
+    }
+
     fun encrypt(content: ByteArray): ByteArray = group.encrypt(content)
 
     fun receive(bytes: ByteArray): Received = when (val processed = group.processMessage(bytes)) {

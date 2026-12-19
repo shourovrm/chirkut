@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 private const val LOG_TAG = "CommunityMembers"
 
 /** The member list kept in storage, and the admin's changes to it. */
-class CommunityMembers(private val context: CommunityContext) {
+class CommunityMembers(private val context: CommunityContext, private val departures: Departures) {
     suspend fun refresh() {
         store(context.serverFor(current()).members())
     }
@@ -20,12 +20,13 @@ class CommunityMembers(private val context: CommunityContext) {
     /** Saves the list, keeping this phone's own marks, and follows a change of own role. */
     suspend fun store(list: MemberList) {
         val record = current()
-        val previous = context.members.all().associateBy { it.memberKey }
-        val mapper = MemberMapper(record.keys.secret, previous)
+        val before = context.members.all()
+        val mapper = MemberMapper(record.keys.secret, before.associateBy { it.memberKey })
         val fresh = list.sealed().map { mapper.map(it) }
         context.members.saveAll(fresh)
         context.members.deleteOthers(fresh.map { it.memberKey })
         followOwnRole(record, fresh)
+        departures.follow(departedMembers(before, fresh, record.keys.publicKey.toBase64Url()))
     }
 
     suspend fun approve(memberKey: ByteArray) {

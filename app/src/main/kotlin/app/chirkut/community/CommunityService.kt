@@ -22,10 +22,11 @@ import kotlinx.coroutines.launch
 class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
     private val context = CommunityContext(app, database)
     private val activator = CommunityActivator(context)
-    private val members = CommunityMembers(context)
 
     /** Sends this member's saved profile and photo to the community. */
     val profile = ProfilePublisher(context)
+
+    private val members = CommunityMembers(context, Departures(context, profile))
 
     private val loop = CommunityLoop(context, activator, members, profile)
     private val starter = CommunityStarter(context)
