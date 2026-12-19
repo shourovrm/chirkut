@@ -40,6 +40,9 @@ class MainActivity : ComponentActivity() {
     private val app get() = application as ChirkutApplication
     private val callNotification by lazy { IncomingCallNotification(applicationContext) }
 
+    // The authority of the app's own FileProvider (AndroidManifest.xml).
+    private val ownFiles get() = "$packageName.files"
+
     override fun onStart() {
         super.onStart()
         app.onScreen.value = !isInPictureInPictureMode
@@ -50,7 +53,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        sharedItemOf(intent)?.let { PendingShare.item = it }
+        sharedItemOf(intent, ownFiles)?.let { PendingShare.item = it }
         openTargetOf(intent)?.let { PendingOpen.target.value = it }
     }
 
@@ -76,7 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        sharedItemOf(intent)?.let { PendingShare.item = it }
+        sharedItemOf(intent, ownFiles)?.let { PendingShare.item = it }
         // A screen that is made again, as after a rotation, still has the intent it started with.
         if (savedInstanceState == null) {
             openTargetOf(intent)?.let { PendingOpen.target.value = it }
