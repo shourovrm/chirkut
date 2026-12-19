@@ -36,6 +36,15 @@ const STATEMENTS = [
     taken INTEGER NOT NULL,
     PRIMARY KEY (owner, taker)
   )`,
+  // A member's loan of a mailbox. guest_key and token_hash are set when the guest uses the pass.
+  `CREATE TABLE IF NOT EXISTS guests (
+    pass_hash TEXT PRIMARY KEY,
+    member_key TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    guest_key TEXT,
+    token_hash TEXT
+  )`,
+  "CREATE INDEX IF NOT EXISTS guests_by_guest ON guests (guest_key)",
   "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
   // Who stored a file and how big it is, for the quotas; apart from files so old data needs no migration.
   "CREATE TABLE IF NOT EXISTS file_owners (file_id TEXT PRIMARY KEY, owner TEXT NOT NULL, size INTEGER NOT NULL)",

@@ -41,6 +41,10 @@ export const INVITE_DEFAULT_SECONDS = 24 * 60 * 60;
 // How many people can join with one invite: one person, or a group.
 export const INVITE_USES = [1, 50];
 
+// How many days a guest pass lasts, and how many one member may have open at once.
+export const GUEST_PASS_DAYS = [1, 7, 30];
+export const GUEST_PASSES_MAX_OPEN = 20;
+
 export const OWNER_SESSION_MS = 60 * 60 * 1000;
 export const OWNER_SIGN_IN_FAILURES = 5;
 export const OWNER_SIGN_IN_WINDOW_MS = 15 * 60 * 1000;

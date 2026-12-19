@@ -2,7 +2,7 @@ import { HttpError, json } from "../lib/http";
 import { KEY_PACKAGES_MAX_STORED, KEY_PACKAGE_MAX_CHARS, KEY_PACKAGE_TAKES_PER_HOUR } from "../lib/limits";
 import { base64urlValue, parseObject } from "../lib/validate";
 import { holdsDeliveryToken, signedMember } from "./auth";
-import type { Call, Member } from "./call";
+import type { Call, Guest, Member } from "./call";
 import { roleOf } from "./members";
 
 function parseOrdinaryPackages(body: Record<string, unknown>): string[] {
@@ -77,16 +77,26 @@ async function identifyTaker(call: Call, owner: string): Promise<string> {
 export async function takeKeyPackage(call: Call): Promise<Response> {
   const owner = call.params.key;
   countTake(call, owner, await identifyTaker(call, owner));
-  const taken = call.sql
+  return json({ keyPackage: takeOne(call.sql, owner) });
+}
+
+// A guest may take its member's packages, and nobody else's. It counts as one taker, like a member.
+export function takeMemberKeyPackage(call: Call, guest: Guest): Response {
+  countTake(call, guest.memberKey, guest.publicKey);
+  return json({ keyPackage: takeOne(call.sql, guest.memberKey) });
+}
+
+function takeOne(sql: SqlStorage, owner: string): string {
+  const taken = sql
     .exec<{ data: string }>("DELETE FROM key_packages WHERE id = (SELECT min(id) FROM key_packages WHERE owner = ?) RETURNING data", owner)
     .toArray();
   if (taken.length > 0) {
-    return json({ keyPackage: taken[0].data });
+    return taken[0].data;
   }
   // The last-resort package is not deleted: nobody is left unreachable.
-  const lastResort = call.sql.exec<{ data: string }>("SELECT data FROM last_resort_key_packages WHERE owner = ?", owner).toArray();
+  const lastResort = sql.exec<{ data: string }>("SELECT data FROM last_resort_key_packages WHERE owner = ?", owner).toArray();
   if (lastResort.length === 0) {
     throw new HttpError(404, "no key package is left");
   }
-  return json({ keyPackage: lastResort[0].data });
+  return lastResort[0].data;
 }

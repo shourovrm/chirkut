@@ -2,6 +2,7 @@ import { HttpError, json } from "../lib/http";
 import { PROFILE_MAX_CHARS, PUSH_ADDRESS_MAX_CHARS } from "../lib/limits";
 import { base64urlField, keyField, parseObject, textField } from "../lib/validate";
 import type { Call, Member, Role } from "./call";
+import { dropGuestsOf } from "./guests";
 
 export function roleOf(sql: SqlStorage, publicKey: string): Role | "pending" | null {
   const rows = sql.exec<{ role: Role | "pending" }>("SELECT role FROM members WHERE public_key = ?", publicKey).toArray();
@@ -60,6 +61,7 @@ export function removeMember(call: Call, member: Member): Response {
   call.sql.exec("DELETE FROM key_packages WHERE owner = ?", target);
   call.sql.exec("DELETE FROM last_resort_key_packages WHERE owner = ?", target);
   call.sql.exec("DELETE FROM key_package_takes WHERE owner = ? OR taker = ?", target, target);
+  dropGuestsOf(call.sql, target);
   for (const socket of call.state.getWebSockets(target)) {
     socket.close(1000, "removed");
   }

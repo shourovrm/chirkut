@@ -1,7 +1,8 @@
 import { fromBase64Url, sha256, toBase64Url } from "../lib/bytes";
 import { CLOCK_SKEW_SECONDS } from "../lib/limits";
 import { HttpError } from "../lib/http";
-import type { Call, Member } from "./call";
+import type { Call, Guest, Member } from "./call";
+import { guestOf, guestTokenHash } from "./guests";
 import { roleOf } from "./members";
 
 const AUTHORIZATION_PATTERN = /^Chirkut ([\w-]{43})\.(\d{1,12})\.([\w-]{86})$/;
@@ -44,6 +45,15 @@ export async function signedMember(call: Call): Promise<Member> {
   return { publicKey, role };
 }
 
+export async function signedGuest(call: Call): Promise<Guest> {
+  const publicKey = await verifySignature(call.request, call.body);
+  const guest = guestOf(call.sql, publicKey);
+  if (!guest) {
+    throw new HttpError(403, "no guest pass for this key, or it has ended");
+  }
+  return guest;
+}
+
 export function requireAdmin(member: Member): void {
   if (member.role !== "admin") {
     throw new HttpError(403, "only an admin can do this");
@@ -60,7 +70,7 @@ export async function holdsDeliveryToken(call: Call, memberKey: string): Promise
   const rows = call.sql
     .exec<{ token_hash: string | null }>("SELECT token_hash FROM members WHERE public_key = ? AND role != 'pending'", memberKey)
     .toArray();
-  const stored = rows[0]?.token_hash;
+  const stored = rows[0]?.token_hash ?? guestTokenHash(call.sql, memberKey);
   if (!stored) {
     return false;
   }

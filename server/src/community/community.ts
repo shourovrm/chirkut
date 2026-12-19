@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { HttpError, errorResponse, readBody } from "../lib/http";
-import { requireAdmin, signedMember } from "./auth";
+import { requireAdmin, signedGuest, signedMember } from "./auth";
 import type { Call } from "./call";
 import { runCleanup } from "./cleanup";
 import { type CommunitySummary, issueRecovery, summarize, wipe } from "./owner";
@@ -72,6 +72,9 @@ export class Community extends DurableObject<Env> {
     const call: Call = { request, params, body, sql, state: this.ctx, env: this.env };
     if (route.who === "anyone") {
       return await route.handler(call);
+    }
+    if (route.who === "guest") {
+      return await route.handler(call, await signedGuest(call));
     }
     const member = await signedMember(call);
     if (route.who === "admin") {
