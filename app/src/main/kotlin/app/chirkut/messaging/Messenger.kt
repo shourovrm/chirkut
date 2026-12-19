@@ -129,8 +129,10 @@ class Messenger(
     }
 
     // A welcome does not say which of this phone's key packages it was made for, so each
-    // unused one is tried.
+    // unused one is tried. Its sender picks the chat id, so it may not replace a chat this phone
+    // has: that would hand the chat to whoever sent it.
     private suspend fun join(envelope: Envelope) {
+        check(store.groupState(envelope.chatId) == null) { "a welcome to a chat that exists" }
         for (keyPackage in store.ownKeyPackages()) {
             val group = joinWith(envelope.payload, keyPackage) ?: continue
             store.saveGroup(envelope.chatId, group)

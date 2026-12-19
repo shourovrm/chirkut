@@ -178,6 +178,19 @@ class MessengerTest {
     }
 
     @Test
+    fun aWelcomeCannotTakeOverAChatThatExists() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 2)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+
+        carol.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        assertEquals(1, bob.messenger.collect().unreadable.size)
+
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+        assertArrayEquals(hello, bob.messenger.collect().items.single().content)
+    }
+
+    @Test
     fun theOtherPersonCanAnswer() = runBlocking {
         bob.messenger.publishKeyPackages(count = 1)
         alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
