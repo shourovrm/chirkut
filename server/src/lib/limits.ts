@@ -7,13 +7,25 @@ export const MESSAGE_REQUEST_MAX_BYTES = Math.ceil((MESSAGE_MAX_BYTES * 4) / 3) 
 export const MAILBOX_MESSAGES_PER_MINUTE = 120;
 export const MAILBOX_PAGE_SIZE = 50;
 export const ACK_MAX_IDS = 100;
+// The sender of a mailbox message is sealed, so the server cannot count per sender: a flood
+// can only fill the mailbox it is aimed at, and the whole community's mailboxes.
+export const MAILBOX_MAX_MESSAGES = 1000;
+export const MAILBOX_COMMUNITY_MAX_MESSAGES = 20_000;
 
 export const FILE_MAX_BYTES = 30 * 1024 * 1024;
 // Below the 2 MB limit of one SQLite value in a Durable Object.
 export const FILE_CHUNK_BYTES = 1024 * 1024;
+// Files stay 30 days. Stored bytes of one member, and of the whole community, which together
+// with the mailboxes stay below the 10 GB of one Durable Object.
+export const FILES_PER_MEMBER_MAX_BYTES = 500 * 1024 * 1024;
+export const FILES_PER_COMMUNITY_MAX_BYTES = 4 * 1024 * 1024 * 1024;
 
 export const KEY_PACKAGE_MAX_CHARS = 8192;
 export const KEY_PACKAGES_MAX_STORED = 100;
+// How often one taker (a member, or whoever holds the delivery token) may take from one
+// member. Draining 100 packages would take hours, and the last-resort package keeps the
+// member reachable meanwhile.
+export const KEY_PACKAGE_TAKES_PER_HOUR = 10;
 
 export const PROFILE_MAX_CHARS = 16 * 1024;
 export const NAME_MAX_CHARS = 100;

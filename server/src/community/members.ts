@@ -58,6 +58,8 @@ export function removeMember(call: Call, member: Member): Response {
   call.sql.exec("DELETE FROM messages WHERE recipient = ?", target);
   call.sql.exec("DELETE FROM mailbox_rate WHERE recipient = ?", target);
   call.sql.exec("DELETE FROM key_packages WHERE owner = ?", target);
+  call.sql.exec("DELETE FROM last_resort_key_packages WHERE owner = ?", target);
+  call.sql.exec("DELETE FROM key_package_takes WHERE owner = ? OR taker = ?", target, target);
   for (const socket of call.state.getWebSockets(target)) {
     socket.close(1000, "removed");
   }

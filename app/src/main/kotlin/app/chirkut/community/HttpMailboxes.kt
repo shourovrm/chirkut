@@ -12,6 +12,13 @@ class HttpMailboxes(private val endpoint: CommunityEndpoint) : Mailboxes {
         )
     }
 
+    override suspend fun uploadLastResortKeyPackage(keyPackage: ByteArray) {
+        val body = jsonBody(mapOf("lastResort" to keyPackage.toBase64Url()))
+        endpoint.http.send(
+            ApiRequest("POST", endpoint.path("/key-packages"), body, headers = JsonHeaders)
+        )
+    }
+
     // The server answers 404 when no package is left, or the member is unknown. Another
     // community does not know this member, so there the delivery token stands for a signature.
     override suspend fun takeKeyPackage(of: MailboxAddress): ByteArray? {

@@ -33,6 +33,22 @@ class GroupEncryptionTest {
     }
 
     @Test
+    fun onlyALastResortPackageIsMarkedAsOne() {
+        assertTrue(GroupEncryption.isLastResort(GroupEncryption.newLastResortKeyPackage(bobIdentity).publicBytes))
+        assertFalse(GroupEncryption.isLastResort(GroupEncryption.newKeyPackage(bobIdentity).publicBytes))
+    }
+
+    @Test
+    fun aLastResortPackageStillAddsMembersToTwoGroups() {
+        val lastResort = GroupEncryption.newLastResortKeyPackage(bobIdentity)
+        for (inviter in listOf(aliceIdentity, carolIdentity)) {
+            val added = GroupEncryption.create(inviter)
+                .add(listOf(bobIdentity.publicKey), listOf(lastResort.publicBytes))
+            assertEquals(2, GroupEncryption.join(added.welcome, lastResort).members().size)
+        }
+    }
+
+    @Test
     fun bothDirectionsWork() {
         val (alice, bob) = aliceAndBob()
 

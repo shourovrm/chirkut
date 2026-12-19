@@ -21,6 +21,8 @@ export async function runCleanup(state: DurableObjectState): Promise<void> {
   sql.exec("DELETE FROM messages WHERE received_at < ?", cutoff);
   sql.exec("DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE created_at < ?)", cutoff);
   sql.exec("DELETE FROM files WHERE created_at < ?", cutoff);
+  sql.exec("DELETE FROM file_owners WHERE file_id NOT IN (SELECT id FROM files)");
+  sql.exec("DELETE FROM key_package_takes WHERE hour < ?", Math.floor(now / 3_600_000));
   sql.exec("DELETE FROM mailbox_rate WHERE minute < ?", Math.floor(now / 60_000) - 1);
   if (holdsExpirable(sql)) {
     await state.storage.setAlarm(now + CLEANUP_INTERVAL_MS);
