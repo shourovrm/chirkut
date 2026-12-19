@@ -30,8 +30,11 @@ class CommunityMembers(
      * refuses it, so it runs after everything that works with any server.
      */
     suspend fun keepAdminRecords(list: MemberList) {
-        if (current().standingOf() != Standing.Admin) return
-        backup.follow(decisions, decisions.startedByFounder(list))
+        // A lone admin signs themself in as the founder first: until then the records count
+        // nobody as an admin, this member included.
+        val started = decisions.startedByFounder(list)
+        if (started.records.size != list.records.size) store(started)
+        if (current().standingOf() == Standing.Admin) backup.follow(decisions, started)
     }
 
     /**
