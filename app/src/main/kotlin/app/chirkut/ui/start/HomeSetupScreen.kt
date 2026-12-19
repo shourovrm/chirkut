@@ -1,6 +1,8 @@
 package app.chirkut.ui.start
 
 import android.content.ClipData
+import android.content.ClipDescription
+import android.os.PersistableBundle
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,6 +79,10 @@ private fun ColumnScope.OwnerCode(home: NewHome, onReady: (SetupLink) -> Unit) {
     TextButton(
         onClick = {
             val code = ClipData.newPlainText(null, home.ownerCode)
+            // Keeps the code out of the clipboard preview and of clipboard sync.
+            code.description.extras = PersistableBundle().apply {
+                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+            }
             scope.launch { clipboard.setClipEntry(ClipEntry(code)) }
         },
         modifier = Modifier.fillMaxWidth()
