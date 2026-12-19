@@ -45,6 +45,14 @@ const STATEMENTS = [
     token_hash TEXT
   )`,
   "CREATE INDEX IF NOT EXISTS guests_by_guest ON guests (guest_key)",
+  // Signed admin decisions, in order; seq counts from 0. See records.ts.
+  `CREATE TABLE IF NOT EXISTS admin_records (
+    seq INTEGER PRIMARY KEY,
+    action TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    signer TEXT NOT NULL,
+    signature TEXT NOT NULL
+  )`,
   "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
   // Who stored a file and how big it is, for the quotas; apart from files so old data needs no migration.
   "CREATE TABLE IF NOT EXISTS file_owners (file_id TEXT PRIMARY KEY, owner TEXT NOT NULL, size INTEGER NOT NULL)",

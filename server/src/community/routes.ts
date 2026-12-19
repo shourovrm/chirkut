@@ -7,6 +7,7 @@ import { createInvite, describeCommunity, join } from "./invites";
 import { takeKeyPackage, takeMemberKeyPackage, uploadKeyPackages } from "./key-packages";
 import { openLive } from "./live";
 import { acknowledge, deliver, deliverFromGuest, listMessages } from "./mailbox";
+import { addFirstRecord } from "./records";
 import { approveMember, listMembers, removeMember, setRole, updateMe } from "./members";
 import { callServers } from "./turn";
 
@@ -55,6 +56,7 @@ const routes: Route[] = [
   signed({ method: "POST", path: `/members/${KEY}/approve`, who: "admin", handler: approveMember }),
   signed({ method: "POST", path: `/members/${KEY}/remove`, who: "member", handler: removeMember }),
   signed({ method: "POST", path: `/members/${KEY}/role`, who: "admin", handler: setRole }),
+  signed({ method: "POST", path: "/records", who: "admin", handler: addFirstRecord }),
   signed({ method: "PUT", path: "/me", who: "member", handler: updateMe }),
   signed({ method: "POST", path: "/key-packages", who: "member", handler: uploadKeyPackages }),
   open("POST", `/members/${KEY}/key-package`, takeKeyPackage),
