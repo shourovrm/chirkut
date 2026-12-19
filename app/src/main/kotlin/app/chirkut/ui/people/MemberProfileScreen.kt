@@ -44,7 +44,12 @@ private data class RowContent(
 )
 
 /** What the profile screen needs to know about the member and the person looking. */
-private class MemberFacts(val verifiedOn: String?, val isAdmin: Boolean, val viewerIsAdmin: Boolean)
+// No admin may remove or demote the founder, so their profile offers neither.
+private class MemberFacts(
+    val verifiedOn: String?,
+    val isAdmin: Boolean,
+    val viewerMayChange: Boolean
+)
 
 /** A member's profile. onChange runs after the person confirmed one of the steps. */
 @Composable
@@ -54,7 +59,7 @@ fun MemberProfileScreen(memberId: Int, actions: MemberActions, onChange: (Member
     val facts = MemberFacts(
         roster.verifiedOn(memberId),
         roster.isAdmin(memberId),
-        roster.viewerIsAdmin
+        roster.viewerIsAdmin && memberId != roster.founder
     )
     var asking by rememberSaveable { mutableStateOf<MemberChange?>(null) }
     Scaffold(topBar = { BackTopBar(actions.onBack) }) { padding ->
@@ -137,7 +142,7 @@ private fun MemberRows(
     NotificationsRow()
     ChangeRow(MemberChange.Block, onAsk)
     ChangeRow(MemberChange.Report, onAsk)
-    if (facts.viewerIsAdmin) {
+    if (facts.viewerMayChange) {
         val adminChange = if (facts.isAdmin) MemberChange.RemoveAdmin else MemberChange.MakeAdmin
         ChangeRow(adminChange, onAsk)
         ChangeRow(MemberChange.RemoveFromCommunity, onAsk)
