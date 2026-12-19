@@ -26,6 +26,7 @@ import app.chirkut.appearance.LockGate
 import app.chirkut.appearance.setScreenSecurity
 import app.chirkut.call.CurrentCall
 import app.chirkut.call.IncomingCallNotification
+import app.chirkut.call.showOverLockScreen
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.ui.AutostartGuide
 import app.chirkut.ui.ChirkutApp
@@ -36,11 +37,21 @@ import app.chirkut.ui.share.PendingShare
 import app.chirkut.ui.share.sharedItemOf
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        // A deep link opens a second MainActivity, and the first one stops after the second
+        // has started; the app is off screen only when the last one stops.
+        private var startedCount = 0
+    }
+
     private val app get() = application as ChirkutApplication
     private val callNotification by lazy { IncomingCallNotification(applicationContext) }
 
+    // The authority of the app's own FileProvider (AndroidManifest.xml).
+    private val ownFiles get() = "$packageName.files"
+
     override fun onStart() {
         super.onStart()
+        startedCount += 1
         app.onScreen.value = !isInPictureInPictureMode
         // On screen, the app's own ringing screen replaces the call notification.
         callNotification.cancel()
@@ -49,15 +60,18 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        sharedItemOf(intent)?.let { PendingShare.item = it }
+        sharedItemOf(intent, ownFiles)?.let { PendingShare.item = it }
         openTargetOf(intent)?.let { PendingOpen.target.value = it }
     }
 
     override fun onStop() {
-        app.onScreen.value = false
-        // Off screen, a call that is still ringing needs its notification to be seen.
-        val ringing = app.callCenter.current.value as? CurrentCall.Ringing
-        ringing?.let { callNotification.show(it.party, it.video) }
+        startedCount -= 1
+        if (startedCount == 0) {
+            app.onScreen.value = false
+            // Off screen, a call that is still ringing needs its notification to be seen.
+            val ringing = app.callCenter.current.value as? CurrentCall.Ringing
+            ringing?.let { callNotification.show(it.party, it.video) }
+        }
         super.onStop()
     }
 
@@ -75,13 +89,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        sharedItemOf(intent)?.let { PendingShare.item = it }
+        sharedItemOf(intent, ownFiles)?.let { PendingShare.item = it }
         // A screen that is made again, as after a rotation, still has the intent it started with.
         if (savedInstanceState == null) {
             openTargetOf(intent)?.let { PendingOpen.target.value = it }
         }
         setContent {
             AskToNotify()
+            val call by app.callCenter.current.collectAsState()
+            SideEffect { showOverLockScreen(this, call != null) }
             val repository = remember { SettingsRepository(app.database.settings()) }
             // Nothing is drawn until the saved settings are known, so the app never
             // flashes the wrong theme or opens unlocked when App lock is on.

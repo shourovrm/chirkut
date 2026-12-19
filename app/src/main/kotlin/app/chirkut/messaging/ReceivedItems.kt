@@ -1,6 +1,7 @@
 package app.chirkut.messaging
 
 import android.util.Log
+import app.chirkut.community.ContactCode
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.MessageState
 import app.chirkut.storage.StoredVote
@@ -37,19 +38,20 @@ class ReceivedItems(
             is ReadBody -> seenUpTo(item, content.upTo)
             is ReceivedBody -> receivedUpTo(item, content.upTo)
             is DeleteBody -> deleteUnseen(item, content.targets)
-            is ChatInfoBody, is SkinBody -> changeChat(item, content)
+            is ChatInfoBody, is SkinBody, is ContactBody -> changeChat(item, content)
             is NoticeBody -> dropUnlessAdmin(item, content)
             is ReactionBody -> storage.saveReaction(item.chatId, sender, content)
             else -> Unit
         }
     }
 
-    // What every member of the chat sees of the chat itself: its name and its skin.
+    // What the chat is called, how it looks and who it is with.
     private suspend fun changeChat(item: ChatItem, content: Content) {
         val fromAdmin = members.isAdmin(item.senderKey)
         when (content) {
             is ChatInfoBody -> rename(item, content, fromAdmin)
             is SkinBody -> storage.saveSkin(item.chatId, content, fromAdmin)
+            is ContactBody -> keepContact(item, content)
             else -> Unit
         }
     }
@@ -90,6 +92,24 @@ class ReceivedItems(
         val announcements = info.type == TYPE_ANNOUNCEMENTS && fromAdmin
         val kind = if (announcements) ChatKind.Announcements else ChatKind.Group
         storage.chats.setInfo(item.chatId, info.title, kind)
+    }
+
+    // Someone in another community says who they are and where to answer. Only their own code
+    // counts, and a member of this community is known already.
+    private suspend fun keepContact(item: ChatItem, content: ContactBody) {
+        if (!ContactCode.isContactCode(content.code)) {
+            Log.w(TAG, "a contact code in chat " + item.chatId + " is not readable")
+            return
+        }
+        val code = ContactCode.parse(content.code)
+        val known = members.contact(item.senderKey)
+        val isMember = known != null && known.home == null
+        if (isMember || !code.key.contentEquals(item.senderKey)) return
+        members.saveOutsider(code)
+        // The chat may have come before the name. A group keeps its own.
+        if (storage.members.keys(item.chatId).size == 2) {
+            storage.chats.setInfo(item.chatId, code.name, ChatKind.Person)
+        }
     }
 
     /** Names the chats that arrived by welcome from their members: a person or a group. */

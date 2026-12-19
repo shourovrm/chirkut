@@ -9,23 +9,34 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
+import app.chirkut.ui.start.rememberJoinedCommunities
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
-/** The app bar of the three main tabs: the community of this phone, search and the menu. */
+/** The app bar of the three main tabs: the community that is shown, search and the menu. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CommunityTopBar(name: String, onOpenCommunities: () -> Unit, onOpenSettings: () -> Unit) {
+    val joined by rememberJoinedCommunities()
+    val several = joined.count { it.chats != null } > 1
+    var choosing by remember { mutableStateOf(false) }
     TopAppBar(
         title = {
+            CommunityMenu(choosing, onClose = { choosing = false }, onOpenCommunities)
             Row(
-                modifier = Modifier.clickable(onClick = onOpenCommunities),
+                modifier = Modifier.clickable {
+                    if (several) choosing = true else onOpenCommunities()
+                },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
             ) {

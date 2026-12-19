@@ -1,5 +1,6 @@
 package app.chirkut.messaging
 
+import app.chirkut.community.CommunityAddress
 import app.chirkut.community.Delivery
 import app.chirkut.community.MailboxAddress
 import app.chirkut.community.Mailboxes
@@ -25,8 +26,12 @@ private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 private class FakeServerState {
     val mailboxes = mutableMapOf<String, MutableList<WaitingMessage>>()
     val keyPackages = mutableMapOf<String, MutableList<ByteArray>>()
+    val lastResorts = mutableMapOf<String, ByteArray>()
     var nextId = 0
     val deliveries = mutableListOf<Delivery>()
+
+    /** The community each request about another person went to; null is the sender's own. */
+    val homes = mutableListOf<CommunityAddress?>()
 
     /** When set, clearing a mailbox fails as it does when the connection is lost. */
     var offlineWhenClearing = false
@@ -41,12 +46,21 @@ private class FakeServer(private val state: FakeServerState, private val owner: 
         state.keyPackages.getOrPut(owner.hex()) { mutableListOf() }.addAll(keyPackages)
     }
 
-    override suspend fun takeKeyPackage(memberKey: ByteArray): ByteArray? =
-        state.keyPackages[memberKey.hex()]?.removeFirstOrNull()
+    override suspend fun uploadLastResortKeyPackage(keyPackage: ByteArray) {
+        state.lastResorts[owner.hex()] = keyPackage
+    }
+
+    // As the server does: the last-resort package is handed out without being used up.
+    override suspend fun takeKeyPackage(of: MailboxAddress): ByteArray? {
+        state.homes += of.home
+        val key = of.memberKey.hex()
+        return state.keyPackages[key]?.removeFirstOrNull() ?: state.lastResorts[key]
+    }
 
     override suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery) {
         state.slowDelivery?.await()
         state.deliveries += delivery
+        state.homes += to.home
         val id = "m${state.nextId++}"
         val box = state.mailboxes.getOrPut(to.memberKey.hex()) { mutableListOf() }
         box += WaitingMessage(id, message, receivedAt = 0)
@@ -66,6 +80,11 @@ private class MemoryStore(private val everyone: List<Identity>) : MessagingStore
     val members = mutableMapOf<String, List<ByteArray>>()
     val keyPackages = mutableListOf<OwnKeyPackage>()
     val received = mutableListOf<ChatItem>()
+    val blocked = mutableListOf<ByteArray>()
+
+    /** People who left the community: no longer contacts. */
+    val gone = mutableListOf<ByteArray>()
+    var homeOfOthers: CommunityAddress? = null
 
     override suspend fun groupState(chatId: String) = states[chatId]
 
@@ -80,8 +99,9 @@ private class MemoryStore(private val everyone: List<Identity>) : MessagingStore
     }
 
     override suspend fun contact(memberKey: ByteArray): Contact? = everyone
+        .filterNot { person -> gone.any { it.contentEquals(person.publicKey) } }
         .firstOrNull { it.publicKey.contentEquals(memberKey) }
-        ?.let { Contact(it.publicKey, name = "someone", deliveryToken = byteArrayOf(1)) }
+        ?.let { Contact(it.publicKey, "someone", byteArrayOf(1), home = homeOfOthers) }
 
     override suspend fun saveOwnKeyPackage(keyPackage: OwnKeyPackage) {
         keyPackages += keyPackage
@@ -97,6 +117,9 @@ private class MemoryStore(private val everyone: List<Identity>) : MessagingStore
         states[item.chatId] = chatState
         received += item
     }
+
+    override suspend fun isBlocked(memberKey: ByteArray) =
+        blocked.any { it.contentEquals(memberKey) }
 }
 
 private class Phone(val identity: Identity, everyone: List<Identity>, server: FakeServerState) {
@@ -129,12 +152,125 @@ class MessengerTest {
     }
 
     @Test
+    fun aLastResortPackageOpensWelcomesFromSeveralChatsAndIsKept() = runBlocking {
+        bob.messenger.keyPackages.publishLastResortOnce()
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        carol.messenger.startChat("chat-2", listOf(bob.identity.publicKey))
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+
+        val collected = bob.messenger.collect()
+
+        assertTrue(collected.unreadable.isEmpty())
+        assertEquals(setOf("chat-1", "chat-2"), bob.store.states.keys)
+        assertEquals(1, bob.store.received.size)
+        assertEquals(1, bob.store.keyPackages.size)
+        assertEquals(0, bob.messenger.keyPackages.oneUseCount())
+    }
+
+    @Test
+    fun theLastResortPackageIsPublishedOnlyOnce() = runBlocking {
+        bob.messenger.keyPackages.publishLastResortOnce()
+        val first = server.lastResorts.getValue(bob.identity.publicKey.hex())
+        bob.messenger.keyPackages.publishLastResortOnce()
+
+        assertArrayEquals(first, server.lastResorts.getValue(bob.identity.publicKey.hex()))
+        assertEquals(1, bob.store.keyPackages.size)
+    }
+
+    @Test
+    fun aOneUsePackageIsStillUsedUpByTheChatItOpens() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        bob.messenger.keyPackages.publishLastResortOnce()
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+
+        assertEquals(1, bob.store.keyPackages.size)
+        assertEquals(0, bob.messenger.keyPackages.oneUseCount())
+    }
+
+    @Test
     fun startingAChatWakesNobodyAndAMessageWakesItsReader() = runBlocking {
         bob.messenger.publishKeyPackages(count = 1)
         alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
         alice.messenger.send("chat-1", hello, Delivery.Wake)
 
         assertEquals(listOf(Delivery.Quiet, Delivery.Wake), server.deliveries)
+    }
+
+    @Test
+    fun aPersonInAnotherCommunityIsReachedThere() = runBlocking {
+        val home = CommunityAddress("https://other.example.dev", "AAAAAAAAAAAAAAAAAAAAAA")
+        bob.messenger.publishKeyPackages(count = 1)
+        alice.store.homeOfOthers = home
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+
+        // The key package, the welcome and the message.
+        assertEquals(listOf(home, home, home), server.homes)
+    }
+
+    @Test
+    fun aBlockedPersonsMessageIsDroppedAndTheChatStillWorksAfterwards() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+
+        bob.store.blocked += alice.identity.publicKey
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+        assertTrue(bob.messenger.collect().items.isEmpty())
+        assertTrue(bob.store.received.isEmpty())
+
+        bob.store.blocked.clear()
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+        assertArrayEquals(hello, bob.messenger.collect().items.single().content)
+    }
+
+    @Test
+    fun aWelcomeCannotTakeOverAChatThatExists() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 2)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+
+        carol.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        assertEquals(1, bob.messenger.collect().unreadable.size)
+
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+        assertArrayEquals(hello, bob.messenger.collect().items.single().content)
+    }
+
+    @Test
+    fun aPersonTakenOutOfAGroupGetsNothingAfterwardsAndTheOthersGoOn() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        carol.messenger.publishKeyPackages(count = 1)
+        val others = listOf(bob.identity.publicKey, carol.identity.publicKey)
+        alice.messenger.startChat("group-1", others)
+        bob.messenger.collect()
+        carol.messenger.collect()
+
+        alice.messenger.removeMembers("group-1", listOf(carol.identity.publicKey))
+        bob.messenger.collect()
+        bob.messenger.send("group-1", hello, Delivery.Wake)
+
+        assertArrayEquals(hello, alice.messenger.collect().items.single().content)
+        assertTrue(carol.messenger.collect().items.isEmpty())
+        assertEquals(2, alice.store.chatMembers("group-1").size)
+        assertEquals(2, bob.store.chatMembers("group-1").size)
+    }
+
+    @Test
+    fun aChatMemberWhoIsNoLongerAContactIsSkippedWhenSending() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        carol.messenger.publishKeyPackages(count = 1)
+        val others = listOf(bob.identity.publicKey, carol.identity.publicKey)
+        alice.messenger.startChat("group-1", others)
+        bob.messenger.collect()
+        carol.messenger.collect()
+
+        alice.store.gone += carol.identity.publicKey
+        alice.messenger.send("group-1", hello, Delivery.Wake)
+
+        assertArrayEquals(hello, bob.messenger.collect().items.single().content)
+        assertTrue(carol.messenger.collect().items.isEmpty())
     }
 
     @Test

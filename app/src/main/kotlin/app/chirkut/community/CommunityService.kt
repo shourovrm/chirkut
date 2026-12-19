@@ -2,7 +2,8 @@ package app.chirkut.community
 
 import app.chirkut.ChirkutApplication
 import app.chirkut.messaging.ChatItem
-import app.chirkut.messaging.MessagingStore
+import app.chirkut.messaging.ChatService
+import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
 import kotlinx.coroutines.CoroutineScope
@@ -15,18 +16,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The community this phone belongs to: starting or joining one, its members, and the loop
- * that fetches messages while the app is on screen. ChirkutApplication keeps one.
+ * One community of this phone: starting or joining it, its members, and the loop that fetches
+ * messages while the app is on screen. Communities keeps one for each database file.
  */
-class CommunityService(app: ChirkutApplication, store: MessagingStore) {
-    private val context = CommunityContext(app, store)
+class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
+    private val context = CommunityContext(app, database)
     private val activator = CommunityActivator(context)
-    private val members = CommunityMembers(context)
 
     /** Sends this member's saved profile and photo to the community. */
     val profile = ProfilePublisher(context)
 
-    private val loop = CommunityLoop(context, activator, members, profile)
+    /** The backup home of the community, and the move to it. */
+    val backup = BackupHome(context)
+    val homes = HomeSwitch(context)
+
+    private val members = CommunityMembers(context, Departures(context, profile), homes, backup)
+    private val invites = InviteMaker(context, backup)
+
+    private val loop = CommunityLoop(context, activator, members, profile, homes)
     private val starter = CommunityStarter(context)
 
     // Changes made from a button must finish even when the screen that asked has gone.
@@ -36,12 +43,16 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
     /** The community, or null when this phone is in none. Waiting until an admin lets it in. */
     val community: StateFlow<CommunityRecord?> = context.state
 
+    /** The member in this community, and their chats. Both are null until they are let in. */
+    val session: Session? get() = context.session
+    val chats: ChatService? get() = context.chats
+
     val memberRecords: Flow<List<MemberRecord>> by lazy { context.members.observe() }
 
     /** Why a change made from a button did not work. */
     val failures: SharedFlow<Problem> = failed
 
-    /** Receives what each visit to the mailbox read. The main session connects it. */
+    /** Receives what each visit to the mailbox read. ChirkutApplication connects it. */
     var onItems: suspend (List<ChatItem>) -> Unit by loop::onItems
 
     /** Loads the saved community and its Session, unless that was done already. */
@@ -55,19 +66,18 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
         loop.visit()
     }
 
-    /** Joins with the text of an invite link. Throws CommunityException with the reason. */
-    suspend fun join(link: String) {
-        val parsed = try {
-            InviteLink.parse(link)
-        } catch (bad: IllegalArgumentException) {
-            throw CommunityException(Problem.BadLink, bad)
-        }
-        starter.join(parsed)
+    /** Asks to join the community of the invite. Throws CommunityException with the reason. */
+    suspend fun join(invite: InviteLink) {
+        starter.join(invite)
+    }
+
+    /** Takes the pass of a guest link, so that this phone can chat with the member who made it. */
+    suspend fun joinAsGuest(link: GuestLink, name: String) {
+        activator.activate(starter.joinAsGuest(link, name))
     }
 
     /** A new invite link for the admin to share. */
-    suspend fun inviteLink(lifetime: InviteLifetime): String =
-        guarded { members.inviteLink(lifetime) }
+    suspend fun inviteLink(terms: InviteTerms): String = guarded { invites.link(terms) }
 
     /** For when a wake-up arrives while the app is not on screen: the mailbox comes first. */
     suspend fun visitOnce() {
@@ -78,19 +88,11 @@ class CommunityService(app: ChirkutApplication, store: MessagingStore) {
     /** Runs the loop; cancel it when the app is neither on screen nor in a call. */
     suspend fun run() = loop.run()
 
-    fun approve(memberKey: ByteArray) = act { members.approve(memberKey) }
-
-    fun remove(memberKey: ByteArray) = act { members.remove(memberKey) }
-
-    fun setRole(memberKey: ByteArray, role: Role) = act { members.setRole(memberKey, role) }
-
-    fun setBlocked(memberKey: ByteArray, blocked: Boolean) =
-        act { members.setBlocked(memberKey, blocked) }
-
-    private fun act(change: suspend () -> Unit) {
+    /** Makes a change to the members that a button asked for; [failures] reports a refusal. */
+    fun changeMembers(change: suspend CommunityMembers.() -> Unit) {
         actions.launch {
             try {
-                change()
+                members.change()
             } catch (refused: ServerException) {
                 failed.tryEmit(problemOf(refused))
             }

@@ -1,4 +1,6 @@
 {
+  // The app installs this server too. Its copy of these settings is
+  // app/src/main/assets/server/metadata.json; change both.
   "name": "chirkut-server",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-20",
@@ -10,7 +12,7 @@
     ]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Community", "Setup"] }],
-  // An empty value means "not set": no wake-up calls, STUN-only call servers.
-  // TURN_KEY_API_TOKEN is a secret and is set with `wrangler secret put`.
-  "vars": { "RELAY_URL": "https://chirkut-push-relay.shourovrm.workers.dev", "TURN_KEY_ID": "" }
+  // An empty value means "not set": no wake-up calls.
+  // TURN_KEY_ID and TURN_KEY_API_TOKEN are secrets, set by the app or with `wrangler secret put`.
+  "vars": { "RELAY_URL": "https://chirkut-push-relay.shourovrm.workers.dev" }
 }

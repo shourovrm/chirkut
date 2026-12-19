@@ -2,21 +2,23 @@ package app.chirkut
 
 import app.chirkut.call.CallPerson
 import app.chirkut.call.CallServices
+import app.chirkut.community.CommunityService
+import app.chirkut.community.ContactCode
 import app.chirkut.community.Session
 import app.chirkut.community.Standing
 import app.chirkut.community.fromBase64Url
 import app.chirkut.community.toBase64Url
+import app.chirkut.community.toOutsideContact
 import app.chirkut.messaging.ChatItem
-import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.CommunityMembers
 import app.chirkut.messaging.Contact
 import app.chirkut.messaging.startPerson
 import app.chirkut.messaging.toHex
 import app.chirkut.settings.AppSettings
-import app.chirkut.settings.SettingsRepository
+import app.chirkut.storage.CallHistoryDao
 import app.chirkut.storage.CommunityContacts
 import app.chirkut.storage.CommunityMemberDao
-import kotlinx.coroutines.flow.first
+import app.chirkut.storage.outsider
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -36,32 +38,45 @@ internal class StoredMembers(private val dao: CommunityMemberDao, ownKey: ByteAr
 
     override suspend fun isAdmin(memberKey: ByteArray): Boolean =
         dao.byKey(memberKey.toBase64Url())?.roleOf() == Standing.Admin
+
+    override suspend fun outsiders(): List<Contact> =
+        dao.outsiders().filterNot { it.removed }.map { it.toContact() }
+
+    override suspend fun saveOutsider(code: ContactCode) = dao.saveOutsider(code.toOutsideContact())
+
+    override suspend fun removeOutsider(memberKey: ByteArray) {
+        dao.outsider(memberKey)?.let { dao.saveOutsider(it.asRemoved()) }
+    }
 }
 
-/** What the call center asks of the rest of the app. */
-internal class AppCallServices(private val app: ChirkutApplication) : CallServices {
-    override fun session(): Session? = app.session
+/** What the call center asks of the rest of the app, for a call in one community. */
+internal class AppCallServices(
+    private val app: ChirkutApplication,
+    private val community: CommunityService
+) : CallServices {
+    override val history: CallHistoryDao = community.database.callHistory()
+
+    override fun session(): Session? = community.session
 
     override suspend fun chatWith(memberKey: ByteArray): String {
-        val chats = checkNotNull(ChatServices.current) { "no community session" }
+        val chats = checkNotNull(community.chats) { "no community session" }
         val contact = checkNotNull(chats.members.contact(memberKey)) { "not a known member" }
         return chats.startPerson(contact)
     }
 
     override suspend fun hasChatWith(memberKey: ByteArray): Boolean =
-        ChatServices.current?.storage?.members?.personChatWith(memberKey.toHex()) != null
+        community.chats?.storage?.members?.personChatWith(memberKey.toHex()) != null
 
     override suspend fun nameOf(memberKey: ByteArray): String =
-        ChatServices.current?.members?.contact(memberKey)?.name
+        community.chats?.members?.contact(memberKey)?.name
             ?: memberKey.toBase64Url().take(SHORT_KEY_LENGTH)
 
-    override fun ownKey(): ByteArray? = app.session?.self?.publicKey
+    override fun ownKey(): ByteArray? = community.session?.self?.publicKey
 
     override suspend fun people(): List<CallPerson> =
-        ChatServices.current?.members?.everyone().orEmpty().map { CallPerson(it.key, it.name) }
+        community.chats?.members?.everyone().orEmpty().map { CallPerson(it.key, it.name) }
 
-    override suspend fun settings(): AppSettings =
-        SettingsRepository(app.database.settings()).settings.first()
+    override suspend fun settings(): AppSettings = app.settings()
 
     override fun appOnScreen(): Boolean = app.onScreen.value
 }

@@ -18,6 +18,7 @@ const val THEME_ROUTE = "settings/appearance/theme"
 const val SKIN_ROUTE = "settings/appearance/skin"
 const val COMMUNITIES_ROUTE = "settings/communities"
 const val COMMUNITY_SKIN_ROUTE = "settings/community-skin"
+const val BACKUP_HOME_ROUTE = "settings/backup-home"
 const val STORAGE_ROUTE = "settings/storage"
 const val ABOUT_ROUTE = "settings/about"
 const val TEST_REPORTS_ROUTE = "settings/test-reports"
@@ -72,6 +73,7 @@ private fun NavGraphBuilder.privacyAndAppearanceScreens(
 private fun NavGraphBuilder.communityScreens(nav: SettingsNav, actions: SettingsActions) {
     composable(COMMUNITIES_ROUTE) { CommunitiesScreen(nav, actions.communities) }
     composable(COMMUNITY_SKIN_ROUTE) { CommunitySkinScreen(nav) }
+    composable(BACKUP_HOME_ROUTE) { BackupHomeScreen(nav) }
     composable(COMMUNITY_PATTERN) { entry ->
         val name = entry.arguments?.getString(COMMUNITY_NAME).orEmpty()
         CommunitySettingsScreen(name, nav, actions.communities)

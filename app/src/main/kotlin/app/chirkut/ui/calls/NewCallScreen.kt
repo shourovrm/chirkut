@@ -50,7 +50,7 @@ private class ChosenCall(val person: CallPerson, val video: Boolean)
 @Composable
 private fun RealMembers(center: CallCenter, padding: PaddingValues) {
     val people by produceState(initialValue = emptyList<CallPerson>(), center) {
-        value = center.people()
+        value = center.services.people()
     }
     val failed by center.couldNotStart.collectAsState()
     var chosen by remember { mutableStateOf<ChosenCall?>(null) }

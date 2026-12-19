@@ -1,5 +1,7 @@
 package app.chirkut.messaging
 
+import app.chirkut.community.CommunityAddress
+
 /** What a message says. Every content has an id and the sender's clock; docs/messaging.md. */
 sealed interface Content {
     val id: String
@@ -7,13 +9,17 @@ sealed interface Content {
     val kind: String
 }
 
-/** A file that was sealed and uploaded. fileKey is base64url without padding. */
+/**
+ * A file that was sealed and uploaded. fileKey is base64url without padding. home is the
+ * community that holds the file; a file sent by an older version does not say.
+ */
 data class SealedFile(
     val fileId: String,
     val fileKey: String,
     val name: String,
     val size: Long,
-    val mime: String
+    val mime: String,
+    val home: CommunityAddress? = null
 )
 
 /**
@@ -157,6 +163,12 @@ data class ChatInfoBody(
     override val kind: String get() = KIND_CHAT
 }
 
+/** The sender's own contact code, for a person in another community who could not answer else. */
+data class ContactBody(override val id: String, override val at: Long, val code: String) :
+    Content {
+    override val kind: String get() = KIND_CONTACT
+}
+
 /** A kind this version does not know. The conversation shows it as one plain line. */
 data class UnknownBody(override val id: String, override val at: Long, override val kind: String) :
     Content
@@ -176,6 +188,7 @@ const val KIND_CALL = "call"
 const val KIND_CHAT = "chat"
 const val KIND_REACTION = "reaction"
 const val KIND_SKIN = "skin"
+const val KIND_CONTACT = "contact"
 
 /** True for contents that are shown as a message. The rest change something else. */
 val Content.isShown: Boolean
@@ -186,4 +199,5 @@ val Content.isShown: Boolean
         this !is CallBody &&
         this !is ReactionBody &&
         this !is SkinBody &&
-        this !is ChatInfoBody
+        this !is ChatInfoBody &&
+        this !is ContactBody

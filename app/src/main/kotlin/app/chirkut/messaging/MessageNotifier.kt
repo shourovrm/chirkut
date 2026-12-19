@@ -8,7 +8,6 @@ import androidx.core.app.NotificationCompat
 import app.chirkut.R
 import app.chirkut.settings.AppSettings
 import app.chirkut.settings.NotificationContent
-import app.chirkut.storage.ChatDao
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.StoredChat
 import app.chirkut.ui.openChatIntent
@@ -28,12 +27,12 @@ private class Arrival(
 
 /**
  * Shows a notification for each new message, as the saved notification settings allow.
- * Tapping it opens the chat.
+ * Tapping it opens the chat. [communityName] is null when this phone is in one community only.
  */
 class MessageNotifier(
     private val context: Context,
-    private val chats: ChatDao,
-    private val members: CommunityMembers
+    private val chats: ChatService,
+    private val communityName: String?
 ) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
@@ -52,10 +51,13 @@ class MessageNotifier(
         }
     }
 
+    // Only a message the chat kept notifies: a notice from someone who is not an admin was
+    // removed again before this runs.
     private suspend fun arrivalOf(item: ChatItem, content: Content): Arrival? {
         val preview = previewOf(content)
-        val chat = chats.chat(item.chatId)
-        if (preview == null || chat == null) return null
+        val chat = chats.storage.chats.chat(item.chatId)
+        val kept = chats.storage.messages.byId(content.id) != null
+        if (preview == null || chat == null || !kept) return null
         return Arrival(content.id, chat, item.senderKey, preview)
     }
 
@@ -85,6 +87,9 @@ class MessageNotifier(
             .setContentIntent(openChatIntent(context, arrival.chat.id))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setPublicVersion(lockScreenVersion())
+        if (settings.notificationContent != NotificationContent.Nothing) {
+            builder.setSubText(communityName)
+        }
         // Only admins post in the announcements chat, so it has nothing to reply to.
         if (arrival.chat.kind != ChatKind.Announcements) {
             builder.addAction(replyAction(context, arrival.chat.id, id))
@@ -114,7 +119,7 @@ class MessageNotifier(
     }
 
     private suspend fun senderPrefix(senderKey: ByteArray): String =
-        members.contact(senderKey)?.name?.let { "$it: " }.orEmpty()
+        chats.members.contact(senderKey)?.name?.let { "$it: " }.orEmpty()
 
     // Only what is shown in a chat as a message makes a notification.
     private fun previewOf(content: Content): String? = when (content) {

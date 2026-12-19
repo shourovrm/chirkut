@@ -1,5 +1,6 @@
 package app.chirkut.ui.chats
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -29,7 +30,7 @@ import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.conversation.InputField
 import app.chirkut.ui.theme.Spacing
 
-/** Lists the community's members to start a chat with. New group comes first. */
+/** Lists the people to start a chat with. New group and the contact codes come first. */
 @Composable
 fun NewChatScreen(people: List<Person>, actions: NewChatActions) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -43,10 +44,7 @@ fun NewChatScreen(people: List<Person>, actions: NewChatActions) {
                 InputField(query, onChange = { query = it }, label = R.string.action_search)
             }
             LazyColumn {
-                if (query.isBlank()) {
-                    item { NewGroupRow(actions.onNewGroup) }
-                    item { MessageYourselfRow(actions.onMessageYourself) }
-                }
+                if (query.isBlank()) item { ActionRows(actions) }
                 items(peopleMatching(people, query)) { person ->
                     MemberRow(person.member, onClick = { actions.onOpen(person) })
                 }
@@ -59,21 +57,22 @@ private fun peopleMatching(people: List<Person>, query: String): List<Person> =
     people.filter { it.member.name.contains(query.trim(), ignoreCase = true) }
 
 @Composable
-private fun NewGroupRow(onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.chats_new_group)) },
-        modifier = Modifier.clickable(onClick = onClick),
-        leadingContent = { IconBlock(R.drawable.ic_group) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-    )
+private fun ActionRows(actions: NewChatActions) {
+    Column {
+        ActionRow(R.string.chats_new_group, R.drawable.ic_group, actions.onNewGroup)
+        ActionRow(R.string.chats_message_yourself, R.drawable.ic_person, actions.onMessageYourself)
+        ActionRow(R.string.people_scan_code, R.drawable.ic_qr_code_scanner, actions.codes.onScan)
+        ActionRow(R.string.contact_my_code, R.drawable.ic_qr_code, actions.codes.onShowOwn)
+        ActionRow(R.string.guest_link, R.drawable.ic_person_add, actions.codes.onGuestLink)
+    }
 }
 
 @Composable
-private fun MessageYourselfRow(onClick: () -> Unit) {
+private fun ActionRow(@StringRes label: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(stringResource(R.string.chats_message_yourself)) },
+        headlineContent = { Text(stringResource(label)) },
         modifier = Modifier.clickable(onClick = onClick),
-        leadingContent = { IconBlock(R.drawable.ic_person) },
+        leadingContent = { IconBlock(icon) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent)
     )
 }

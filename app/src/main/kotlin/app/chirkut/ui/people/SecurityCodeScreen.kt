@@ -40,7 +40,7 @@ data class SecurityCodeActions(
 
 @Composable
 fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions, scanFailed: Boolean = false) {
-    val name = rememberRoster().member(memberId).name
+    val check = rememberSecurityCheck(memberId)
     Scaffold(
         topBar = { BackTopBar(actions.onBack, stringResource(R.string.people_security_code)) }
     ) { padding ->
@@ -50,7 +50,7 @@ fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions, scanFailed: 
                 .padding(padding)
                 .padding(Spacing.dp16)
         ) {
-            CodeAndNumbers(name, scanFailed, Modifier.weight(1f))
+            if (check != null) CodeAndNumbers(check, scanFailed, Modifier.weight(1f))
             Button(
                 onClick = actions.onScan,
                 modifier = Modifier.fillMaxWidth(),
@@ -71,17 +71,17 @@ fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions, scanFailed: 
 }
 
 @Composable
-private fun CodeAndNumbers(name: String, scanFailed: Boolean, modifier: Modifier) {
+private fun CodeAndNumbers(check: SecurityCheck, scanFailed: Boolean, modifier: Modifier) {
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.dp24)
     ) {
-        QrCode(PeopleSample.SECURITY_NUMBER, Modifier.size(PeopleSizes.qrBlock))
-        SecurityNumber(PeopleSample.SECURITY_NUMBER)
+        QrCode(check.number, Modifier.size(PeopleSizes.qrBlock))
+        SecurityNumber(check.number)
         if (scanFailed) ScanFailed()
         Text(
-            text = stringResource(R.string.people_security_hint, name),
+            text = stringResource(R.string.people_security_hint, check.name),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

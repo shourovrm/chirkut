@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,22 +36,36 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import app.chirkut.R
 import app.chirkut.community.InviteLifetime
+import app.chirkut.community.InvitePeople
+import app.chirkut.community.InviteTerms
+import app.chirkut.community.Problem
 import app.chirkut.qr.QrCode
 import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
+import app.chirkut.update.LATEST_APK
+import app.chirkut.update.LATEST_RELEASE
 import kotlinx.coroutines.launch
 
 @Composable
 fun InviteScreen(onBack: () -> Unit) {
     var lifetime by rememberSaveable { mutableStateOf(InviteLifetime.Day) }
-    val invite = rememberInvite(lifetime)
+    var people by rememberSaveable { mutableStateOf(InvitePeople.One) }
+    val invite = rememberInvite(InviteTerms(lifetime, people))
+    val onChoose: (InviteTerms) -> Unit = { terms ->
+        lifetime = terms.lifetime
+        people = terms.people
+    }
     Scaffold(topBar = { BackTopBar(onBack, stringResource(R.string.action_invite)) }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (invite) {
-                is InviteState.Ready -> InviteContent(invite) { lifetime = it }
-                InviteState.Making -> MakingInvite(lifetime) { lifetime = it }
+                is InviteState.Ready -> InviteContent(invite, onChoose)
+                InviteState.Making -> MakingInvite(InviteTerms(lifetime, people), onChoose)
                 InviteState.AdminsOnly -> Notice(R.string.phone_admin_only_invite)
-                is InviteState.Failed -> Notice(invite.problem.message)
+                is InviteState.Failed -> FailedInvite(
+                    invite.problem,
+                    InviteTerms(lifetime, people),
+                    onChoose
+                )
             }
         }
     }
@@ -72,17 +84,17 @@ private fun BoxScope.Notice(@StringRes message: Int) {
 }
 
 @Composable
-private fun InviteContent(invite: InviteState.Ready, onChoose: (InviteLifetime) -> Unit) {
+private fun InviteContent(invite: InviteState.Ready, onChoose: (InviteTerms) -> Unit) {
     Column(Modifier.fillMaxSize().padding(Spacing.dp16)) {
-        LifetimeChoices(invite.lifetime, onChoose)
+        TermsChoices(invite.terms, onChoose)
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
         ) {
             QrCode(invite.link, Modifier.size(PeopleSizes.qrBlock))
             Text(invite.communityName, style = MaterialTheme.typography.titleMedium)
-            LifetimeNotes(invite.lifetime)
+            TermsNotes(invite.terms)
         }
         InviteButtons(invite)
     }
@@ -90,40 +102,40 @@ private fun InviteContent(invite: InviteState.Ready, onChoose: (InviteLifetime) 
 
 // The choices stay on screen while the new link is made, so the person sees what was chosen.
 @Composable
-private fun MakingInvite(lifetime: InviteLifetime, onChoose: (InviteLifetime) -> Unit) {
+private fun MakingInvite(terms: InviteTerms, onChoose: (InviteTerms) -> Unit) {
     Column(Modifier.fillMaxSize().padding(Spacing.dp16)) {
-        LifetimeChoices(lifetime, onChoose)
+        TermsChoices(terms, onChoose)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
     }
 }
 
+// The choices stay, because another choice may work where this one did not.
 @Composable
-private fun LifetimeChoices(selected: InviteLifetime, onChoose: (InviteLifetime) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.dp8, Alignment.CenterHorizontally)
-    ) {
-        for (lifetime in InviteLifetime.entries) {
-            FilterChip(
-                selected = lifetime == selected,
-                onClick = { onChoose(lifetime) },
-                label = { Text(stringResource(lifetime.label())) },
-                shape = MaterialTheme.shapes.small
-            )
-        }
+private fun FailedInvite(problem: Problem, terms: InviteTerms, onChoose: (InviteTerms) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(Spacing.dp16)) {
+        TermsChoices(terms, onChoose)
+        Box(Modifier.weight(1f).fillMaxWidth()) { Notice(problem.message) }
     }
 }
 
 @Composable
-private fun LifetimeNotes(lifetime: InviteLifetime) {
+private fun TermsNotes(terms: InviteTerms) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.dp4)
     ) {
-        val works = stringResource(R.string.people_invite_works, stringResource(lifetime.label()))
-        Text(works, style = MaterialTheme.typography.bodyMedium)
+        val works = when (terms.people) {
+            InvitePeople.One -> R.string.people_invite_works
+            InvitePeople.Group -> R.string.people_invite_works_group
+        }
+        val lifetime = stringResource(terms.lifetime.label())
+        Text(
+            text = stringResource(works, lifetime),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center
+        )
         Text(
             text = stringResource(R.string.people_invite_replaces),
             style = MaterialTheme.typography.bodySmall,
@@ -133,19 +145,18 @@ private fun LifetimeNotes(lifetime: InviteLifetime) {
     }
 }
 
-@StringRes
-private fun InviteLifetime.label(): Int = when (this) {
-    InviteLifetime.Hour -> R.string.people_invite_hour
-    InviteLifetime.Day -> R.string.people_invite_day
-    InviteLifetime.Week -> R.string.people_invite_week
-}
-
 @Composable
 private fun InviteButtons(invite: InviteState.Ready) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val inviteText = stringResource(R.string.people_invite_text, invite.communityName, invite.link)
+    val inviteText = stringResource(
+        R.string.people_invite_text,
+        invite.communityName,
+        invite.link,
+        LATEST_APK,
+        LATEST_RELEASE
+    )
     Button(
         onClick = { context.startActivity(shareIntent(inviteText)) },
         modifier = Modifier.fillMaxWidth(),
@@ -166,10 +177,10 @@ private fun InviteButtons(invite: InviteState.Ready) {
     }
 }
 
-// Opens the Android share sheet with the invite text.
-private fun shareIntent(inviteText: String): Intent {
+// Opens the Android share sheet with a text that carries a link.
+internal fun shareIntent(text: String): Intent {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_TEXT, inviteText)
+        .putExtra(Intent.EXTRA_TEXT, text)
     return Intent.createChooser(send, null)
 }

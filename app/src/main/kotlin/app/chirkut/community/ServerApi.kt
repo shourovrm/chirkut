@@ -16,13 +16,30 @@ enum class InviteLifetime(val seconds: Long) {
     Week(WEEK_SECONDS)
 }
 
+private const val GROUP_SIZE = 50
+private const val WEEK_DAYS = 7
+private const val MONTH_DAYS = 30
+
+/** How many people can ask to join with one invite. The server allows these two. */
+enum class InvitePeople(val count: Int) {
+    One(1),
+    Group(GROUP_SIZE)
+}
+
+data class InviteTerms(val lifetime: InviteLifetime, val people: InvitePeople)
+
 /** A member as the server lists them. profile is sealed: see docs/messaging.md. */
 class ListedMember(val key: ByteArray, val role: Role, val profile: ByteArray)
 
 /** A person who asked to join and waits for an admin. */
 class WaitingPerson(val key: ByteArray, val profile: ByteArray)
 
-class MemberList(val members: List<ListedMember>, val waiting: List<WaitingPerson>)
+/** [records] are the signed admin decisions in order: see AdminRecord. */
+class MemberList(
+    val members: List<ListedMember>,
+    val waiting: List<WaitingPerson>,
+    val records: List<AdminRecord> = emptyList()
+)
 
 /** One sealed message waiting in the mailbox. receivedAt is told in this phone's clock. */
 class WaitingMessage(val id: String, val message: ByteArray, val receivedAt: Long)
@@ -44,13 +61,16 @@ interface MemberDirectory {
 
     suspend fun members(): MemberList
 
-    suspend fun approve(memberKey: ByteArray)
+    suspend fun approve(memberKey: ByteArray, record: AdminRecord)
 
-    suspend fun remove(memberKey: ByteArray)
+    suspend fun remove(memberKey: ByteArray, record: AdminRecord)
 
-    suspend fun setRole(memberKey: ByteArray, role: Role)
+    suspend fun setRole(memberKey: ByteArray, role: Role, record: AdminRecord)
 
-    suspend fun newInvite(lifetime: InviteLifetime): String
+    /** A record that is not the answer to one decision: the first record, or the backup home. */
+    suspend fun addRecord(record: AdminRecord)
+
+    suspend fun newInvite(terms: InviteTerms): String
 
     suspend fun updateOwnRecord(record: OwnRecord)
 }
@@ -62,15 +82,25 @@ interface MemberDirectory {
  */
 enum class Delivery { Urgent, Wake, Quiet }
 
-/** Where a sealed message goes: the recipient's member key and their delivery token. */
-class MailboxAddress(val memberKey: ByteArray, val deliveryToken: ByteArray)
+/**
+ * Where a sealed message goes: the recipient's member key and their delivery token, and the
+ * community they are in when it is not this one.
+ */
+class MailboxAddress(
+    val memberKey: ByteArray,
+    val deliveryToken: ByteArray,
+    val home: CommunityAddress? = null
+)
 
 /** Sealed messages and the one-use key packages that start a chat. */
 interface Mailboxes {
     suspend fun uploadKeyPackages(keyPackages: List<ByteArray>)
 
-    /** Takes one of that member's key packages. Null when they have none left. */
-    suspend fun takeKeyPackage(memberKey: ByteArray): ByteArray?
+    /** Replaces the member's last-resort key package, which is handed out when no other is left. */
+    suspend fun uploadLastResortKeyPackage(keyPackage: ByteArray)
+
+    /** Takes one of that person's key packages. Null when they have none left. */
+    suspend fun takeKeyPackage(of: MailboxAddress): ByteArray?
 
     /** Sealed sending: carries the recipient's delivery token and no sign of the sender. */
     suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery)
@@ -80,11 +110,38 @@ interface Mailboxes {
     suspend fun acknowledge(messageIds: List<String>)
 }
 
+/** How long a guest pass lasts. The server allows these three. */
+enum class GuestLifetime(val days: Int) {
+    Day(1),
+    Week(WEEK_DAYS),
+    Month(MONTH_DAYS)
+}
+
+/** A guest pass as it was made: [pass] goes into the guest link; [endsAt] is the server's clock. */
+class NewGuestPass(val pass: String, val endsAt: Long)
+
+/** One pass of this member. [key] is null until the guest has taken it. */
+class ListedGuest(val key: ByteArray?, val endsAt: Long)
+
+/** A member lends a mailbox on their server to a person who is in no community, for a while. */
+interface GuestPasses {
+    suspend fun newGuestPass(lifetime: GuestLifetime): NewGuestPass
+
+    suspend fun guestPasses(): List<ListedGuest>
+
+    /** Deletes the pass and the guest's mailbox. ServerException 404: not this member's. */
+    suspend fun endGuestPass(guestKey: ByteArray)
+
+    /** The guest's side: takes the pass for this phone's key and delivery token. */
+    suspend fun redeemGuestPass(pass: String, deliveryTokenHash: ByteArray)
+}
+
 /** Encrypted files, and the relay addresses a call may need. */
 interface FilesAndRelays {
     suspend fun uploadFile(encrypted: ByteArray): String
 
-    suspend fun downloadFile(fileId: String): ByteArray
+    /** [home] is the community that holds the file when it is not this one. */
+    suspend fun downloadFile(fileId: String, home: CommunityAddress? = null): ByteArray
 
     suspend fun callRelays(): List<CallRelay>
 }
@@ -96,7 +153,9 @@ interface FilesAndRelays {
 interface ServerApi :
     MemberDirectory,
     Mailboxes,
-    FilesAndRelays
+    FilesAndRelays,
+    GuestPasses,
+    BackupHomes
 
 class ServerException(val status: Int, message: String, cause: Throwable? = null) :
     Exception(message, cause)

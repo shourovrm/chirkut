@@ -21,6 +21,7 @@ import app.chirkut.ui.people.MemberLinks
 import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.ROUTE_BLOCKED
 import app.chirkut.ui.people.ROUTE_EDIT_PROFILE
+import app.chirkut.ui.people.contactScreens
 import app.chirkut.ui.people.peopleScreens
 import app.chirkut.ui.people.securityCodeRoute
 import app.chirkut.ui.settings.CommunityActions
@@ -28,7 +29,7 @@ import app.chirkut.ui.settings.PhoneActions
 import app.chirkut.ui.settings.SettingsActions
 import app.chirkut.ui.settings.settingsScreens
 import app.chirkut.ui.start.JOIN_SCAN
-import app.chirkut.ui.start.START_GUIDE
+import app.chirkut.ui.start.START_PLACE
 import app.chirkut.ui.start.startAndCallScreens
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -44,6 +45,7 @@ internal fun NavGraphBuilder.featureScreens(navController: NavHostController, ce
     callEngineScreens(navController, center)
     announcementsScreens(navController, isAdmin = true)
     peopleScreens(navController, memberLinks(navController))
+    contactScreens(navController)
     startAndCallScreens(navController)
     settingsScreens(
         navController,
@@ -56,7 +58,7 @@ internal fun NavGraphBuilder.featureScreens(navController: NavHostController, ce
             phone = PhoneActions(onTestCall = { navController.navigate(TEST_CALL_ROUTE) }),
             communities = CommunityActions(
                 onJoin = { navController.navigate(JOIN_SCAN) },
-                onStart = { navController.navigate(START_GUIDE) }
+                onStart = { navController.navigate(START_PLACE) }
             )
         )
     )
@@ -76,7 +78,8 @@ private fun NavHostController.message(memberId: Int) {
 
 // In a real community a member's id is their place in the stored member list.
 private suspend fun ChatService.chatWithMember(context: Context, memberId: Int): String {
-    val stored = (context.applicationContext as ChirkutApplication).database.communityMembers()
+    val app = context.applicationContext as ChirkutApplication
+    val stored = app.communities.shown.value.database.communityMembers()
     val key = stored.all()[memberId].memberKey.fromBase64Url()
     val contact = checkNotNull(members.contact(key)) { "this member cannot be written to yet" }
     return startPerson(contact)

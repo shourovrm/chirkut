@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,6 +61,13 @@ private fun WelcomeButtons(actions: WelcomeActions) {
         shape = MaterialTheme.shapes.medium
     ) {
         Text(stringResource(R.string.action_join_community))
+    }
+    OutlinedButton(
+        onClick = actions.onStart,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Text(stringResource(R.string.start_action_start))
     }
     TextButton(onClick = actions.onSkip, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.start_skip))

@@ -30,18 +30,21 @@ import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.PersonAvatar
+import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 import java.time.LocalDateTime
 
 /**
- * The Calls tab: the history of calls. A tap on a row opens the call info of that person;
- * the button at its end calls them back.
+ * The Calls tab: the history of calls in the community that is shown. A tap on a row opens the
+ * call info of that person; the button at its end calls them back.
  */
 @Composable
 fun CallsScreen(onOpenCall: (memberKey: String) -> Unit, modifier: Modifier = Modifier) {
     val center = LocalCallCenter.current ?: return
-    val entries by center.history.collectAsState(initial = emptyList())
+    val service = rememberCommunityService()
+    val entries by remember(service) { service.database.callHistory().observeAll() }
+        .collectAsState(initial = emptyList())
     val now = LocalDateTime.now()
     val yesterday = stringResource(R.string.calls_yesterday)
     var chosen by remember { mutableStateOf<CallHistoryEntry?>(null) }

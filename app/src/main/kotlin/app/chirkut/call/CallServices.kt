@@ -2,13 +2,17 @@ package app.chirkut.call
 
 import app.chirkut.community.Session
 import app.chirkut.settings.AppSettings
+import app.chirkut.storage.CallHistoryDao
 
 /** A member of the community, as a call shows them. */
 class CallPerson(val key: ByteArray, val name: String)
 
-/** What the call center needs from the rest of the app. The main session implements it. */
+/** What the call center needs from the rest of the app, for the calls of one community. */
 interface CallServices {
-    /** The current community session, or null when the person has not joined. */
+    /** Where the calls of this community are noted. */
+    val history: CallHistoryDao
+
+    /** The member in this community, or null when the person has not been let in. */
     fun session(): Session?
 
     /** The id of the one-to-one chat with this member; the chat is started when none exists. */

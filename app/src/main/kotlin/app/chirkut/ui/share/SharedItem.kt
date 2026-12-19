@@ -1,5 +1,6 @@
 package app.chirkut.ui.share
 
+import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -29,10 +30,15 @@ object PendingShare {
     fun take(): SharedItem? = item.also { item = null }
 }
 
-/** The item of a share intent from another app, or null for any other intent. */
-fun sharedItemOf(intent: Intent?): SharedItem? {
+/**
+ * The item of a share intent from another app, or null for any other intent. A file is taken
+ * only from another app's content provider: a file:// link or one of [ownFiles] could make this
+ * app send its own private files.
+ */
+fun sharedItemOf(intent: Intent?, ownFiles: String): SharedItem? {
     if (intent?.action != Intent.ACTION_SEND) return null
     val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        ?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT && it.authority != ownFiles }
     val text = intent.getStringExtra(Intent.EXTRA_TEXT)
     return when {
         stream != null -> SharedItem.Media(stream, intent.type.orEmpty())

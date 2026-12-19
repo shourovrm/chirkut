@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import app.chirkut.community.CommunityException
 import app.chirkut.community.CommunityService
-import app.chirkut.community.InviteLifetime
+import app.chirkut.community.InviteTerms
 import app.chirkut.community.Problem
 import app.chirkut.community.Standing
 import app.chirkut.sample.SampleData
@@ -20,25 +20,25 @@ sealed interface InviteState {
 
     class Failed(val problem: Problem) : InviteState
 
-    class Ready(val communityName: String, val link: String, val lifetime: InviteLifetime) :
+    class Ready(val communityName: String, val link: String, val terms: InviteTerms) :
         InviteState
 }
 
 /**
- * A new invite link that works for [lifetime] when this phone is the admin of a real
- * community, otherwise the sample link. Opening the screen, or choosing another lifetime,
+ * A new invite link with these [terms] when this phone is the admin of a real
+ * community, otherwise the sample link. Opening the screen, or choosing other terms,
  * makes a new link, and the one made before stops working.
  */
 @Composable
-fun rememberInvite(lifetime: InviteLifetime): InviteState {
+fun rememberInvite(terms: InviteTerms): InviteState {
     val service = rememberCommunityService()
     val community by service.community.collectAsState()
     val current = community
     return when {
         current == null ->
-            InviteState.Ready(SampleData.COMMUNITY_NAME, PeopleSample.INVITE_LINK, lifetime)
+            InviteState.Ready(SampleData.COMMUNITY_NAME, PeopleSample.INVITE_LINK, terms)
         current.standingOf() != Standing.Admin -> InviteState.AdminsOnly
-        else -> madeInvite(service, current.name, lifetime)
+        else -> madeInvite(service, current.name, terms)
     }
 }
 
@@ -46,21 +46,21 @@ fun rememberInvite(lifetime: InviteLifetime): InviteState {
 private fun madeInvite(
     service: CommunityService,
     communityName: String,
-    lifetime: InviteLifetime
+    terms: InviteTerms
 ): InviteState {
     // A new choice restarts this block and cancels the request of the old one, so a slow
     // earlier answer cannot replace the later choice.
-    val invite by produceState<InviteState>(InviteState.Making, service, lifetime) {
+    val invite by produceState<InviteState>(InviteState.Making, service, terms) {
         // The value of the old choice stays until this one is set; the old link must not show.
         value = InviteState.Making
         value = try {
-            InviteState.Ready(communityName, service.inviteLink(lifetime), lifetime)
+            InviteState.Ready(communityName, service.inviteLink(terms), terms)
         } catch (failed: CommunityException) {
             InviteState.Failed(failed.problem)
         }
     }
     // The block starts after the first frame of a new choice, which still holds the old link.
     val made = invite
-    if (made is InviteState.Ready && made.lifetime != lifetime) return InviteState.Making
+    if (made is InviteState.Ready && made.terms != terms) return InviteState.Making
     return made
 }

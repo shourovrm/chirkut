@@ -1,0 +1,11 @@
+{
+  "main_module": "index.js",
+  "compatibility_date": "2026-11-20",
+  "observability": { "enabled": true },
+  "bindings": [
+    { "type": "durable_object_namespace", "name": "COMMUNITY", "class_name": "Community" },
+    { "type": "durable_object_namespace", "name": "SETUP", "class_name": "Setup" },
+    { "type": "plain_text", "name": "RELAY_URL", "text": "https://chirkut-push-relay.shourovrm.workers.dev" }
+  ],
+  "migrations": { "new_tag": "v1", "new_sqlite_classes": ["Community", "Setup"] }
+}

@@ -30,7 +30,9 @@ class OpenChat(
     val memberCount: Int?,
     val link: ChatLink?,
     // The chat with oneself: no calls, and no one to show message info about.
-    val selfChat: Boolean = false
+    val selfChat: Boolean = false,
+    // A line under the name, such as when a guest chat ends.
+    val note: String? = null
 )
 
 /** Ties an open conversation to the real chat of the ChatService. Null for sample chats. */

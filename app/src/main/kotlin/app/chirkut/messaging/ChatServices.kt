@@ -1,16 +1,13 @@
 package app.chirkut.messaging
 
-import app.chirkut.community.Session
-import app.chirkut.media.FileVault
 import app.chirkut.storage.ChirkutDatabase
-import java.io.File
 
+/** Where sealed files are opened to, inside the app's own files. */
 internal const val CHAT_FILES = "chat-files"
 
 /**
- * The ChatService of the running app. The code that sets ChirkutApplication.session sets it
- * too, and clears it when the member leaves the community. Screens show the sample chats
- * while it is null.
+ * The ChatService of the community that is shown. Communities sets it. Screens show the sample
+ * chats while it is null.
  */
 object ChatServices {
     @Volatile
@@ -20,7 +17,3 @@ object ChatServices {
 /** The MessagingStore for the session's Messenger. contacts is the member table's lookup. */
 fun ChirkutDatabase.roomMessagingStore(contacts: suspend (ByteArray) -> Contact?) =
     RoomMessagingStore(this, contacts)
-
-/** Where sealed files are opened to, inside the app's own files. */
-fun chatVault(filesDir: File, session: Session) =
-    FileVault(File(filesDir, CHAT_FILES), session.server)

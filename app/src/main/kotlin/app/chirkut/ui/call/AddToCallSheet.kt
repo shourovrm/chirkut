@@ -43,7 +43,7 @@ private const val IN_CALL_ALPHA = 0.38f
 fun AddToCallSheet(inCall: List<String>, onDismiss: () -> Unit) {
     val center = LocalCallCenter.current ?: return
     val people by produceState(initialValue = emptyList<CallPerson>(), center) {
-        value = center.people()
+        value = center.services.people()
     }
     var search by rememberSaveable { mutableStateOf("") }
     val shown = people.filter { it.name.contains(search.trim(), ignoreCase = true) }

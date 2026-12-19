@@ -66,17 +66,27 @@ private fun NavGraphBuilder.securityCodeScreens(navController: NavHostController
     val back: () -> Unit = { navController.popBackStack() }
     composable(ROUTE_SECURITY_CODE, memberArguments) { entry ->
         val memberId = entry.memberId()
+        val check = rememberSecurityCheck(memberId)
         val actions = SecurityCodeActions(
             onBack = back,
             onScan = { navController.navigate("security_code/$memberId/scan") },
-            onNumbersMatch = back
+            onNumbersMatch = {
+                check?.confirm()
+                back()
+            }
         )
         val scanFailed by entry.savedStateHandle.getStateFlow(SCAN_FAILED, false).collectAsState()
         SecurityCodeScreen(memberId, actions, scanFailed)
     }
-    composable(ROUTE_SECURITY_SCAN, memberArguments) {
+    composable(ROUTE_SECURITY_SCAN, memberArguments) { entry ->
+        val memberId = entry.memberId()
+        val check = rememberSecurityCheck(memberId)
         QrScannerScreen(
-            onResult = { scanned -> navController.finishSecurityScan(scanned) },
+            onResult = { scanned ->
+                val matches = check != null && scanned == check.number
+                if (matches) check?.confirm()
+                navController.finishSecurityScan(matches)
+            },
             onBack = back
         )
     }
@@ -84,8 +94,8 @@ private fun NavGraphBuilder.securityCodeScreens(navController: NavHostController
 
 // A matching code ends the check, as Numbers match does. Any other code returns to the code
 // screen, which says so.
-private fun NavHostController.finishSecurityScan(scanned: String) {
-    if (scanned == PeopleSample.SECURITY_NUMBER) {
+private fun NavHostController.finishSecurityScan(matches: Boolean) {
+    if (matches) {
         popBackStack(ROUTE_SECURITY_CODE, inclusive = true)
         return
     }

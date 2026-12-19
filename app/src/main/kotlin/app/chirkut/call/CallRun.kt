@@ -11,16 +11,18 @@ import app.chirkut.storage.CallWho
 const val RING_MILLIS = 45_000L
 
 /**
- * What the call center knows of the one call it holds. [party] is the person the call was
- * made to or came from; the others in it are in [others].
+ * What the call center knows of the one call it holds. [services] are those of the community
+ * the call is in. [party] is the person the call was made to or came from; the others in it
+ * are in [others].
  */
 class CallRun(
-    val link: CallLink,
+    val services: CallServices,
     val signalling: MessagingSignalling,
     val party: CallPerson,
     val way: CallWay,
     var video: Boolean
 ) {
+    val callId: String get() = signalling.link.callId
     val startedAtMillis = System.currentTimeMillis()
 
     /** The hex key of whoever started the call, the only one who may end it for everyone. */

@@ -3,46 +3,133 @@ package app.chirkut.ui.chats
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Badge
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
-import app.chirkut.messaging.ChatServices
+import app.chirkut.community.JoinedCommunity
 import app.chirkut.sample.ChatSummary
 import app.chirkut.ui.components.IconBlock
+import app.chirkut.ui.start.rememberCommunities
+import app.chirkut.ui.start.rememberJoinedCommunities
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
+import kotlinx.coroutines.launch
 
+/**
+ * The chats of every community in one list. With more than one community each row names its
+ * own, and the chips on top choose one. Opening a row shows its community first, because the
+ * screens behind it are about the shown one.
+ */
 @Composable
 fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
-    val service = remember { ChatServices.current } ?: return
-    RefreshWhileShown(service)
-    val content = rememberChatListContent(service)
-    LazyColumn(modifier) {
-        item { AnnouncementsRow(content.announcements, actions.onOpenAnnouncements) }
-        items(content.chats) { item ->
-            ChatRow(item, onClick = { actions.onOpenChat(item.openId) })
+    val communities = rememberCommunities()
+    val joined by rememberJoinedCommunities()
+    val usable = joined.filter { it.chats != null }
+    val several = usable.size > 1
+    var chosenId by rememberSaveable { mutableStateOf<String?>(null) }
+    val chosen = usable.firstOrNull { it.record.id == chosenId }
+    for (community in usable) key(community.record.id) { RefreshWhileShown(community.chats) }
+    val lists = rememberCommunityChats(if (chosen == null) usable else listOf(chosen))
+    Column(modifier) {
+        if (several) {
+            CommunityChips(usable, chosen) { community ->
+                chosenId = community?.record?.id
+                if (community != null) communities.show(community.service)
+            }
+        }
+        LazyColumn {
+            items(usable.filter { it.record.home.moveNotice }) { moved -> MovedRow(moved, several) }
+            items(lists) { list ->
+                AnnouncementsRow(list, several) {
+                    communities.show(list.community.service)
+                    actions.onOpenAnnouncements()
+                }
+            }
+            items(lists.merged()) { chat ->
+                ChatRow(chat, several) {
+                    communities.show(chat.community.service)
+                    actions.onOpenChat(chat.item.openId)
+                }
+            }
+        }
+    }
+}
+
+// Says once that the phone moved to the backup home; a tap clears it.
+@Composable
+private fun MovedRow(community: JoinedCommunity, several: Boolean) {
+    val scope = rememberCoroutineScope()
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.chats_moved_home)) },
+        modifier = Modifier.clickable { scope.launch { community.service.homes.dismissNotice() } },
+        supportingContent = if (several) ({ Text(community.record.name) }) else null
+    )
+}
+
+// Null stands for all the communities.
+@Composable
+private fun CommunityChips(
+    communities: List<JoinedCommunity>,
+    chosen: JoinedCommunity?,
+    onChoose: (JoinedCommunity?) -> Unit
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = Spacing.dp16),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
+    ) {
+        item {
+            CommunityChip(stringResource(R.string.chats_all), chosen == null) { onChoose(null) }
+        }
+        items(communities) { community ->
+            val selected = community.record.id == chosen?.record?.id
+            CommunityChip(community.record.name, selected) { onChoose(community) }
         }
     }
 }
 
 @Composable
-private fun AnnouncementsRow(line: AnnouncementsLine, onClick: () -> Unit) {
+private fun CommunityChip(name: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(name, maxLines = 1) },
+        shape = MaterialTheme.shapes.small
+    )
+}
+
+@Composable
+private fun CommunityName(community: JoinedCommunity) {
+    Text(community.record.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+@Composable
+private fun AnnouncementsRow(list: CommunityChats, several: Boolean, onClick: () -> Unit) {
+    val line = list.content.announcements
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
+        overlineContent = if (several) ({ CommunityName(list.community) }) else null,
         headlineContent = { Text(stringResource(R.string.announcements)) },
         supportingContent = { Text(line.lastLine, maxLines = 1) },
         leadingContent = { IconBlock(R.drawable.ic_campaign) },
@@ -51,13 +138,14 @@ private fun AnnouncementsRow(line: AnnouncementsLine, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ChatRow(item: ChatListItem, onClick: () -> Unit) {
-    val chat = item.summary
+private fun ChatRow(row: CommunityChat, several: Boolean, onClick: () -> Unit) {
+    val chat = row.item.summary
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
+        overlineContent = if (several) ({ CommunityName(row.community) }) else null,
         headlineContent = { Text(chat.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = { LastLine(chat) },
-        leadingContent = { ChatAvatar(chat, item.openId) },
+        leadingContent = { ChatAvatar(chat, row.item.openId, row.community.service) },
         trailingContent = { TimeAndUnread(chat.time, chat.unread) }
     )
 }

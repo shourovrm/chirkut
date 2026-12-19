@@ -26,7 +26,7 @@ fun EditProfileRoute(onDone: () -> Unit) {
         onSave = { changed ->
             scope.launch {
                 profiles.save(changed)
-                application.community.profile.publishSoon()
+                for (service in application.communities.all.value) service.profile.publishSoon()
                 onDone()
             }
         }

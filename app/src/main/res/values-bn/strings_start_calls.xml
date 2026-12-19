@@ -14,6 +14,10 @@
   <string name="start_step_home">এর নিজস্ব ঘর তৈরি করুন</string>
   <string name="start_step_name">ফিরে এসে নাম দিন</string>
   <string name="start_step_invite">মানুষকে আমন্ত্রণ জানান</string>
+  <string name="start_step_sign_in">ক্লাউডফ্লেয়ারে সাইন ইন করুন। এটি বিনামূল্যে।</string>
+  <string name="start_step_wait">অ্যাপ এর ঘর তৈরি করা পর্যন্ত অপেক্ষা করুন</string>
+  <string name="start_step_name_it">কমিউনিটির নাম দিন</string>
+  <string name="start_needs">একটি ইমেইল ঠিকানা লাগবে। প্রায় পাঁচ মিনিট সময় লাগে।</string>
   <string name="start_action_begin">শুরু করুন</string>
   <string name="name_title">কমিউনিটির নাম দিন</string>
   <string name="name_action_add_photo">ছবি যোগ করুন</string>
@@ -59,4 +63,24 @@
   <string name="rating_done">হয়েছে</string>
   <string name="call_info_title">কলের তথ্য</string>
   <string name="call_info_missed">মিস হয়েছে</string>
+  <string name="home_title">এর নিজস্ব ঘর তৈরি করুন</string>
+  <string name="home_working">তৈরি হচ্ছে। কয়েক মিনিট লাগতে পারে।</string>
+  <string name="home_owner_code">মালিকের কোড</string>
+  <string name="home_owner_code_hint">যত্ন করে রাখুন। অ্যাডমিন হারালে এটি দিয়ে ফেরানো যায়।</string>
+  <string name="home_copy_code">কোড কপি করুন</string>
+  <string name="home_continue">এগিয়ে যান</string>
+  <string name="home_error_sign_in">ক্লাউডফ্লেয়ারে সাইন ইন শেষ হয়নি। ফিরে গিয়ে আবার শুরু করুন।</string>
+  <string name="home_error_one_account">শুধু একটি ক্লাউডফ্লেয়ার অ্যাকাউন্ট বাছুন। ফিরে গিয়ে আবার শুরু করুন।</string>
+  <string name="home_owner_code_saved">আমি কোডটি রেখে দিয়েছি</string>
+  <string name="home_error_owner_code">মালিকের কোডটি ঠিক নয়। দেখে নিয়ে আবার চেষ্টা করুন।</string>
+  <string name="place_title">এটি কোথায় থাকবে?</string>
+  <string name="place_my_home">আমার ঘরে</string>
+  <string name="place_my_home_hint">সঙ্গে সঙ্গে তৈরি। বিনামূল্যের সীমা ভাগ করে নেয়।</string>
+  <string name="place_new_home">নতুন ঘরে</string>
+  <string name="place_new_home_hint">অন্য ক্লাউডফ্লেয়ার অ্যাকাউন্টে সাইন ইন করুন</string>
+  <string name="your_home_title">আপনার ঘর</string>
+  <string name="your_home_text">এই ফোন ঘরটি তৈরি করেনি। এর ঠিকানা ও মালিকের কোড একবার দিন। এগুলো শুধু এই ফোনে, এনক্রিপ্ট করা অবস্থায় থাকে।</string>
+  <string name="your_home_address">ঘরের ঠিকানা</string>
+  <string name="start_action_use_home">আমার ঘর ব্যবহার করুন</string>
+  <string name="home_error_exists">এই ক্লাউডফ্লেয়ার অ্যাকাউন্টে আগে থেকেই একটি ঘর আছে। অন্য অ্যাকাউন্ট ব্যবহার করুন।</string>
 </resources>

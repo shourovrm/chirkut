@@ -10,10 +10,8 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import app.chirkut.ChirkutApplication
 import app.chirkut.R
-import app.chirkut.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val TAG = "NotificationReply"
@@ -44,7 +42,7 @@ fun replyAction(context: Context, chatId: String, notificationId: Int): Notifica
 /**
  * Sends what was typed under a notification, marks the chat as seen as opening it would,
  * and removes the notification. Android 15 and later keep it instead, showing the reply,
- * until it is swiped away. The process may be cold, so the community is loaded first.
+ * until it is swiped away. The process may be cold, so the communities are loaded first.
  */
 class ReplyReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -66,15 +64,14 @@ class ReplyReceiver : BroadcastReceiver() {
     }
 
     private suspend fun reply(app: ChirkutApplication, chatId: String, text: String) {
-        app.community.resume()
-        val chats = ChatServices.current
+        app.communities.resume()
+        val chats = app.communities.withChat(chatId)?.chats
         if (chats == null) {
-            Log.w(TAG, "a reply came while no community is open")
+            Log.w(TAG, "a reply came for a chat that is no longer on this phone")
             return
         }
         chats.sendText(chatId, TextToSend(text, replyTo = null, link = null))
         val newest = chats.markSeen(chatId)
-        val readMarks = SettingsRepository(app.database.settings()).settings.first().readMarks
-        if (newest != null && readMarks) chats.sendReadMark(chatId, newest)
+        if (newest != null && app.settings().readMarks) chats.sendReadMark(chatId, newest)
     }
 }

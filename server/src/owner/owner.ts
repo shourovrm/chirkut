@@ -1,4 +1,4 @@
-import { HttpError, readBody } from "../lib/http";
+import { HttpError, json, readBody } from "../lib/http";
 import { JSON_BODY_MAX_BYTES } from "../lib/limits";
 import { setupLink } from "../setup/page";
 import {
@@ -13,8 +13,8 @@ import {
 
 const COOKIE = "__Host-owner";
 const COMMUNITY_ID = /^[\w-]{22}$/;
-const KEY_IN_LINK = /key=([\w-]{43})/;
-const BARE_KEY = /^[\w-]{43}$/;
+const SETUP_CODE_PATH = "/owner/setup-code";
+const BEARER = "Bearer ";
 
 async function formOf(request: Request): Promise<URLSearchParams> {
   return new URLSearchParams(new TextDecoder().decode(await readBody(request, JSON_BODY_MAX_BYTES)));
@@ -56,7 +56,12 @@ async function signIn(request: Request, env: Env): Promise<Response> {
 
 async function listCommunities(env: Env): Promise<CommunityRow[]> {
   const registered = await env.SETUP.getByName("setup").communities();
-  return Promise.all(registered.map(async (entry) => ({ ...entry, summary: await env.COMMUNITY.getByName(entry.id).summary() })));
+  return Promise.all(
+    registered.map(async (entry) => {
+      const community = env.COMMUNITY.getByName(entry.id);
+      return { ...entry, summary: await community.summary(), backupRequest: await community.backupRequest() };
+    }),
+  );
 }
 
 async function registeredCommunity(env: Env, form: URLSearchParams) {
@@ -73,23 +78,25 @@ async function newCommunity(request: Request, env: Env): Promise<Response> {
   return newCommunityPage(setupLink(new URL(request.url).origin, code));
 }
 
-// The key is what the phones seal profiles with; the server never has it, so it is taken from
-// an invite link an admin shared earlier.
-function communityKey(text: string): string {
-  const key = KEY_IN_LINK.exec(text)?.[1] ?? (BARE_KEY.test(text.trim()) ? text.trim() : null);
-  if (key === null) {
-    throw new HttpError(400, "Paste an old invite link of this community, or its community key of 43 characters.");
-  }
-  return key;
-}
-
+// The community key is what the phones seal profiles with, and the server must never have it.
+// The owner page splits the pasted link in the browser and keeps the key there, so a request
+// that carries one is refused.
 async function recover(request: Request, env: Env): Promise<Response> {
   const form = await formOf(request);
+  if (form.has("key")) {
+    throw new HttpError(400, "The community key must not be sent to the server. Use the form on the owner page.");
+  }
   const entry = await registeredCommunity(env, form);
-  const key = communityKey(form.get("key") ?? "");
   const code = await env.COMMUNITY.getByName(entry.id).recoveryCode();
-  const link = `${new URL(request.url).origin}/c/${entry.id}#invite=${code}&key=${key}`;
-  return recoveryPage(entry.name, link);
+  return recoveryPage({ origin: new URL(request.url).origin, id: entry.id, name: entry.name, code });
+}
+
+// A plain yes or no to the backup home an admin asked for.
+async function answerBackup(request: Request, env: Env): Promise<Response> {
+  const form = await formOf(request);
+  const entry = await registeredCommunity(env, form);
+  await env.COMMUNITY.getByName(entry.id).answerBackup(form.get("answer") === "yes");
+  return redirectToOwner();
 }
 
 async function reset(request: Request, env: Env): Promise<Response> {
@@ -115,6 +122,8 @@ async function signedIn(request: Request, env: Env, method: string, pathname: st
       return newCommunity(request, env);
     case "/owner/recover":
       return recover(request, env);
+    case "/owner/backup":
+      return answerBackup(request, env);
     case "/owner/reset":
       return reset(request, env);
     case "/owner/sign-out":
@@ -138,8 +147,30 @@ async function dispatch(request: Request, env: Env): Promise<Response> {
   return signedIn(request, env, request.method, pathname);
 }
 
+// The app asks here for a one-time setup code, signing with the owner code itself. It shares the
+// sign-in's limit on wrong codes.
+async function issueSetupCode(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") {
+    throw new HttpError(405, "method not allowed here");
+  }
+  const authorization = request.headers.get("Authorization") ?? "";
+  const attempt = authorization.startsWith(BEARER) ? authorization.slice(BEARER.length) : "";
+  const setup = env.SETUP.getByName("setup");
+  const outcome = await setup.signIn(request.headers.get("CF-Connecting-IP") ?? "unknown", attempt);
+  if (outcome === "limited") {
+    throw new HttpError(429, "too many wrong codes, try again in a while");
+  }
+  if (outcome === "wrong") {
+    throw new HttpError(403, "that is not the owner code");
+  }
+  return json({ code: await setup.issueCode() });
+}
+
 // The owner's pages. Without OWNER_CODE they only say how to set it.
 export async function handleOwner(request: Request, env: Env): Promise<Response> {
+  if (new URL(request.url).pathname === SETUP_CODE_PATH) {
+    return issueSetupCode(request, env);
+  }
   if (!env.OWNER_CODE) {
     return notConfiguredPage();
   }

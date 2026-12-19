@@ -9,11 +9,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
-private const val DATABASE_FILE = "chirkut.db"
+/** The first community's database. It also holds the own profile and the settings. */
+const val MAIN_DATABASE = "chirkut.db"
 private const val VERSION_3 = 3
 private const val VERSION_4 = 4
 private const val VERSION_5 = 5
 private const val VERSION_6 = 6
+private const val VERSION_7 = 7
+private const val VERSION_8 = 8
+private const val VERSION_9 = 9
 
 @Database(
     entities = [
@@ -31,9 +35,11 @@ private const val VERSION_6 = 6
         StoredChatSkin::class,
         StoredKeyPackage::class,
         StoredItem::class,
-        CallHistoryEntry::class
+        CallHistoryEntry::class,
+        OutsideContact::class,
+        GuestChat::class
     ],
-    version = VERSION_6,
+    version = VERSION_9,
     exportSchema = true
 )
 @TypeConverters(SealedFileConverter::class)
@@ -99,13 +105,56 @@ private val MIGRATION_5_6 = object : Migration(VERSION_5, VERSION_6) {
     }
 }
 
-/** Opens the database, which SQLCipher keeps encrypted on disk as a whole. */
-fun openChirkutDatabase(context: Context): ChirkutDatabase {
+// Version 7: people of other communities this member writes to.
+private val MIGRATION_6_7 = object : Migration(VERSION_6, VERSION_7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS outside_contact (memberKey TEXT NOT NULL, " +
+                "name TEXT NOT NULL, deliveryToken BLOB NOT NULL, removed INTEGER NOT NULL, " +
+                "origin TEXT NOT NULL, community TEXT NOT NULL, PRIMARY KEY(memberKey))"
+        )
+    }
+}
+
+// Version 8: the people with no community this member lent a mailbox to.
+private val MIGRATION_7_8 = object : Migration(VERSION_7, VERSION_8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS guest_chat (guestKey TEXT NOT NULL, " +
+                "endsAt INTEGER NOT NULL, ended INTEGER NOT NULL, PRIMARY KEY(guestKey))"
+        )
+    }
+}
+
+// Version 9: the founder and backup home of a community and the state of its admin records.
+private val MIGRATION_8_9 = object : Migration(VERSION_8, VERSION_9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val counters = listOf("recordCount", "onBackup", "unreachableSince", "moveNotice")
+        for (column in counters) {
+            db.execSQL("ALTER TABLE community ADD COLUMN $column INTEGER NOT NULL DEFAULT 0")
+        }
+        db.execSQL("ALTER TABLE community ADD COLUMN founderKey TEXT")
+        db.execSQL("ALTER TABLE community ADD COLUMN backupAddress TEXT")
+    }
+}
+
+/**
+ * Opens the database in [file], which SQLCipher keeps encrypted on disk as a whole. All files
+ * have the same passphrase.
+ */
+fun openChirkutDatabase(context: Context, file: String): ChirkutDatabase {
     System.loadLibrary("sqlcipher")
     val passphrase = DatabaseKey(context).passphrase()
-    return Room.databaseBuilder(context, ChirkutDatabase::class.java, DATABASE_FILE)
+    return Room.databaseBuilder(context, ChirkutDatabase::class.java, file)
         .openHelperFactory(SupportOpenHelperFactory(passphrase))
-        .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        .addMigrations(
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+            MIGRATION_7_8,
+            MIGRATION_8_9
+        )
         // No fallback that wipes the data: a new version without its upgrade step stops
         // the app with Room's error instead of deleting the community, chats and profile.
         .build()

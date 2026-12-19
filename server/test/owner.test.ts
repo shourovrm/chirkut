@@ -67,8 +67,8 @@ test("every action is refused without a session, and the page asks for the code"
   expect((await post("/owner/new-community", {}, { cookie: `__Host-owner=${Date.now() + 1e6}.${"A".repeat(43)}` })).status).toBe(401);
 });
 
-test("the owner's setup link makes a community once and closes the first-run page", async () => {
-  expect(await (await send("GET", "/")).text()).toContain("chirkut://setup");
+test("the owner's setup link makes a community once and closes the ready page", async () => {
+  expect(await (await send("GET", "/")).text()).toContain("This server is ready");
   const cookie = await signIn();
 
   const link = await (await post("/owner/new-community", {}, { cookie })).text();
@@ -105,10 +105,20 @@ test("a recovery link makes an approved admin once and keeps the members", async
   await send("POST", `/c/${id}/join`, { body: { inviteCode: invite.inviteCode, memberKey: member.publicKey, profile: PROFILE } });
   await send("POST", `/c/${id}/members/${member.publicKey}/approve`, { as: admin });
 
-  expect((await post("/owner/recover", { community: id, key: "not a key" }, { cookie })).status).toBe(400);
-  const page = await (await post("/owner/recover", { community: id, key: `https://server.test/c/${id}#invite=x&key=${OLD_KEY}` }, { cookie })).text();
-  const [, code, key] = /#invite=([\w-]+)&amp;key=([\w-]+)/.exec(page) ?? [];
-  expect(key).toBe(OLD_KEY);
+  // The pasted link is split in the browser: only the community goes to the server.
+  const dashboardHtml = await dashboard(cookie);
+  expect(dashboardHtml).not.toMatch(/name="key"/);
+  expect(dashboardHtml).toContain("location.hash".length ? "#key=" : "");
+  expect((await post("/owner/recover", { community: id, key: OLD_KEY }, { cookie })).status).toBe(400);
+  expect((await post("/owner/recover", { community: "b".repeat(22) }, { cookie })).status).toBe(404);
+
+  const response = await post("/owner/recover", { community: id }, { cookie });
+  const page = await response.text();
+  const code = /data-code="([\w-]+)"/.exec(page)?.[1] ?? "";
+  expect(code).not.toBe("");
+  expect(page).not.toContain(OLD_KEY);
+  expect(page).toContain("location.hash");
+
 
   const rescuer = await newPerson();
   const joined = await send("POST", `/c/${id}/join`, { body: { inviteCode: code, memberKey: rescuer.publicKey, profile: PROFILE } });

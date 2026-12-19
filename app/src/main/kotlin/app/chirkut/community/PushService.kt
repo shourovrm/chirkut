@@ -10,16 +10,17 @@ class PushService : FirebaseMessagingService() {
     private val app get() = application as ChirkutApplication
 
     // Firebase calls both on a background thread and may stop the process when they return,
-    // so each waits for its work. The process can be cold, so the community is loaded first.
+    // so each waits for its work. The process can be cold, so the communities are loaded first.
     override fun onNewToken(token: String) = runBlocking {
-        app.community.resume()
-        app.session?.let { publishPushAddress(it, token) }
-        Unit
+        app.communities.resume()
+        for (service in app.communities.all.value) {
+            service.session?.let { publishPushAddress(it, token) }
+        }
     }
 
     // The wake-up carries nothing: the messages and call steps are collected from the mailbox.
     override fun onMessageReceived(message: RemoteMessage) = runBlocking {
-        app.community.resume()
-        app.community.visitOnce()
+        app.communities.resume()
+        app.communities.visitOnce()
     }
 }

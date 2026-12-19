@@ -30,4 +30,5 @@
   <string name="chat_self">You</string>
   <string name="chats_message_yourself">Message yourself</string>
   <string name="forward_title">Forward to</string>
+  <string name="chats_all">All</string>
 </resources>

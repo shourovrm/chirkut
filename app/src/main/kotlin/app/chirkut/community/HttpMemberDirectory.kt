@@ -2,6 +2,9 @@ package app.chirkut.community
 
 import org.json.JSONObject
 
+// The HTTP status that says the server has to be updated first.
+internal const val UPDATE_NEEDED = 426
+
 class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirectory {
     override suspend fun community(): CommunityInfo {
         val answer = endpoint.http.send(ApiRequest("GET", endpoint.path(), signed = false)).json()
@@ -26,28 +29,39 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         val members = answer.getJSONArray("members").objects().map { listed(it) }
         // Only an admin is sent the people who are waiting.
         val waiting = answer.optJSONArray("waiting")?.objects().orEmpty().map { person(it) }
-        return MemberList(members, waiting)
+        val records = answer.optJSONArray("records")?.objects().orEmpty()
+            .mapNotNull { adminRecord(it) }
+        return MemberList(members, waiting, records)
     }
 
-    override suspend fun approve(memberKey: ByteArray) {
-        endpoint.http.send(ApiRequest("POST", memberPath(memberKey, "approve")))
+    override suspend fun approve(memberKey: ByteArray, record: AdminRecord) {
+        post(memberPath(memberKey, "approve"), mapOf("record" to recordJson(record)))
     }
 
-    override suspend fun remove(memberKey: ByteArray) {
-        endpoint.http.send(ApiRequest("POST", memberPath(memberKey, "remove")))
+    override suspend fun remove(memberKey: ByteArray, record: AdminRecord) {
+        post(memberPath(memberKey, "remove"), mapOf("record" to recordJson(record)))
     }
 
-    override suspend fun setRole(memberKey: ByteArray, role: Role) {
-        val body = jsonBody(mapOf("role" to role.name.lowercase()))
-        val path = memberPath(memberKey, "role")
-        endpoint.http.send(ApiRequest("POST", path, body, headers = JsonHeaders))
+    override suspend fun setRole(memberKey: ByteArray, role: Role, record: AdminRecord) {
+        val fields = mapOf("role" to role.name.lowercase(), "record" to recordJson(record))
+        post(memberPath(memberKey, "role"), fields)
     }
 
-    override suspend fun newInvite(lifetime: InviteLifetime): String {
-        val body = jsonBody(mapOf("expiresInSeconds" to lifetime.seconds))
+    override suspend fun addRecord(record: AdminRecord) {
+        post(endpoint.path("/records"), mapOf("record" to recordJson(record)))
+    }
+
+    override suspend fun newInvite(terms: InviteTerms): String {
+        val body = jsonBody(
+            mapOf("expiresInSeconds" to terms.lifetime.seconds, "uses" to terms.people.count)
+        )
         val request =
             ApiRequest("POST", endpoint.path("/invites"), body, headers = JsonHeaders)
         val answer = endpoint.http.send(request).json()
+        // A server from before group invites leaves "uses" out and makes an invite for one person.
+        if (answer.optInt("uses", 1) != terms.people.count) {
+            throw ServerException(UPDATE_NEEDED, "this server makes no group invites yet")
+        }
         return answer.getString("inviteCode")
     }
 
@@ -61,17 +75,21 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         )
     }
 
+    private suspend fun post(path: String, fields: Map<String, Any>) {
+        endpoint.http.send(ApiRequest("POST", path, jsonBody(fields), headers = JsonHeaders))
+    }
+
     private fun memberPath(memberKey: ByteArray, action: String) =
         endpoint.path("/members/${memberKey.toBase64Url()}/$action")
-
-    private fun listed(json: JSONObject) = ListedMember(
-        json.getString("key").fromBase64Url(),
-        if (json.getString("role") == "admin") Role.Admin else Role.Member,
-        json.getString("profile").fromBase64Url()
-    )
-
-    private fun person(json: JSONObject) = WaitingPerson(
-        json.getString("key").fromBase64Url(),
-        json.getString("profile").fromBase64Url()
-    )
 }
+
+private fun listed(json: JSONObject) = ListedMember(
+    json.getString("key").fromBase64Url(),
+    if (json.getString("role") == "admin") Role.Admin else Role.Member,
+    json.getString("profile").fromBase64Url()
+)
+
+private fun person(json: JSONObject) = WaitingPerson(
+    json.getString("key").fromBase64Url(),
+    json.getString("profile").fromBase64Url()
+)

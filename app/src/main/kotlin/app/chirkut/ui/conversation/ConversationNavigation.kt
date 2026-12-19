@@ -93,12 +93,15 @@ private fun LiveDestination(
     LaunchedEffect(picked) {
         picked?.let { link.service.setDisappear(link.chatId, DisappearAfter.valueOf(it).millis) }
     }
+    val guest = rememberGuestChat(link)
     val actions = chatBarActions(navController, rememberChatCall(link)) {
         entry.savedStateHandle[DISAPPEAR_AFTER] = stored.name
         navController.navigate(DISAPPEARING_ROUTE)
     }.copy(
         onAddPeople = addPeopleAction(navController, link, row.kind),
-        onChatSkin = { navController.navigate("chat_skin/${Uri.encode(link.chatId)}") }
+        onChatSkin = { navController.navigate("chat_skin/${Uri.encode(link.chatId)}") },
+        onRemoveContact = rememberRemoveContact(link) { navController.popBackStack() },
+        onEndGuestChat = rememberEndGuestChat(guest, row.title)
     )
     val count = if (row.kind == ChatKind.Group ||
         row.kind == ChatKind.Announcements
@@ -107,7 +110,13 @@ private fun LiveDestination(
     } else {
         null
     }
-    val opened = OpenChat(row.toSummary(context), count, link, selfChat = row.kind == ChatKind.Self)
+    val opened = OpenChat(
+        row.toSummary(context),
+        count,
+        link,
+        selfChat = row.kind == ChatKind.Self,
+        note = guestNote(guest)
+    )
     ConversationScreen(opened, ChatChoices(stored, rememberSkin(link)), actions)
 }
 

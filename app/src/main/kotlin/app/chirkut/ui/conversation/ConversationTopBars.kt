@@ -37,7 +37,11 @@ data class ChatBarActions(
     // Null for a chat that cannot take more people.
     val onAddPeople: (() -> Unit)? = null,
     // Null for a sample chat, which has no skin to choose.
-    val onChatSkin: (() -> Unit)? = null
+    val onChatSkin: (() -> Unit)? = null,
+    // Null unless the chat is with a person of another community.
+    val onRemoveContact: (() -> Unit)? = null,
+    // Null unless the chat is with a guest whose pass is still open.
+    val onEndGuestChat: (() -> Unit)? = null
 )
 
 class SelectionActions(
@@ -84,9 +88,18 @@ private fun ChatTitle(opened: OpenChat) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            opened.memberCount?.let { MemberCount(it) }
+            opened.note?.let { Note(it) } ?: opened.memberCount?.let { MemberCount(it) }
         }
     }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -101,31 +114,24 @@ private fun MemberCount(count: Int) {
 @Composable
 private fun ChatMenu(actions: ChatBarActions) {
     var open by remember { mutableStateOf(false) }
+    // Each line with what it does; a line without an action is left out.
+    val lines = listOf(
+        R.string.conversation_disappearing_title to actions.onDisappearing,
+        R.string.conversation_add_people to actions.onAddPeople,
+        R.string.skin_chat_title to actions.onChatSkin,
+        R.string.guest_end to actions.onEndGuestChat,
+        R.string.contact_remove to actions.onRemoveContact
+    )
     Box {
         BarIconButton(R.drawable.ic_more_vert, R.string.action_more, onClick = { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.conversation_disappearing_title)) },
-                onClick = {
-                    open = false
-                    actions.onDisappearing()
-                }
-            )
-            actions.onAddPeople?.let { addPeople ->
+            for ((label, action) in lines) {
+                if (action == null) continue
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.conversation_add_people)) },
+                    text = { Text(stringResource(label)) },
                     onClick = {
                         open = false
-                        addPeople()
-                    }
-                )
-            }
-            actions.onChatSkin?.let { chatSkin ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.skin_chat_title)) },
-                    onClick = {
-                        open = false
-                        chatSkin()
+                        action()
                     }
                 )
             }

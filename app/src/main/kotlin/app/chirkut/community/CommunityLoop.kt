@@ -2,7 +2,6 @@ package app.chirkut.community
 
 import android.util.Log
 import app.chirkut.messaging.ChatItem
-import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.addNewMembersToAnnouncements
 import app.chirkut.messaging.hexToBytes
 import app.chirkut.storage.CommunityRecord
@@ -24,6 +23,7 @@ private const val POLL_MILLIS = 5_000L
 private const val RECONNECT_MILLIS = 3_000L
 private const val UPKEEP_MILLIS = 10_000L
 private const val FORBIDDEN = 403
+private const val SERVER_ERROR = 500
 private const val MIN_KEY_PACKAGES = 5
 private const val KEY_PACKAGES_TOP_UP = 20
 
@@ -36,7 +36,8 @@ class CommunityLoop(
     private val context: CommunityContext,
     private val activator: CommunityActivator,
     private val members: CommunityMembers,
-    private val publisher: ProfilePublisher
+    private val publisher: ProfilePublisher,
+    private val homes: HomeSwitch
 ) {
     var onItems: suspend (List<ChatItem>) -> Unit = {}
 
@@ -62,14 +63,17 @@ class CommunityLoop(
     }
 
     private suspend fun stayConnected() {
+        // A guest has no live connection; the visits every few seconds are enough.
+        if (context.state.value?.standingOf() == Standing.Guest) return
         while (true) {
-            context.app.session?.live?.listen { news.trySend(Unit) }
+            context.session?.live?.listen { news.trySend(Unit) }
             delay(RECONNECT_MILLIS)
         }
     }
 
     /** One visit to the mailbox, or one question whether an admin has let this member in. */
     suspend fun visit() = visiting.withLock {
+        activator.followHome()
         attempt { record ->
             if (record.standingOf() == Standing.Waiting) waitForApproval(record) else collect()
         }
@@ -77,7 +81,7 @@ class CommunityLoop(
 
     /** Keeps key packages, the own photo and the member list up to date. */
     suspend fun upkeep() = attempt { record ->
-        if (record.standingOf() != Standing.Waiting) refresh()
+        if (record.standingOf().isMember()) refresh()
     }
 
     // What fails because the server is unreachable is tried again the next time.
@@ -85,22 +89,26 @@ class CommunityLoop(
         val record = context.state.value ?: return
         try {
             work(record)
+            homes.reachable()
         } catch (refused: ServerException) {
+            if (refused.status == NOT_REACHED || refused.status >= SERVER_ERROR) homes.unreachable()
             Log.w(LOG_TAG, "A request to the community failed: ${refused.status}", refused)
             val wasMember = record.standingOf() != Standing.Waiting
-            if (refused.status == FORBIDDEN && wasMember) members.leave()
+            // A backup home may not hold this member yet, which is no sign of a removal.
+            if (refused.status == FORBIDDEN && wasMember && !record.home.onBackup) members.leave()
         }
     }
 
     private suspend fun waitForApproval(record: CommunityRecord) {
-        val listed = activator.checkApproval(record) ?: return
-        members.store(listed)
+        activator.checkApproval(record) ?: return
+        // Refreshing, not storing what the check read: a new community's first record is made here.
+        members.refresh()
     }
 
     // What was read is handed over even when the visit fails or is stopped halfway, and so is
     // what an earlier run of the app could not hand over.
     private suspend fun collect() {
-        val session = context.app.session ?: return
+        val session = context.session ?: return
         try {
             val unreadable = session.messenger.collect().unreadable
             if (unreadable.isNotEmpty()) {
@@ -114,7 +122,7 @@ class CommunityLoop(
     // An item leaves the inbox after it was handled, so it survives the app being stopped. It
     // also leaves when handling it fails, or it would fail again at every start.
     private suspend fun handOver() {
-        val inbox = context.app.database.messengerDao()
+        val inbox = context.database.messengerDao()
         val waiting = inbox.inbox()
         if (waiting.isEmpty()) return
         try {
@@ -125,15 +133,19 @@ class CommunityLoop(
     }
 
     private suspend fun refresh() {
-        val session = context.app.session ?: return
-        if (context.store.ownKeyPackages().size < MIN_KEY_PACKAGES) {
+        val session = context.session ?: return
+        if (session.messenger.keyPackages.oneUseCount() < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
         // Checked once per run of the app, so the photo is on the server again before it expires.
         if (!published) publisher.publishWhenDue()
         published = true
-        members.refresh()
-        ChatServices.current?.addNewMembersToAnnouncements()
+        val list = members.refresh()
+        context.chats?.addNewMembersToAnnouncements()
+        // Last, because a server from before these features refuses them.
+        members.keepAdminRecords(list)
+        GuestChats(context.members, session.server).refresh()
+        session.messenger.keyPackages.publishLastResortOnce()
     }
 }
 

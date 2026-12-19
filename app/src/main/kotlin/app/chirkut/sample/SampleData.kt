@@ -34,7 +34,8 @@ data class Member(
     val colorIndex: Int,
     val admin: Boolean = false,
     val verified: Boolean = false,
-    val photo: SealedFile? = null
+    val photo: SealedFile? = null,
+    val confirmed: Boolean = true
 )
 
 object SampleData {

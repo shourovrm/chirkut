@@ -1,5 +1,6 @@
 package app.chirkut.messaging
 
+import app.chirkut.community.CommunityAddress
 import org.json.JSONException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -10,6 +11,8 @@ import org.junit.Test
 // real org.json library for them to run.
 class ContentTest {
     private val file = SealedFile("f1", "a2V5", "bill.pdf", 240, "application/pdf")
+
+    private val home = CommunityAddress("https://other.example.dev", "AAAAAAAAAAAAAAAAAAAAAA")
 
     private fun roundTrip(content: Content): Content = decodeContent(encodeContent(content))
 
@@ -32,7 +35,9 @@ class ContentTest {
             ChatInfoBody("d", 22, "Building 14", "group"),
             ReactionBody("e", 23, target = "1", emoji = "❤️"),
             ReactionBody("f", 24, target = "1", emoji = ""),
-            SkinBody("g", 25, skin = "river")
+            SkinBody("g", 25, skin = "river"),
+            ContactBody("h", 26, code = "https://x.dev/c/a#contact=Rahima"),
+            FileBody("i", 27, file.copy(home = home))
         )
         for (content in contents) assertEquals(content, roundTrip(content))
     }
@@ -48,6 +53,12 @@ class ContentTest {
         decodeContent("""{"id":"1","at":5,"kind":"text"}""".encodeToByteArray())
     }
 
+    @Test(expected = JSONException::class)
+    fun aFileOnAServerWithoutHttpsIsRefused() {
+        val json = encodeContent(FileBody("1", 5, file.copy(home = home))).decodeToString()
+        decodeContent(json.replace("https:", "http:").encodeToByteArray())
+    }
+
     @Test
     fun onlyMessagesAreShown() {
         assertTrue(TextBody("1", 1, "x").isShown)
@@ -58,5 +69,6 @@ class ContentTest {
         assertFalse(ChatInfoBody("1", 1, "t", "group").isShown)
         assertFalse(ReactionBody("1", 1, "2", "👍").isShown)
         assertFalse(SkinBody("1", 1, "river").isShown)
+        assertFalse(ContactBody("1", 1, "x").isShown)
     }
 }

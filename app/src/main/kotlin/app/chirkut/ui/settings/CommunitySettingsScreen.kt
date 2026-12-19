@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.appearance.ChatSkin
 import app.chirkut.community.Standing
+import app.chirkut.community.canAddBackup
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.communitySkin
 import app.chirkut.messaging.setCommunitySkin
@@ -76,7 +77,23 @@ private fun AdminRows(nav: SettingsNav) {
     )
     val adminCount = members.count { it.roleOf() == Standing.Admin }
     ValueRow(R.string.section_admins, adminCount.toString(), onClick = {})
+    BackupHomeRow(nav, adminCount)
     CommunitySkinRow(nav)
+}
+
+// Offered to an admin once two admins stand in the signed records.
+@Composable
+private fun BackupHomeRow(nav: SettingsNav, adminCount: Int) {
+    val community by rememberCommunity()
+    val current = community ?: return
+    val recordsStarted = current.home.recordCount > 0
+    if (!canAddBackup(current.standingOf(), adminCount, recordsStarted)) return
+    val added = current.home.backupAddress != null
+    ValueRow(
+        R.string.settings_backup_home,
+        if (added) stringResource(R.string.backup_added_short) else null,
+        onClick = { nav.open(BACKUP_HOME_ROUTE) }
+    )
 }
 
 // Hidden where there is no community to set it for.

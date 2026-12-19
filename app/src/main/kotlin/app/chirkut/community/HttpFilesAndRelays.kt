@@ -10,9 +10,10 @@ class HttpFilesAndRelays(private val endpoint: CommunityEndpoint) : FilesAndRela
         return endpoint.http.send(request).json().getString("id")
     }
 
-    override suspend fun downloadFile(fileId: String): ByteArray {
-        val request = ApiRequest("GET", endpoint.path("/files/$fileId"), signed = false)
-        return endpoint.http.send(request).body
+    override suspend fun downloadFile(fileId: String, home: CommunityAddress?): ByteArray {
+        val there = endpoint.at(home)
+        val request = ApiRequest("GET", there.path("/files/$fileId"), signed = false)
+        return there.http.send(request).body
     }
 
     override suspend fun callRelays(): List<CallRelay> {

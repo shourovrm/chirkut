@@ -1,5 +1,6 @@
 package app.chirkut.ui.people
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,9 +29,13 @@ fun PeopleScreen(modifier: Modifier = Modifier, actions: PeopleActions = PeopleA
     LazyColumn(modifier) {
         if (waiting > 0) item { WaitingRow(waiting, actions.onOpenApprovals) }
         item { SectionHeader(stringResource(R.string.section_admins)) }
-        items(admins) { id -> MemberRow(id, roster.member(id), actions.onOpenMember) }
+        items(admins) { id ->
+            MemberRow(roster.member(id), roster.supportingLine(id)) { actions.onOpenMember(id) }
+        }
         item { SectionHeader(stringResource(R.string.section_members, others.size)) }
-        items(others) { id -> MemberRow(id, roster.member(id), actions.onOpenMember) }
+        items(others) { id ->
+            MemberRow(roster.member(id), roster.supportingLine(id)) { actions.onOpenMember(id) }
+        }
     }
 }
 
@@ -61,11 +66,21 @@ private fun SectionHeader(title: String) {
     )
 }
 
+// An unconfirmed member is not backed by the admins' signed records; that matters more than
+// who started the community.
+@StringRes
+private fun Roster.supportingLine(id: Int): Int? = when {
+    !member(id).confirmed -> R.string.people_not_confirmed
+    id == founder -> R.string.people_founder
+    else -> null
+}
+
 @Composable
-private fun MemberRow(id: Int, member: Member, onOpenMember: (Int) -> Unit) {
+private fun MemberRow(member: Member, @StringRes line: Int?, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        modifier = Modifier.clickable { onOpenMember(id) },
+        modifier = Modifier.clickable(onClick = onClick),
+        supportingContent = line?.let { { Text(stringResource(it)) } },
         leadingContent = { MemberAvatar(member) },
         trailingContent = {
             if (member.verified) {

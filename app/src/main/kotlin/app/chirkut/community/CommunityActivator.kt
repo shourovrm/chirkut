@@ -19,14 +19,14 @@ class CommunityActivator(private val context: CommunityContext) {
      * the encrypted state of the same chats at once and make later messages unreadable.
      */
     suspend fun resume() = resuming.withLock {
-        if (context.app.session == null) load()
+        if (context.session == null) load()
     }
 
     private suspend fun load() {
         dropUnboundKeyPackages()
         val record = context.communities.get() ?: return
+        if (record.standingOf() != Standing.Waiting) context.session = sessionFor(record)
         context.state.value = record
-        if (record.standingOf() != Standing.Waiting) context.app.session = sessionFor(record)
     }
 
     /**
@@ -43,9 +43,14 @@ class CommunityActivator(private val context: CommunityContext) {
         val own = listed.members.firstOrNull { it.key.contentEquals(record.keys.publicKey) }
         checkNotNull(own) { "the member list does not include this member" }
         val standing = if (own.role == Role.Admin) Standing.Admin else Standing.Member
+        context.session = session
         context.remember(record.withStanding(standing))
-        context.app.session = session
         return listed
+    }
+
+    /** Starts the Session of a guest, whose pass needs no approval. */
+    fun activate(guest: CommunityRecord) {
+        context.session = sessionFor(guest)
     }
 
     // Key packages made before members were bound to their identity keys were signed with
@@ -68,7 +73,18 @@ class CommunityActivator(private val context: CommunityContext) {
     private fun sessionFor(record: CommunityRecord): Session {
         val identity = identityOf(record.keys)
         val server = context.serverFor(record)
-        val live = LiveConnection(record.serverAddress, record.id, identity)
-        return Session(identity, server, Messenger(identity, server, context.store), live)
+        val home = record.address()
+        val live = LiveConnection(home.origin, home.community, identity)
+        return Session(identity, home, server, Messenger(identity, server, context.store), live)
+    }
+
+    /**
+     * Makes a new Session when the phone moved to the backup home. Only the loop's visit calls
+     * this, so no other part is using the old Session then.
+     */
+    fun followHome() {
+        val record = context.state.value ?: return
+        val session = context.session ?: return
+        if (session.home != record.address()) context.session = sessionFor(record)
     }
 }
