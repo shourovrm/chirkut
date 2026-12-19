@@ -51,8 +51,8 @@ sent it.
 | `POST /c/{c}/members/{key}/remove` | admin, or the member themselves | removes a member |
 | `POST /c/{c}/members/{key}/role` | admin | makes a member an admin or an ordinary member |
 | `PUT /c/{c}/me` | member | sets the member's encrypted profile, delivery token hash and push address |
-| `POST /c/{c}/key-packages` | member | uploads one-use MLS key packages |
-| `POST /c/{c}/members/{key}/key-package` | member, or holder of that member's delivery token | takes one key package; it is deleted |
+| `POST /c/{c}/key-packages` | member | uploads one-use MLS key packages (`keyPackages`, at most 100 stored) and/or one last-resort package (`lastResort`, replaces the old one) |
+| `POST /c/{c}/members/{key}/key-package` | member, or holder of that member's delivery token | takes one key package and deletes it; when none is left, returns the last-resort package without deleting it; at most 10 takes an hour per taker and member (429) |
 | `POST /c/{c}/mailboxes/{key}` | holder of the delivery token | leaves one sealed message, at most 256 KB |
 | `GET /c/{c}/mailbox` | member | the messages waiting, oldest first |
 | `POST /c/{c}/mailbox/ack` | member | deletes the messages named |
@@ -103,7 +103,14 @@ on the same server. Another phone can be given the address and owner code once.
   when a WebSocket of theirs was opened or sent `ping` in the last 25 seconds. An
   urgent message always wakes. The request holds the push address, `urgent`
   when it is, and nothing else.
-- Each mailbox accepts at most 120 messages a minute.
+- Each mailbox accepts at most 120 messages a minute. A mailbox holds at most
+  1000 messages and a community 20,000 in all (429). The sender of a message is
+  sealed, so the limit is on what a message is aimed at: a flood fills only the
+  mailbox it targets.
+- A member may store 500 MB of files and a community 4 GB (413).
+- The push relay answers 429 with `Retry-After` for more than 60 requests an
+  hour per push address or 120 a minute per IP. Its `POST` and `GET /reports`
+  answer 404 when `REPORTS_ENABLED` is `"false"`, which a public relay sets.
 - A person in another community reaches a member the same way: with that
   member's key, the server's address and the delivery token, all three of
   which are in a contact code.

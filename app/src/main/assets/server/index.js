@@ -61,10 +61,15 @@ var MESSAGE_REQUEST_MAX_BYTES = Math.ceil(MESSAGE_MAX_BYTES * 4 / 3) + 1024;
 var MAILBOX_MESSAGES_PER_MINUTE = 120;
 var MAILBOX_PAGE_SIZE = 50;
 var ACK_MAX_IDS = 100;
+var MAILBOX_MAX_MESSAGES = 1e3;
+var MAILBOX_COMMUNITY_MAX_MESSAGES = 2e4;
 var FILE_MAX_BYTES = 30 * 1024 * 1024;
 var FILE_CHUNK_BYTES = 1024 * 1024;
+var FILES_PER_MEMBER_MAX_BYTES = 500 * 1024 * 1024;
+var FILES_PER_COMMUNITY_MAX_BYTES = 4 * 1024 * 1024 * 1024;
 var KEY_PACKAGE_MAX_CHARS = 8192;
 var KEY_PACKAGES_MAX_STORED = 100;
+var KEY_PACKAGE_TAKES_PER_HOUR = 10;
 var PROFILE_MAX_CHARS = 16 * 1024;
 var NAME_MAX_CHARS = 100;
 var PUSH_ADDRESS_MAX_CHARS = 1024;
@@ -801,6 +806,8 @@ function removeMember(call, member) {
   call.sql.exec("DELETE FROM messages WHERE recipient = ?", target);
   call.sql.exec("DELETE FROM mailbox_rate WHERE recipient = ?", target);
   call.sql.exec("DELETE FROM key_packages WHERE owner = ?", target);
+  call.sql.exec("DELETE FROM last_resort_key_packages WHERE owner = ?", target);
+  call.sql.exec("DELETE FROM key_package_takes WHERE owner = ? OR taker = ?", target, target);
   for (const socket of call.state.getWebSockets(target)) {
     socket.close(1e3, "removed");
   }
@@ -927,6 +934,8 @@ async function runCleanup(state) {
   sql.exec("DELETE FROM messages WHERE received_at < ?", cutoff);
   sql.exec("DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE created_at < ?)", cutoff);
   sql.exec("DELETE FROM files WHERE created_at < ?", cutoff);
+  sql.exec("DELETE FROM file_owners WHERE file_id NOT IN (SELECT id FROM files)");
+  sql.exec("DELETE FROM key_package_takes WHERE hour < ?", Math.floor(now / 36e5));
   sql.exec("DELETE FROM mailbox_rate WHERE minute < ?", Math.floor(now / 6e4) - 1);
   if (holdsExpirable(sql)) {
     await state.storage.setAlarm(now + CLEANUP_INTERVAL_MS);
@@ -963,7 +972,20 @@ var STATEMENTS = [
     data TEXT NOT NULL
   )`,
   "CREATE INDEX IF NOT EXISTS key_packages_by_owner ON key_packages (owner, id)",
+  // Handed out again and again when no ordinary package is left; one per member.
+  "CREATE TABLE IF NOT EXISTS last_resort_key_packages (owner TEXT PRIMARY KEY, data TEXT NOT NULL)",
+  // Takes of one member's packages by one taker in one hour; taker is a member key or 'token'.
+  `CREATE TABLE IF NOT EXISTS key_package_takes (
+    owner TEXT NOT NULL,
+    taker TEXT NOT NULL,
+    hour INTEGER NOT NULL,
+    taken INTEGER NOT NULL,
+    PRIMARY KEY (owner, taker)
+  )`,
   "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
+  // Who stored a file and how big it is, for the quotas; apart from files so old data needs no migration.
+  "CREATE TABLE IF NOT EXISTS file_owners (file_id TEXT PRIMARY KEY, owner TEXT NOT NULL, size INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS file_owners_by_owner ON file_owners (owner)",
   `CREATE TABLE IF NOT EXISTS file_chunks (
     file_id TEXT NOT NULL,
     seq INTEGER NOT NULL,
@@ -1010,12 +1032,28 @@ async function wipe(state) {
 __name(wipe, "wipe");
 
 // src/community/files.ts
-async function uploadFile(call) {
+function storedBytes(sql, where, ...values) {
+  return sql.exec(`SELECT coalesce(sum(size), 0) AS total FROM file_owners ${where}`, ...values).one().total;
+}
+__name(storedBytes, "storedBytes");
+function requireRoomForFile(call, member) {
+  const size = call.body.length;
+  if (storedBytes(call.sql, "WHERE owner = ?", member.publicKey) + size > FILES_PER_MEMBER_MAX_BYTES) {
+    throw new HttpError(413, "you have stored as many files as you may keep; they are deleted after 30 days");
+  }
+  if (storedBytes(call.sql, "") + size > FILES_PER_COMMUNITY_MAX_BYTES) {
+    throw new HttpError(413, "the community has no room for more files until older ones are deleted");
+  }
+}
+__name(requireRoomForFile, "requireRoomForFile");
+async function uploadFile(call, member) {
   if (call.body.length === 0) {
     throw new HttpError(400, "file is empty");
   }
+  requireRoomForFile(call, member);
   const id = randomToken(16);
   call.sql.exec("INSERT INTO files (id, created_at) VALUES (?, ?)", id, Date.now());
+  call.sql.exec("INSERT INTO file_owners (file_id, owner, size) VALUES (?, ?, ?)", id, member.publicKey, call.body.length);
   for (let start = 0, seq = 0; start < call.body.length; start += FILE_CHUNK_BYTES, seq++) {
     const chunk = call.body.slice(start, start + FILE_CHUNK_BYTES);
     call.sql.exec("INSERT INTO file_chunks (file_id, seq, data) VALUES (?, ?, ?)", id, seq, chunk.buffer);
@@ -1149,12 +1187,24 @@ async function join(call) {
 __name(join, "join");
 
 // src/community/key-packages.ts
-function uploadKeyPackages(call, member) {
-  const list = parseObject(call.body).keyPackages;
+function parseOrdinaryPackages(body) {
+  if (!("keyPackages" in body)) {
+    return [];
+  }
+  const list = body.keyPackages;
   if (!Array.isArray(list) || list.length === 0 || list.length > KEY_PACKAGES_MAX_STORED) {
     throw new HttpError(400, `keyPackages must be a list of 1 to ${KEY_PACKAGES_MAX_STORED} items`);
   }
-  const packages = list.map((item) => base64urlValue(item, "keyPackages item", KEY_PACKAGE_MAX_CHARS));
+  return list.map((item) => base64urlValue(item, "keyPackages item", KEY_PACKAGE_MAX_CHARS));
+}
+__name(parseOrdinaryPackages, "parseOrdinaryPackages");
+function uploadKeyPackages(call, member) {
+  const body = parseObject(call.body);
+  const packages = parseOrdinaryPackages(body);
+  const lastResort = "lastResort" in body ? base64urlValue(body.lastResort, "lastResort", KEY_PACKAGE_MAX_CHARS) : null;
+  if (packages.length === 0 && lastResort === null) {
+    throw new HttpError(400, "send keyPackages, lastResort or both");
+  }
   const stored = call.sql.exec("SELECT count(*) AS total FROM key_packages WHERE owner = ?", member.publicKey).one().total;
   if (stored + packages.length > KEY_PACKAGES_MAX_STORED) {
     throw new HttpError(409, `at most ${KEY_PACKAGES_MAX_STORED} key packages can be stored`);
@@ -1162,24 +1212,55 @@ function uploadKeyPackages(call, member) {
   for (const data of packages) {
     call.sql.exec("INSERT INTO key_packages (owner, data) VALUES (?, ?)", member.publicKey, data);
   }
+  if (lastResort !== null) {
+    call.sql.exec("INSERT OR REPLACE INTO last_resort_key_packages (owner, data) VALUES (?, ?)", member.publicKey, lastResort);
+  }
   return json({ stored: stored + packages.length }, 201);
 }
 __name(uploadKeyPackages, "uploadKeyPackages");
-async function takeKeyPackage(call) {
-  const owner = call.params.key;
+function countTake(call, owner, taker) {
+  const hour = Math.floor(Date.now() / 36e5);
+  const { taken } = call.sql.exec(
+    `INSERT INTO key_package_takes (owner, taker, hour, taken) VALUES (?, ?, ?, 1)
+       ON CONFLICT (owner, taker) DO UPDATE SET
+         taken = CASE WHEN hour = excluded.hour THEN taken + 1 ELSE 1 END,
+         hour = excluded.hour
+       RETURNING taken`,
+    owner,
+    taker,
+    hour
+  ).one();
+  if (taken > KEY_PACKAGE_TAKES_PER_HOUR) {
+    throw new HttpError(429, `at most ${KEY_PACKAGE_TAKES_PER_HOUR} key packages can be taken from one member in an hour`);
+  }
+}
+__name(countTake, "countTake");
+async function identifyTaker(call, owner) {
   if (call.request.headers.has("Authorization")) {
-    await signedMember(call);
+    const member = await signedMember(call);
     if (roleOf(call.sql, owner) === null) {
       throw new HttpError(404, "no such member");
     }
-  } else if (!await holdsDeliveryToken(call, owner)) {
+    return member.publicKey;
+  }
+  if (!await holdsDeliveryToken(call, owner)) {
     throw new HttpError(403, "sign the request as a member or send the delivery token");
   }
+  return "token";
+}
+__name(identifyTaker, "identifyTaker");
+async function takeKeyPackage(call) {
+  const owner = call.params.key;
+  countTake(call, owner, await identifyTaker(call, owner));
   const taken = call.sql.exec("DELETE FROM key_packages WHERE id = (SELECT min(id) FROM key_packages WHERE owner = ?) RETURNING data", owner).toArray();
-  if (taken.length === 0) {
+  if (taken.length > 0) {
+    return json({ keyPackage: taken[0].data });
+  }
+  const lastResort = call.sql.exec("SELECT data FROM last_resort_key_packages WHERE owner = ?", owner).toArray();
+  if (lastResort.length === 0) {
     throw new HttpError(404, "no key package is left");
   }
-  return json({ keyPackage: taken[0].data });
+  return json({ keyPackage: lastResort[0].data });
 }
 __name(takeKeyPackage, "takeKeyPackage");
 
@@ -1240,6 +1321,19 @@ function countAgainstRateLimit(sql, recipient) {
   }
 }
 __name(countAgainstRateLimit, "countAgainstRateLimit");
+function countMessages(sql, where, ...values) {
+  return sql.exec(`SELECT count(*) AS total FROM messages ${where}`, ...values).one().total;
+}
+__name(countMessages, "countMessages");
+function requireRoomInMailbox(sql, recipient) {
+  if (countMessages(sql, "WHERE recipient = ?", recipient) >= MAILBOX_MAX_MESSAGES) {
+    throw new HttpError(429, "this mailbox is full until its owner collects the messages");
+  }
+  if (countMessages(sql, "") >= MAILBOX_COMMUNITY_MAX_MESSAGES) {
+    throw new HttpError(429, "the community's mailboxes are full until messages are collected");
+  }
+}
+__name(requireRoomInMailbox, "requireRoomInMailbox");
 function pushAddressOf(sql, recipient) {
   const rows = sql.exec("SELECT push_address FROM members WHERE public_key = ?", recipient).toArray();
   return rows[0]?.push_address ?? null;
@@ -1254,6 +1348,7 @@ async function deliver(call) {
   const message = bytesField(body, "message", MESSAGE_MAX_BYTES);
   const wakesRecipient = optionalFlag(body, "wake") ?? true;
   const urgent = optionalFlag(body, "urgent") ?? false;
+  requireRoomInMailbox(call.sql, recipient);
   countAgainstRateLimit(call.sql, recipient);
   const receivedAt = Date.now();
   const { id } = call.sql.exec("INSERT INTO messages (recipient, body, received_at) VALUES (?, ?, ?) RETURNING id", recipient, message.buffer, receivedAt).one();
