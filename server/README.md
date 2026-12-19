@@ -47,8 +47,8 @@ that the page only says the server is set up.
 | Setting | Where | Effect |
 |---|---|---|
 | `RELAY_URL` | `vars` in `wrangler.jsonc` | address of the push relay Worker; empty means no wake-up calls |
-| `TURN_KEY_ID` | `vars` in `wrangler.jsonc` | id of a Cloudflare Realtime TURN key (dashboard, Realtime, TURN) |
-| `TURN_KEY_API_TOKEN` | secret: `npx wrangler secret put TURN_KEY_API_TOKEN` | the TURN key's API token |
+| `TURN_KEY_ID` | secret: `npx wrangler secret put TURN_KEY_ID` | id of a Cloudflare Realtime TURN key (dashboard, Realtime, TURN); setup from the app sets it |
+| `TURN_KEY_API_TOKEN` | secret: `npx wrangler secret put TURN_KEY_API_TOKEN` | the TURN key's API token; setup from the app sets it |
 | `OWNER_CODE` | secret: `npx wrangler secret put OWNER_CODE` | opens `/owner`; keep it in a password manager, never in the repository |
 
 With either TURN value missing, `GET /c/{c}/turn` answers with a STUN-only

@@ -39,19 +39,31 @@ class CloudflareHome(
      * replaced: its communities would lose their server.
      */
     suspend fun install(program: ServerProgram): NewHome {
-        val workers = "$ACCOUNTS/${accountId()}/workers"
+        val account = "$ACCOUNTS/${accountId()}"
+        val workers = "$account/workers"
         val origin = "https://$WORKER.${subdomain(workers)}.workers.dev"
         val script = "$workers/scripts/$WORKER"
         if (!isInstalled(workers)) upload(script, program)
         sendJson("POST", "$script/subdomain", mapOf("enabled" to true))
         val code = setupCodeOf(origin) ?: throw CommunityException(Problem.HomeExists)
+        addCallRelay(account, script)
         val ownerCode = newSecret().toBase64Url()
-        sendJson(
-            "PUT",
-            "$script/secrets",
-            mapOf("name" to "OWNER_CODE", "text" to ownerCode, "type" to "secret_text")
-        )
+        putSecret(script, "OWNER_CODE", ownerCode)
         return NewHome(SetupLink(origin, code), ownerCode)
+    }
+
+    // Calls between phones that cannot reach each other directly go through Cloudflare's relay,
+    // which needs a key of the person's own.
+    private suspend fun addCallRelay(account: String, script: String) {
+        val key = sendJson("POST", "$account/realtime/turn_keys", mapOf("name" to WORKER))
+            .getJSONObject("result")
+        putSecret(script, "TURN_KEY_ID", key.getString("uid"))
+        putSecret(script, "TURN_KEY_API_TOKEN", key.getString("secret"))
+    }
+
+    private suspend fun putSecret(script: String, name: String, value: String) {
+        val secret = mapOf("name" to name, "text" to value, "type" to "secret_text")
+        sendJson("PUT", "$script/secrets", secret)
     }
 
     private suspend fun accountId(): String {
@@ -101,9 +113,13 @@ class CloudflareHome(
     private suspend fun get(path: String): JSONObject =
         send(API, ApiRequest("GET", path, signed = false, headers = authorization())).json()
 
-    private suspend fun sendJson(method: String, path: String, fields: Map<String, Any>) {
+    private suspend fun sendJson(
+        method: String,
+        path: String,
+        fields: Map<String, Any>
+    ): JSONObject {
         val headers = authorization() + JsonHeaders
-        send(API, ApiRequest(method, path, jsonBody(fields), false, headers))
+        return send(API, ApiRequest(method, path, jsonBody(fields), false, headers)).json()
     }
 
     private fun authorization() = mapOf("Authorization" to "Bearer $token")

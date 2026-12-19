@@ -8,6 +8,7 @@ import org.junit.Test
 
 private const val API = "https://api.cloudflare.com"
 private const val WORKERS = "/client/v4/accounts/acc1/workers"
+private const val RELAY_KEYS = "/client/v4/accounts/acc1/realtime/turn_keys"
 private const val HOME = "https://chirkut-server.lane14.workers.dev"
 private val setupCode = "c".repeat(43)
 
@@ -18,14 +19,15 @@ private class FakeCloudflare {
         "GET $API/client/v4/accounts" to """{"result":[{"id":"acc1"}]}""",
         "GET $API$WORKERS/subdomain" to """{"result":{"subdomain":"lane14"}}""",
         "GET $API$WORKERS/scripts" to """{"result":[{"id":"my-blog"}]}""",
-        "GET $HOME/" to """<a href="chirkut://setup?server=$HOME&amp;code=$setupCode">Open</a>"""
+        "GET $HOME/" to """<a href="chirkut://setup?server=$HOME&amp;code=$setupCode">Open</a>""",
+        "POST $API$RELAY_KEYS" to """{"result":{"uid":"k1","secret":"s1"}}"""
     )
 
     fun send(origin: String, request: ApiRequest): ApiResponse {
         val line = request.method + " " + origin + request.path
         sent += line
-        if (request.method != "GET") return ApiResponse(200, "{}".encodeToByteArray(), 0)
-        val answer = answers[line] ?: throw ServerException(404, "nothing at $line")
+        val answer = answers[line]
+            ?: if (request.method == "GET") throw ServerException(404, "nothing at $line") else "{}"
         return ApiResponse(200, answer.encodeToByteArray(), 0)
     }
 }
@@ -37,7 +39,8 @@ class CloudflareHomeTest {
         cloudflare.send(origin, request)
     }
     private val upload = "PUT $API$WORKERS/scripts/chirkut-server"
-    private val ownerCode = "$upload/secrets"
+    private val secret = "$upload/secrets"
+    private val relayKey = "POST $API$RELAY_KEYS"
 
     private fun problemOfInstall(): Problem? = runBlocking {
         val failure = runCatching { home.install(program) }.exceptionOrNull()
@@ -51,7 +54,16 @@ class CloudflareHomeTest {
         assertEquals(HOME, ready.setup.origin)
         assertEquals(setupCode, ready.setup.code)
         assertTrue(upload in cloudflare.sent)
-        assertTrue(ownerCode in cloudflare.sent)
+        assertTrue(secret in cloudflare.sent)
+    }
+
+    @Test
+    fun aNewHomeGetsAKeyForTheCallRelay() = runBlocking {
+        home.install(program)
+
+        assertTrue(relayKey in cloudflare.sent)
+        // The relay key's id and token, and the owner code.
+        assertEquals(3, cloudflare.sent.count { it == secret })
     }
 
     @Test
@@ -61,7 +73,8 @@ class CloudflareHomeTest {
 
         assertEquals(Problem.HomeExists, problemOfInstall())
         assertFalse(upload in cloudflare.sent)
-        assertFalse(ownerCode in cloudflare.sent)
+        assertFalse(secret in cloudflare.sent)
+        assertFalse(relayKey in cloudflare.sent)
     }
 
     @Test

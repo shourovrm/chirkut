@@ -111,12 +111,12 @@ the app trades for an access token. With it the app:
 2. gives the account a `workers.dev` name if it has none;
 3. uploads `app/src/main/assets/server/` as `chirkut-server`, unless it is there;
 4. turns its address on and reads the setup code from `GET /`;
-5. sets a fresh `OWNER_CODE`, which the app shows once;
-6. gives the token back. It is never stored.
+5. makes a key for Cloudflare's call relay (a TURN key) and sets `TURN_KEY_ID`
+   and `TURN_KEY_API_TOKEN`, so calls connect on strict networks too;
+6. sets a fresh `OWNER_CODE`, which the app shows once;
+7. gives the token back. It is never stored.
 
-A `chirkut-server` that already has a community is never changed. Calls through
-Cloudflare's relay are not set up, so two phones on strict networks may not
-connect until the owner adds a TURN key (`server/README.md`).
+A `chirkut-server` that already has a community is never changed.
 
 `npm run build` in `server/` refreshes the copy of the program the app ships.
 Run it after every change to the server.

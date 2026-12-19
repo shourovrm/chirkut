@@ -9,8 +9,9 @@ const val CLOUDFLARE_CLIENT_ID = ""
 const val CLOUDFLARE_SIGN_IN = "https://dash.cloudflare.com"
 private const val REDIRECT = "chirkut://cloudflare"
 
-// What the person allows: seeing which account they chose, and installing the home in it.
-private const val SCOPES = "account-settings.read workers-scripts.write"
+// What the person allows: seeing which account they chose, installing the home in it, and making
+// a key for the call relay.
+private const val SCOPES = "account-settings.read workers-scripts.write realtime.write"
 private val FormHeaders = mapOf("Content-Type" to "application/x-www-form-urlencoded")
 
 /**
