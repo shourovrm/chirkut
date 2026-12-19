@@ -14,6 +14,10 @@
   <string name="start_step_home">Set up its home</string>
   <string name="start_step_name">Come back and name it</string>
   <string name="start_step_invite">Invite people</string>
+  <string name="start_step_sign_in">Sign in to Cloudflare. It is free.</string>
+  <string name="start_step_wait">Wait while the app sets up its home</string>
+  <string name="start_step_name_it">Name your community</string>
+  <string name="start_needs">You need an email address. It takes about five minutes.</string>
   <string name="start_action_begin">Begin</string>
   <string name="name_title">Name your community</string>
   <string name="name_action_add_photo">Add photo</string>

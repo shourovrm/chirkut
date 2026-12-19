@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -24,7 +23,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.chirkut.ChirkutApplication
 import app.chirkut.community.Standing
-import app.chirkut.storage.ChirkutDatabase
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
 import app.chirkut.ui.call.CallBar
 import app.chirkut.ui.call.LIVE_CALL_ROUTE
@@ -40,7 +38,6 @@ import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.PeopleScreen
 import app.chirkut.ui.people.ROUTE_APPROVALS
 import app.chirkut.ui.people.memberRoute
-import app.chirkut.ui.profile.OwnProfileScreen
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
 import app.chirkut.ui.settings.LANGUAGE_ROUTE
 import app.chirkut.ui.settings.SETTINGS_ROUTE
@@ -55,14 +52,12 @@ import app.chirkut.ui.start.WaitingHome
 import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.update.UpdateBar
-import kotlinx.coroutines.launch
 
 // Screens slide 200 ms on the Material standard curve: quick, and easy to follow.
 private const val SCREEN_SLIDE_MILLIS = 200
 private val screenSlide = tween<IntOffset>(SCREEN_SLIDE_MILLIS, easing = FastOutSlowInEasing)
 
 internal const val WELCOME = "welcome"
-private const val OWN_PROFILE = "own_profile"
 
 // The waiting screen, shown while an admin has not yet let the person in.
 internal const val NO_COMMUNITY = "no_community"
@@ -91,7 +86,6 @@ fun ChirkutApp() {
         predictivePopExitTransition = { slideOutOfContainer(SlideDirection.Right, screenSlide) }
     ) {
         composable(WELCOME) { WelcomeDestination(navController) }
-        composable(OWN_PROFILE) { OwnProfileDestination(navController, app.database) }
         composable(NO_COMMUNITY) { WaitingScreen(navController) }
         // Moving between tabs swaps the screen in place; the bar stays put. Null keeps the
         // slide for every other screen.
@@ -115,24 +109,18 @@ fun ChirkutApp() {
 }
 
 @Composable
-private fun OwnProfileDestination(navController: NavHostController, database: ChirkutDatabase) {
-    val scope = rememberCoroutineScope()
-    OwnProfileScreen(
-        onBack = { navController.popBackStack() },
-        onContinue = { profile ->
-            scope.launch {
-                database.ownProfile().save(profile)
-                navController.leaveWelcome()
-            }
-        }
-    )
-}
-
-@Composable
 private fun WelcomeDestination(navController: NavHostController) {
     WelcomeScreen(
         WelcomeActions(
-            onJoin = { navController.navigate(OWN_PROFILE) },
+            // Both choices ask for the profile before they join or create anything.
+            onJoin = {
+                navController.leaveWelcome()
+                navController.navigate(JOIN_SCAN)
+            },
+            onStart = {
+                navController.leaveWelcome()
+                navController.navigate(START_GUIDE)
+            },
             onSkip = { navController.leaveWelcome() },
             onLanguage = { navController.navigate(LANGUAGE_ROUTE) }
         )

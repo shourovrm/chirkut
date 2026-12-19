@@ -57,7 +57,7 @@ These points are settled.
   server's owner, who holds the
   owner code, makes more communities, recovers a lost admin and resets a
   community on a web page of the server, without any phone.
-- First launch offers Join a community and Skip. A person with no
+- First launch offers Join a community, Start a community and Skip. A person with no
   community sees Join a community and Start a community on the home screen,
   each with a short guide, and both are in Settings too.
 - A community has its own server. The person who starts it is its first
