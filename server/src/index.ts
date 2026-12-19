@@ -3,16 +3,16 @@ import { JSON_BODY_MAX_BYTES, NAME_MAX_CHARS, PROFILE_MAX_CHARS } from "./lib/li
 import { base64urlField, keyField, parseObject, textField } from "./lib/validate";
 import { randomToken } from "./lib/bytes";
 import { handleOwner } from "./owner/owner";
-import { setupPage } from "./setup/page";
+import { homePage } from "./setup/page";
 
 export { Community } from "./community/community";
 export { Setup } from "./setup/setup";
 
 const COMMUNITY_PATH = /^\/c\/[\w-]{22}(\/|$)/;
 
-async function showSetupPage(request: Request, env: Env): Promise<Response> {
-  const code = await env.SETUP.getByName("setup").code();
-  return setupPage(new URL(request.url).origin, code);
+async function showHomePage(_request: Request, env: Env): Promise<Response> {
+  const communities = await env.SETUP.getByName("setup").communities();
+  return homePage(communities.length > 0);
 }
 
 async function createCommunity(request: Request, env: Env): Promise<Response> {
@@ -32,7 +32,7 @@ async function createCommunity(request: Request, env: Env): Promise<Response> {
 }
 
 const PAGES: Record<string, (request: Request, env: Env) => Promise<Response>> = {
-  "GET /": showSetupPage,
+  "GET /": showHomePage,
   "POST /setup": createCommunity,
 };
 

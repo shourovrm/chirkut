@@ -25,8 +25,9 @@ A second, tiny Durable Object (`Setup`) holds the setup codes, the list of commu
     npm test             # tests in the Workers runtime
     npm run typecheck
 
-Open http://localhost:8787 to see the setup page. The "Open in Chirkut" link
-and QR code carry the one-time setup code; `POST /setup` spends it.
+Open http://localhost:8787 to see the ready page. It shows no code: set `OWNER_CODE`
+(for local runs in `.dev.vars`), open `/owner` and choose New community to get the
+one-time setup link and QR code; `POST /setup` spends it.
 
 `npm run types` regenerates `worker-configuration.d.ts` after
 `wrangler.jsonc` changes.
@@ -62,11 +63,20 @@ Set `OWNER_CODE`, then open `https://<your server>/owner` and sign in. There you
 - make a new community: a one-time setup link and QR code, valid for a day;
 - recover an admin: a one-time link that lets a new phone join a community as an
   approved admin, keeping all members. Paste an old invite link of that community
-  into the form: its `key=` part is the community secret, which only phones know;
+  into the form: its `key=` part is the community secret, which only phones know.
+  The page splits the link in your browser, so only the community reaches the server;
+  the key stays after the `#` of the page address and in the link the page then builds
+  (that page has no QR code, because the server cannot draw a link it never sees whole);
 - reset a community: deletes all its data after you type its name.
 
-The first community is still made from the setup page at `/`. Once any community exists
-that page only points to `/owner`.
+The page at `/` is public and never shows a setup code: it says the server is ready, or set up,
+and points to `/owner`. Setup codes only go to the owner, in two ways:
+
+- on the `/owner` page, with **New community**. Do this for the first community too:
+  set `OWNER_CODE`, sign in, then open the link or scan the QR code on the phone;
+- from the app, which holds the owner code: `POST /owner/setup-code` with the header
+  `Authorization: Bearer <OWNER_CODE>` answers `{"code": "..."}`, a one-time code that
+  `POST /setup` spends. Wrong codes count against the same limit as the owner sign-in.
 
 ## Things to know
 

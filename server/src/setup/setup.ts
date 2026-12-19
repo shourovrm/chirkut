@@ -3,8 +3,6 @@ import { randomToken, sameSecret, sha256, toBase64Url } from "../lib/bytes";
 import { OWNER_SETUP_CODE_MS, OWNER_SIGN_IN_FAILURES, OWNER_SIGN_IN_WINDOW_MS } from "../lib/limits";
 import { sessionIsValid, signSession } from "../owner/session";
 
-const CODE = "code";
-const USED = "used";
 const SESSION_SECRET = "session_secret";
 const ISSUED = "issued:";
 const COMMUNITY = "community:";
@@ -31,23 +29,8 @@ async function hashed(code: string): Promise<string> {
 // One instance exists per server. It holds the setup codes, the list of communities and what
 // the owner's sign-in needs. It keeps the name Setup so no migration is needed.
 export class Setup extends DurableObject<Env> {
-  // The first-run code to show on the setup page, made on first use. Null once it is spent or
-  // once any community exists: from then on the owner makes the setup links.
-  code(): string | null {
-    const kv = this.ctx.storage.kv;
-    if (kv.get(USED) || this.communities().length > 0) {
-      return null;
-    }
-    const existing = kv.get<string>(CODE);
-    if (existing) {
-      return existing;
-    }
-    const code = randomToken(32);
-    kv.put(CODE, code);
-    return code;
-  }
-
-  // A new one-time setup code for the owner. Only its hash is kept.
+  // A new one-time setup code for the owner. Only its hash is kept. No code is ever shown on a
+  // public page: whoever opened the address first could otherwise take the server.
   async issueCode(): Promise<string> {
     const code = randomToken(32);
     this.ctx.storage.kv.put(ISSUED + (await hashed(code)), Date.now() + OWNER_SETUP_CODE_MS);
@@ -59,17 +42,11 @@ export class Setup extends DurableObject<Env> {
     const issued = ISSUED + (await hashed(attempt));
     const kv = this.ctx.storage.kv;
     const expires = kv.get<number>(issued);
-    if (expires !== undefined) {
-      kv.delete(issued);
-      return expires > Date.now();
-    }
-    const code = this.code();
-    if (code === null || !(await sameSecret(code, attempt))) {
+    if (expires === undefined) {
       return false;
     }
-    kv.put(USED, true);
-    kv.delete(CODE);
-    return true;
+    kv.delete(issued);
+    return expires > Date.now();
   }
 
   // The key starts with the creation time, so the list comes back oldest first.

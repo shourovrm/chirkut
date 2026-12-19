@@ -52,16 +52,15 @@ export function setupLink(origin: string, code: string): string {
   return `chirkut://setup?server=${origin}&code=${code}`;
 }
 
-// The code is only shown until it is used; after that the page says so.
-export function setupPage(origin: string, code: string | null): Response {
-  if (code === null) {
+// This page is public, so it never carries a setup code: only the owner is given one.
+// The app looks for "This server is ready" to know that no community exists yet.
+export function homePage(hasCommunity: boolean): Response {
+  if (hasCommunity) {
     return page(
       '<h1>Chirkut server</h1><p>This server is set up. Open the Chirkut app to join a community.</p><p>The owner manages communities at <a href="/owner">/owner</a>.</p>',
     );
   }
   return page(
-    `<h1>Set up your Chirkut server</h1>
-<p>Open this on the phone that will run the community. The code works once.</p>
-${linkHtml(setupLink(origin, code))}`,
+    '<h1>Chirkut server</h1><p>This server is ready. The owner starts its first community from the Chirkut app, or at <a href="/owner">/owner</a>.</p>',
   );
 }
