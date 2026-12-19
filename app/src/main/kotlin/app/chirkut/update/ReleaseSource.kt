@@ -7,6 +7,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val RELEASES = "https://github.com/shourovrm/chirkut/releases"
+
+/** The page of the newest release, where a person without the app downloads it. */
+const val LATEST_RELEASE = "$RELEASES/latest"
 private const val TIMEOUT_MILLIS = 20_000
 
 // A release is tagged with its version: v0.0.6.
@@ -18,7 +21,7 @@ private val releasePage = Regex("""/releases/tag/v(\d{1,6}(?:\.\d{1,6})*)$""")
  * say the same, but allows few requests an hour to everyone behind one internet address.
  */
 suspend fun latestVersion(): String? = withContext(Dispatchers.IO) {
-    val connection = URL("$RELEASES/latest").openConnection() as HttpURLConnection
+    val connection = URL(LATEST_RELEASE).openConnection() as HttpURLConnection
     try {
         connection.requestMethod = "HEAD"
         connection.instanceFollowRedirects = false

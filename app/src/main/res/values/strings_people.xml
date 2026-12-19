@@ -30,8 +30,9 @@
   <string name="people_qr_code">QR code</string>
   <string name="people_share_link">Share link</string>
   <string name="people_copy_link">Copy link</string>
-  <string name="people_invite_text">Join %1$s on Chirkut
-%2$s</string>
+  <string name="people_invite_text">Join %1$s on Chirkut.
+No Chirkut on your phone yet? Get the app first: %3$s
+Then open this link to join: %2$s</string>
   <string name="people_approve">Approve</string>
   <string name="people_decline">Decline</string>
   <string name="people_nobody_waiting">No one is waiting.</string>

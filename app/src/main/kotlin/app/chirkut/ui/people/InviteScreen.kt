@@ -42,6 +42,7 @@ import app.chirkut.community.Problem
 import app.chirkut.qr.QrCode
 import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
+import app.chirkut.update.LATEST_RELEASE
 import kotlinx.coroutines.launch
 
 @Composable
@@ -148,7 +149,12 @@ private fun InviteButtons(invite: InviteState.Ready) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val inviteText = stringResource(R.string.people_invite_text, invite.communityName, invite.link)
+    val inviteText = stringResource(
+        R.string.people_invite_text,
+        invite.communityName,
+        invite.link,
+        LATEST_RELEASE
+    )
     Button(
         onClick = { context.startActivity(shareIntent(inviteText)) },
         modifier = Modifier.fillMaxWidth(),
