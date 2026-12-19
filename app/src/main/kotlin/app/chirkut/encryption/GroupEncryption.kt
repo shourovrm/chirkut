@@ -8,13 +8,17 @@ import com.vitorpamplona.mls.group.ProcessedMessage
 import com.vitorpamplona.mls.messages.KeyPackageBundleCodec
 import com.vitorpamplona.mls.messages.MlsKeyPackage
 import com.vitorpamplona.mls.tree.Credential
+import com.vitorpamplona.mls.tree.Extension
 import com.vitorpamplona.mls.tree.LeafNode
 
 // This file is the only place that touches the MLS library (mls-kmp). The rest of the
 // app sees bytes in and bytes out, so the library can be replaced without touching it.
 // README.md records why: the library is young and unaudited.
 
-/** A one-use invitation to add this phone to a group. Only publicBytes leaves the phone. */
+/**
+ * An invitation to add this phone to a group. Only publicBytes leaves the phone. It is used
+ * once, unless it is a last-resort package (see GroupEncryption.isLastResort).
+ */
 class OwnKeyPackage(val publicBytes: ByteArray, val privateBytes: ByteArray)
 
 /** What adding members produces: commit goes to the current members, welcome to the new ones. */
@@ -85,16 +89,34 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
     fun save(): ByteArray = group.saveState().encodeTls()
 
     companion object {
-        fun newKeyPackage(identity: Identity): OwnKeyPackage {
+        fun newKeyPackage(identity: Identity) = createKeyPackage(identity, emptyList())
+
+        /**
+         * A package the server hands out again and again when the one-use ones are gone, so
+         * nobody becomes unreachable. The phone keeps it after joining a chat with it.
+         */
+        fun newLastResortKeyPackage(identity: Identity) = createKeyPackage(
+            identity,
+            listOf(Extension(MlsKeyPackage.LAST_RESORT_EXTENSION_TYPE, ByteArray(0)))
+        )
+
+        private fun createKeyPackage(
+            identity: Identity,
+            keyPackageExtensions: List<Extension>
+        ): OwnKeyPackage {
             val bundle = MlsGroup.createKeyPackage(
                 identity = identity.publicKey,
-                leafSignatureKeyPair = Ed25519KeyPair(identity.privateKey, identity.publicKey)
+                leafSignatureKeyPair = Ed25519KeyPair(identity.privateKey, identity.publicKey),
+                keyPackageExtensions = keyPackageExtensions
             )
             return OwnKeyPackage(
                 bundle.keyPackage.toTlsBytes(),
                 KeyPackageBundleCodec.encode(bundle)
             )
         }
+
+        /** True for a package made by newLastResortKeyPackage. */
+        fun isLastResort(keyPackage: ByteArray): Boolean = packageOf(keyPackage).isLastResort()
 
         /** True when a stored key package is signed with the identity key its credential names. */
         fun isSignedWithItsIdentity(keyPackage: ByteArray): Boolean {
@@ -103,8 +125,10 @@ class GroupEncryption private constructor(private val group: MlsGroup) {
             return leaf.signatureKey.contentEquals(credential.identity)
         }
 
-        private fun leafOf(keyPackage: ByteArray): LeafNode =
-            MlsKeyPackage.decodeTls(TlsReader(keyPackage, 0, keyPackage.size)).leafNode
+        private fun packageOf(keyPackage: ByteArray): MlsKeyPackage =
+            MlsKeyPackage.decodeTls(TlsReader(keyPackage, 0, keyPackage.size))
+
+        private fun leafOf(keyPackage: ByteArray): LeafNode = packageOf(keyPackage).leafNode
 
         fun create(identity: Identity) = GroupEncryption(
             MlsGroup.create(identity = identity.publicKey, signingKey = identity.privateKey)

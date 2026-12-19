@@ -125,9 +125,10 @@ class CommunityLoop(
 
     private suspend fun refresh() {
         val session = context.session ?: return
-        if (context.store.ownKeyPackages().size < MIN_KEY_PACKAGES) {
+        if (session.messenger.oneUseKeyPackageCount() < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
+        session.messenger.publishLastResortKeyPackageOnce()
         // Checked once per run of the app, so the photo is on the server again before it expires.
         if (!published) publisher.publishWhenDue()
         published = true

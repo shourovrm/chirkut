@@ -1,6 +1,13 @@
 import { toBase64Url } from "../lib/bytes";
 import { HttpError, json } from "../lib/http";
-import { ACK_MAX_IDS, MAILBOX_MESSAGES_PER_MINUTE, MAILBOX_PAGE_SIZE, MESSAGE_MAX_BYTES } from "../lib/limits";
+import {
+  ACK_MAX_IDS,
+  MAILBOX_COMMUNITY_MAX_MESSAGES,
+  MAILBOX_MAX_MESSAGES,
+  MAILBOX_MESSAGES_PER_MINUTE,
+  MAILBOX_PAGE_SIZE,
+  MESSAGE_MAX_BYTES,
+} from "../lib/limits";
 import { bytesField, optionalFlag, parseObject } from "../lib/validate";
 import { holdsDeliveryToken } from "./auth";
 import type { Call, Member } from "./call";
@@ -27,6 +34,21 @@ function countAgainstRateLimit(sql: SqlStorage, recipient: string): void {
   }
 }
 
+function countMessages(sql: SqlStorage, where: string, ...values: string[]): number {
+  return sql.exec<{ total: number }>(`SELECT count(*) AS total FROM messages ${where}`, ...values).one().total;
+}
+
+// The sender is sealed, so the quota is on what the message is aimed at: one mailbox, and
+// all of them together. A flood fills the target's mailbox and nobody else's.
+function requireRoomInMailbox(sql: SqlStorage, recipient: string): void {
+  if (countMessages(sql, "WHERE recipient = ?", recipient) >= MAILBOX_MAX_MESSAGES) {
+    throw new HttpError(429, "this mailbox is full until its owner collects the messages");
+  }
+  if (countMessages(sql, "") >= MAILBOX_COMMUNITY_MAX_MESSAGES) {
+    throw new HttpError(429, "the community's mailboxes are full until messages are collected");
+  }
+}
+
 function pushAddressOf(sql: SqlStorage, recipient: string): string | null {
   const rows = sql.exec<{ push_address: string | null }>("SELECT push_address FROM members WHERE public_key = ?", recipient).toArray();
   return rows[0]?.push_address ?? null;
@@ -47,6 +69,7 @@ export async function deliver(call: Call): Promise<Response> {
   // wake-ups, and even while a WebSocket is open.
   const wakesRecipient = optionalFlag(body, "wake") ?? true;
   const urgent = optionalFlag(body, "urgent") ?? false;
+  requireRoomInMailbox(call.sql, recipient);
   countAgainstRateLimit(call.sql, recipient);
 
   const receivedAt = Date.now();

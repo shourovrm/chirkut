@@ -26,6 +26,7 @@ private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
 private class FakeServerState {
     val mailboxes = mutableMapOf<String, MutableList<WaitingMessage>>()
     val keyPackages = mutableMapOf<String, MutableList<ByteArray>>()
+    val lastResorts = mutableMapOf<String, ByteArray>()
     var nextId = 0
     val deliveries = mutableListOf<Delivery>()
 
@@ -45,9 +46,15 @@ private class FakeServer(private val state: FakeServerState, private val owner: 
         state.keyPackages.getOrPut(owner.hex()) { mutableListOf() }.addAll(keyPackages)
     }
 
+    override suspend fun uploadLastResortKeyPackage(keyPackage: ByteArray) {
+        state.lastResorts[owner.hex()] = keyPackage
+    }
+
+    // As the server does: the last-resort package is handed out without being used up.
     override suspend fun takeKeyPackage(of: MailboxAddress): ByteArray? {
         state.homes += of.home
-        return state.keyPackages[of.memberKey.hex()]?.removeFirstOrNull()
+        val key = of.memberKey.hex()
+        return state.keyPackages[key]?.removeFirstOrNull() ?: state.lastResorts[key]
     }
 
     override suspend fun leaveMessage(to: MailboxAddress, message: ByteArray, delivery: Delivery) {
@@ -142,6 +149,43 @@ class MessengerTest {
         assertArrayEquals(hello, item.content)
         assertArrayEquals(alice.identity.publicKey, item.senderKey)
         assertEquals("chat-1", item.chatId)
+    }
+
+    @Test
+    fun aLastResortPackageOpensWelcomesFromSeveralChatsAndIsKept() = runBlocking {
+        bob.messenger.publishLastResortKeyPackageOnce()
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        carol.messenger.startChat("chat-2", listOf(bob.identity.publicKey))
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+
+        val collected = bob.messenger.collect()
+
+        assertTrue(collected.unreadable.isEmpty())
+        assertEquals(setOf("chat-1", "chat-2"), bob.store.states.keys)
+        assertEquals(1, bob.store.received.size)
+        assertEquals(1, bob.store.keyPackages.size)
+        assertEquals(0, bob.messenger.oneUseKeyPackageCount())
+    }
+
+    @Test
+    fun theLastResortPackageIsPublishedOnlyOnce() = runBlocking {
+        bob.messenger.publishLastResortKeyPackageOnce()
+        val first = server.lastResorts.getValue(bob.identity.publicKey.hex())
+        bob.messenger.publishLastResortKeyPackageOnce()
+
+        assertArrayEquals(first, server.lastResorts.getValue(bob.identity.publicKey.hex()))
+        assertEquals(1, bob.store.keyPackages.size)
+    }
+
+    @Test
+    fun aOneUsePackageIsStillUsedUpByTheChatItOpens() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        bob.messenger.publishLastResortKeyPackageOnce()
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+
+        assertEquals(1, bob.store.keyPackages.size)
+        assertEquals(0, bob.messenger.oneUseKeyPackageCount())
     }
 
     @Test

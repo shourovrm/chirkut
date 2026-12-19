@@ -86,6 +86,9 @@ class MailboxAddress(
 interface Mailboxes {
     suspend fun uploadKeyPackages(keyPackages: List<ByteArray>)
 
+    /** Replaces the member's last-resort key package, which is handed out when no other is left. */
+    suspend fun uploadLastResortKeyPackage(keyPackage: ByteArray)
+
     /** Takes one of that person's key packages. Null when they have none left. */
     suspend fun takeKeyPackage(of: MailboxAddress): ByteArray?
 

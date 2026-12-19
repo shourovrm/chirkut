@@ -1,11 +1,15 @@
 import { readJsonObject } from "./body";
+import { limitCaller } from "./caller";
 import { wakePhone } from "./fcm";
 import { parseServiceAccount } from "./google-token";
 import { HttpError, jsonResponse } from "./http";
+import { HOUR_MS, MINUTE_MS, PUSH_ADDRESS_MAX_CHARS, WAKES_PER_ADDRESS_PER_HOUR, WAKE_BODY_MAX_BYTES, WAKE_CALLS_PER_IP_PER_MINUTE } from "./limits";
+import { limiterName } from "./limiter-name";
 
-const MAX_BODY_BYTES = 4096;
+export { limiterName };
+
 // Characters that Firebase registration tokens are made of.
-const PUSH_ADDRESS = /^[A-Za-z0-9_:-]{1,4096}$/;
+const PUSH_ADDRESS = new RegExp(`^[A-Za-z0-9_:-]{1,${PUSH_ADDRESS_MAX_CHARS}}$`);
 
 function readPushAddress(body: Record<string, unknown>): string {
   const { pushAddress } = body;
@@ -23,19 +27,20 @@ function readUrgent(body: Record<string, unknown>): boolean {
   return urgent;
 }
 
-export async function limiterName(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
 export async function handleWake(request: Request, env: Cloudflare.Env): Promise<Response> {
-  const body = await readJsonObject(request, MAX_BODY_BYTES);
+  // Counted first, so a flood of junk costs the sender its allowance too.
+  await limitCaller(request, env, { kind: "wake", limit: WAKE_CALLS_PER_IP_PER_MINUTE, windowMs: MINUTE_MS });
+  const body = await readJsonObject(request, WAKE_BODY_MAX_BYTES);
   const pushAddress = readPushAddress(body);
   const urgent = readUrgent(body);
   // Checked before the limiter so a misconfigured relay holds no wake-up it cannot send.
   parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
 
   const limiter = env.WAKE_LIMITER.getByName(await limiterName(pushAddress));
+  const wait = await limiter.countCall("wakes", WAKES_PER_ADDRESS_PER_HOUR, HOUR_MS);
+  if (wait > 0) {
+    throw new HttpError(429, "this address was woken too often, try again later", { "Retry-After": String(wait) });
+  }
   if ((await limiter.tryWake(pushAddress, urgent)) === "later") {
     return jsonResponse({ ok: true, held: true }, 202);
   }
