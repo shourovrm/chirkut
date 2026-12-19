@@ -143,7 +143,7 @@ export function keepRecord(sql: SqlStorage, record: AdminRecord | null): void {
 }
 
 // Who started the community: the signer of record 0. Null before there are records.
-export function founderOf(sql: SqlStorage): string | null {
+function founderOf(sql: SqlStorage): string | null {
   return sql.exec<{ signer: string }>("SELECT signer FROM admin_records WHERE seq = 0").toArray()[0]?.signer ?? null;
 }
 

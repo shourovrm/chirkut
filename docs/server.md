@@ -61,6 +61,51 @@ sent it.
 | `GET /c/{c}/files/{id}` | anyone who knows the id | returns the encrypted file |
 | `GET /c/{c}/turn` | member | short-lived addresses and passwords for the call relay |
 
+## Signed admin records
+
+Every admin decision is a record signed by the deciding member's key (Ed25519):
+`{seq, action, subject, signer, data, signature}`. The action is `approve`,
+`remove`, `make-admin`, `remove-admin`, `bootstrap` or `add-backup`. The
+signed text is
+`chirkut-admin-record\n{community}\n{seq}\n{action}\n{subject}\n{signer}\n{data}`
+with keys in base64url; `{community}` is the id members know, which a backup
+keeps as its origin id.
+
+- `POST /c/{c}/members/{key}/approve|remove|role` take an optional `record`.
+  The server checks that the signer is the requester, the signature, that the
+  action and subject match the route, and that `seq` is the next one (409
+  otherwise), then stores it with the change.
+- The founder is the signer of record 0. Only the founder may remove or demote
+  the founder (403 for anyone else).
+- `GET /c/{c}/members` adds `records`, in order.
+- `POST /c/{c}/records` (admin) takes a first record: `make-admin` of oneself
+  when there is one admin and no records; `bootstrap` (data
+  `adminKeys|memberKeys`, once) when there are several admins; or
+  `add-backup` (data: the approved backup address, once).
+
+The server only checks the form. Phones replay the records from the founder,
+whose key they pin when they first see it, stop at the first record that does
+not hold, and trust nothing the records do not support: a listed member the
+records do not support is shown as not confirmed, and is never an admin. A
+community with no records and no pinned founder is trusted as before.
+
+## Backup home
+
+Admins can keep a copy of a community on a second server, once the community
+has two admins. Servers never talk to each other: admin phones copy every
+decision to both, and each member's phone updates its own record on both.
+
+| Route | Who | What |
+|---|---|---|
+| `POST /c/{c}/backup-requests` | admin | asks for a backup at `{address}`; 202. The owner approves or declines on the owner page |
+| `GET /c/{c}/backup` | member | `{status: none\|waiting\|approved, address?}` |
+| `POST /c/{c}/mirror` | admin, at most 1 MiB | on the backup: members with role and sealed profile, records, and the open invite. Records must extend those held, the sender must stay an admin, members not listed are removed |
+
+The backup address reaches phones only in a signed `add-backup` record. A phone
+moves to the backup at once when the main server's records do not verify or
+come back fewer than before, or after 3 days in which it did not answer.
+Messages still waiting on the old server are lost; chats on phones are kept.
+
 ## Guest passes
 
 A member lends a mailbox to a person in no community, for 1, 7 or 30 days.
