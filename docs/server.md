@@ -35,11 +35,12 @@ sent it.
 | Request | Who | Does |
 |---|---|---|
 | `POST /setup` | holder of the one-time setup code | creates a community and its first admin; returns the community id |
-| `GET /` | anyone | the setup page, shown until the first community exists; then a note that points to `/owner` |
+| `GET /` | anyone | a public page that says the server is ready or set up and points to `/owner`; it never shows a setup code |
 | `GET /owner` | anyone | the owner sign-in page, or the list of communities when signed in |
 | `POST /owner/sign-in` | holder of the owner code | checks the owner code and sets the session cookie |
 | `POST /owner/new-community` | owner | makes a one-time setup link and QR code for a new community |
-| `POST /owner/recover` | owner | makes a one-time link that lets a new phone join a community as an approved admin |
+| `POST /owner/setup-code` | holder of the owner code (`Authorization: Bearer`) | returns a one-time setup code `{code}`; wrong codes share the owner sign-in limit |
+| `POST /owner/recover` | owner | makes a one-time link that lets a new phone join a community as an approved admin; takes only the community id, and a body with `key` is refused |
 | `POST /owner/reset` | owner | deletes everything a community holds, after its name is typed |
 | `POST /owner/sign-out` | owner | clears the session cookie |
 | `GET /c/{c}` | anyone | name of the community and whether an invite is needed; a browser that opens an invite link or a contact code gets a page with Open in Chirkut |
@@ -75,8 +76,14 @@ shown. The member, admin and waiting counts come from each community.
 
 A recovery link has the form of an invite link, `https://{server}/c/{c}#invite={code}&key={secret}`.
 The code works once and replaces any earlier recovery code. The community secret
-in `key` is never known to the server: the owner takes it from an invite link an
-admin shared earlier and pastes it into the form.
+in `key` is never known to the server: the owner pastes an invite link an admin
+shared earlier, and the owner page splits it in the browser, sends only the
+community id, and builds the recovery link there.
+
+The phone that installed the server keeps its address and owner code in the
+encrypted database, after the owner confirms they saved the code themselves. It
+uses them, after the screen lock, to get a setup code for each further community
+on the same server. Another phone can be given the address and owner code once.
 
 ## Rules
 
@@ -110,11 +117,12 @@ the app trades for an access token. With it the app:
 1. finds the one account the person chose;
 2. gives the account a `workers.dev` name if it has none;
 3. uploads `app/src/main/assets/server/` as `chirkut-server`, unless it is there;
-4. turns its address on and reads the setup code from `GET /`;
-5. makes a key for Cloudflare's call relay (a TURN key) and sets `TURN_KEY_ID`
+4. turns its address on and waits for `GET /` to say the server is ready;
+5. sets a fresh `OWNER_CODE`, which the app shows once and keeps encrypted;
+6. makes a key for Cloudflare's call relay (a TURN key) and sets `TURN_KEY_ID`
    and `TURN_KEY_API_TOKEN`, so calls connect on strict networks too;
-6. sets a fresh `OWNER_CODE`, which the app shows once;
-7. gives the token back. It is never stored.
+7. reads the setup code from `POST /owner/setup-code`;
+8. gives the token back. It is never stored.
 
 A `chirkut-server` that already has a community is never changed.
 
