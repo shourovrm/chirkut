@@ -35,5 +35,5 @@ class CommunityStarter(private val context: CommunityContext) {
     }
 
     private fun sealedProfile(own: OwnProfile, keys: CommunityKeys): ByteArray =
-        sealProfile(Profile(own.name, own.about, keys.deliveryToken), keys.secret)
+        sealProfile(Profile(own.name, own.about, keys.deliveryToken), keys.publicKey, keys.secret)
 }

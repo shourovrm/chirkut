@@ -14,6 +14,9 @@ private const val NONCE_BYTES = 12
 class ProfileSealTest {
     private val secret = ByteArray(SECRET_BYTES) { it.toByte() }
     private val plain = "{\"name\":\"Rina\"}".encodeToByteArray()
+    private val rina = ByteArray(SECRET_BYTES) { 7 }
+    private val mallory = ByteArray(SECRET_BYTES) { 8 }
+    private val profile = Profile("Rina", "", ByteArray(4) { it.toByte() })
 
     @Test
     fun aSealedProfileOpensUnderTheSameSecret() {
@@ -50,16 +53,31 @@ class ProfileSealTest {
     @Test
     fun aProfilePhotoSurvivesSealing() {
         val photo = SealedFile("file-1", "key-1", "photo.jpg", size = 2048, mime = "image/jpeg")
-        val profile = Profile("Rina", "", ByteArray(4) { it.toByte() }, photo)
+        val withPhoto = Profile("Rina", "", ByteArray(4) { it.toByte() }, photo)
 
-        assertEquals(photo, openProfile(sealProfile(profile, secret), secret).photo)
+        assertEquals(photo, openProfile(sealProfile(withPhoto, rina, secret), rina, secret).photo)
     }
 
     @Test
-    fun aProfileFromAnAppWithoutPhotosOpensWithNoPhoto() {
-        val older = "{\"name\":\"Rina\",\"about\":\"\",\"deliveryToken\":\"AAEC\"}"
+    fun aProfileWithoutPhotoOpensWithNoPhoto() {
+        assertNull(openProfile(sealProfile(profile, rina, secret), rina, secret).photo)
+    }
 
-        assertNull(openProfile(sealBytes(older.encodeToByteArray(), secret), secret).photo)
+    @Test
+    fun aProfileListedUnderAnotherMembersKeyIsRefused() {
+        val sealed = sealProfile(profile, rina, secret)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            openProfile(sealed, mallory, secret)
+        }
+    }
+
+    @Test
+    fun aProfileThatNamesNoKeyIsRefused() {
+        val older = "{\"name\":\"Rina\",\"about\":\"\",\"deliveryToken\":\"AAEC\"}"
+        val sealed = sealBytes(older.encodeToByteArray(), secret)
+
+        assertThrows(IllegalArgumentException::class.java) { openProfile(sealed, rina, secret) }
     }
 
     @Test

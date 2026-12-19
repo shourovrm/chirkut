@@ -22,9 +22,13 @@ class Profile(
     val photo: SealedFile? = null
 )
 
-/** Seals a profile under the community secret, as docs/messaging.md describes. */
-fun sealProfile(profile: Profile, secret: ByteArray): ByteArray {
+/**
+ * Seals a profile under the community secret, as docs/messaging.md describes. It names
+ * [memberKey], so it cannot be listed under another member's key.
+ */
+fun sealProfile(profile: Profile, memberKey: ByteArray, secret: ByteArray): ByteArray {
     val json = JSONObject()
+        .put("key", memberKey.toBase64Url())
         .put("name", profile.name)
         .put("about", profile.about)
         .put("deliveryToken", profile.deliveryToken.toBase64Url())
@@ -32,10 +36,16 @@ fun sealProfile(profile: Profile, secret: ByteArray): ByteArray {
     return sealBytes(json.toString().encodeToByteArray(), secret)
 }
 
-/** Opens a sealed profile. Throws IllegalArgumentException when it is not one under [secret]. */
-fun openProfile(sealed: ByteArray, secret: ByteArray): Profile {
+/**
+ * Opens the sealed profile of [memberKey]. Throws IllegalArgumentException when it is not one
+ * under [secret], or belongs to another member.
+ */
+fun openProfile(sealed: ByteArray, memberKey: ByteArray, secret: ByteArray): Profile {
     try {
         val json = JSONObject(openBytes(sealed, secret).decodeToString())
+        require(json.optString("key") == memberKey.toBase64Url()) {
+            "The profile belongs to another member"
+        }
         return Profile(
             json.getString("name"),
             json.optString("about"),

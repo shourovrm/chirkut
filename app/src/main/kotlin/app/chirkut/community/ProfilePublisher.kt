@@ -14,7 +14,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 private const val LOG_TAG = "ProfilePublisher"
-private const val PUBLISHED_AT = "profilePublishedAt"
+
+// Renamed when the form of a sealed profile changes, so that every phone publishes it again.
+private const val PUBLISHED_AT = "profileWithKeyPublishedAt"
 
 // The server deletes files after 30 days. Publishing again after half of that keeps the photo
 // there without uploading it on every start of the app.
@@ -37,7 +39,7 @@ class ProfilePublisher(private val context: CommunityContext) {
         val own = context.app.database.ownProfile().get()
         if (record == null || session == null || own == null) return
         val profile = Profile(own.name, own.about, record.keys.deliveryToken, uploadedPhoto())
-        val sealed = sealProfile(profile, record.keys.secret)
+        val sealed = sealProfile(profile, record.keys.publicKey, record.keys.secret)
         session.server.updateOwnRecord(OwnRecord(profile = sealed))
         val now = System.currentTimeMillis().toString()
         context.database.settings().save(StoredSetting(PUBLISHED_AT, now))

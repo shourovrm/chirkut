@@ -58,8 +58,10 @@ remain.
 
 ## Profiles
 
-A profile is the JSON `{"name", "about", "deliveryToken"}`, with the token as
-base64url. It is sealed with AES-256-GCM under the community secret, using the
+A profile is the JSON `{"key", "name", "about", "deliveryToken"}`, with the
+member's public key and the token as base64url. A profile whose key is not the
+one the server lists it under is refused, so neither the server nor a member can
+show one member's profile under another key. It is sealed with AES-256-GCM under the community secret, using the
 platform's `javax.crypto`: 12 random bytes of nonce, then the ciphertext.
 Every member can open every profile and so learns each member's delivery
 token. The server cannot. A removed member still knows the secret; changing

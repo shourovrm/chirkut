@@ -17,7 +17,7 @@ class MemberMapper(private val secret: ByteArray, private val previous: Map<Stri
         val before = previous[memberKey]
         return MemberRecord(
             memberKey,
-            profileOf(member.sealed, memberKey),
+            profileOf(member),
             member.standing.name,
             before?.verifiedOn,
             before?.blocked ?: false
@@ -25,12 +25,12 @@ class MemberMapper(private val secret: ByteArray, private val previous: Map<Stri
     }
 
     // A profile that does not open under the secret still leaves the member on the list.
-    private fun profileOf(sealed: ByteArray, memberKey: String): MemberProfile = try {
-        val profile = openProfile(sealed, secret)
+    private fun profileOf(member: SealedMember): MemberProfile = try {
+        val profile = openProfile(member.sealed, member.key, secret)
         MemberProfile(profile.name, profile.about, profile.deliveryToken, profile.photo)
     } catch (unreadable: IllegalArgumentException) {
         Log.w(LOG_TAG, "A profile could not be opened", unreadable)
-        MemberProfile(memberKey.take(SHORT_KEY_CHARS), "", null)
+        MemberProfile(member.key.toBase64Url().take(SHORT_KEY_CHARS), "", null)
     }
 }
 
