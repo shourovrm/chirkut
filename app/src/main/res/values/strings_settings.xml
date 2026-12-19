@@ -116,4 +116,13 @@
     <item quantity="other">%d days</item>
   </plurals>
   <string name="settings_test_call">Test call</string>
+  <string name="settings_backup_home">Backup home</string>
+  <string name="backup_intro">A second home keeps a copy of this community. Paste the setup link of the new home.</string>
+  <string name="backup_link_label">Setup link</string>
+  <string name="backup_add">Add backup home</string>
+  <string name="backup_waiting">Waiting for the owner of the main home to approve.</string>
+  <string name="backup_added">The backup home is in place.</string>
+  <string name="backup_added_short">In place</string>
+  <string name="backup_bad_link">That is not a setup link.</string>
+  <string name="chats_moved_home">Moved to the backup home</string>
 </resources>

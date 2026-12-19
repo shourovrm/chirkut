@@ -116,4 +116,13 @@
     <item quantity="other">%d দিন</item>
   </plurals>
   <string name="settings_test_call">পরীক্ষামূলক কল</string>
+  <string name="settings_backup_home">ব্যাকআপ হোম</string>
+  <string name="backup_intro">একটি দ্বিতীয় হোম এই কমিউনিটির একটি কপি রাখে। নতুন হোমের সেটআপ লিংক পেস্ট করুন।</string>
+  <string name="backup_link_label">সেটআপ লিংক</string>
+  <string name="backup_add">ব্যাকআপ হোম যোগ করুন</string>
+  <string name="backup_waiting">মূল হোমের মালিকের অনুমোদনের অপেক্ষায়।</string>
+  <string name="backup_added">ব্যাকআপ হোম তৈরি হয়েছে।</string>
+  <string name="backup_added_short">তৈরি</string>
+  <string name="backup_bad_link">এটি সেটআপ লিংক নয়।</string>
+  <string name="chats_moved_home">ব্যাকআপ হোমে সরে গেছে</string>
 </resources>

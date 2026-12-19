@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ import app.chirkut.ui.start.rememberCommunities
 import app.chirkut.ui.start.rememberJoinedCommunities
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
+import kotlinx.coroutines.launch
 
 /**
  * The chats of every community in one list. With more than one community each row names its
@@ -58,6 +60,7 @@ fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
             }
         }
         LazyColumn {
+            items(usable.filter { it.record.home.moveNotice }) { moved -> MovedRow(moved, several) }
             items(lists) { list ->
                 AnnouncementsRow(list, several) {
                     communities.show(list.community.service)
@@ -72,6 +75,17 @@ fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+// Says once that the phone moved to the backup home; a tap clears it.
+@Composable
+private fun MovedRow(community: JoinedCommunity, several: Boolean) {
+    val scope = rememberCoroutineScope()
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.chats_moved_home)) },
+        modifier = Modifier.clickable { scope.launch { community.service.homes.dismissNotice() } },
+        supportingContent = if (several) ({ Text(community.record.name) }) else null
+    )
 }
 
 // Null stands for all the communities.

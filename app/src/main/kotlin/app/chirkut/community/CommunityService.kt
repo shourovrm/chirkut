@@ -26,9 +26,14 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
     /** Sends this member's saved profile and photo to the community. */
     val profile = ProfilePublisher(context)
 
-    private val members = CommunityMembers(context, Departures(context, profile))
+    /** The backup home of the community, and the move to it. */
+    val backup = BackupHome(context)
+    val homes = HomeSwitch(context)
 
-    private val loop = CommunityLoop(context, activator, members, profile)
+    private val members = CommunityMembers(context, Departures(context, profile), homes, backup)
+    private val invites = InviteMaker(context, backup)
+
+    private val loop = CommunityLoop(context, activator, members, profile, homes)
     private val starter = CommunityStarter(context)
 
     // Changes made from a button must finish even when the screen that asked has gone.
@@ -72,7 +77,7 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
     }
 
     /** A new invite link for the admin to share. */
-    suspend fun inviteLink(terms: InviteTerms): String = guarded { members.inviteLink(terms) }
+    suspend fun inviteLink(terms: InviteTerms): String = guarded { invites.link(terms) }
 
     /** For when a wake-up arrives while the app is not on screen: the mailbox comes first. */
     suspend fun visitOnce() {

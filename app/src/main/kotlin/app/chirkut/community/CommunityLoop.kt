@@ -23,6 +23,7 @@ private const val POLL_MILLIS = 5_000L
 private const val RECONNECT_MILLIS = 3_000L
 private const val UPKEEP_MILLIS = 10_000L
 private const val FORBIDDEN = 403
+private const val SERVER_ERROR = 500
 private const val MIN_KEY_PACKAGES = 5
 private const val KEY_PACKAGES_TOP_UP = 20
 
@@ -35,7 +36,8 @@ class CommunityLoop(
     private val context: CommunityContext,
     private val activator: CommunityActivator,
     private val members: CommunityMembers,
-    private val publisher: ProfilePublisher
+    private val publisher: ProfilePublisher,
+    private val homes: HomeSwitch
 ) {
     var onItems: suspend (List<ChatItem>) -> Unit = {}
 
@@ -71,6 +73,7 @@ class CommunityLoop(
 
     /** One visit to the mailbox, or one question whether an admin has let this member in. */
     suspend fun visit() = visiting.withLock {
+        activator.followHome()
         attempt { record ->
             if (record.standingOf() == Standing.Waiting) waitForApproval(record) else collect()
         }
@@ -86,10 +89,13 @@ class CommunityLoop(
         val record = context.state.value ?: return
         try {
             work(record)
+            homes.reachable()
         } catch (refused: ServerException) {
+            if (refused.status == NOT_REACHED || refused.status >= SERVER_ERROR) homes.unreachable()
             Log.w(LOG_TAG, "A request to the community failed: ${refused.status}", refused)
             val wasMember = record.standingOf() != Standing.Waiting
-            if (refused.status == FORBIDDEN && wasMember) members.leave()
+            // A backup home may not hold this member yet, which is no sign of a removal.
+            if (refused.status == FORBIDDEN && wasMember && !record.home.onBackup) members.leave()
         }
     }
 

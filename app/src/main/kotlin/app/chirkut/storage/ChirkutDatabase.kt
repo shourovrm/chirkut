@@ -126,10 +126,15 @@ private val MIGRATION_7_8 = object : Migration(VERSION_7, VERSION_8) {
     }
 }
 
-// Version 9: the founder of a community, whose signed admin records are trusted.
+// Version 9: the founder and the backup home of a community, and the state of its signed admin records.
 private val MIGRATION_8_9 = object : Migration(VERSION_8, VERSION_9) {
     override fun migrate(db: SupportSQLiteDatabase) {
+        val counters = listOf("recordCount", "onBackup", "unreachableSince", "moveNotice")
+        for (column in counters) {
+            db.execSQL("ALTER TABLE community ADD COLUMN $column INTEGER NOT NULL DEFAULT 0")
+        }
         db.execSQL("ALTER TABLE community ADD COLUMN founderKey TEXT")
+        db.execSQL("ALTER TABLE community ADD COLUMN backupAddress TEXT")
     }
 }
 

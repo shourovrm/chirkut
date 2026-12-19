@@ -11,7 +11,8 @@ class HttpServerApi(endpoint: CommunityEndpoint, mailboxes: Mailboxes = HttpMail
     MemberDirectory by HttpMemberDirectory(endpoint),
     Mailboxes by mailboxes,
     FilesAndRelays by HttpFilesAndRelays(endpoint),
-    GuestPasses by HttpGuestPasses(endpoint)
+    GuestPasses by HttpGuestPasses(endpoint),
+    BackupHomes by HttpBackupHomes(endpoint)
 
 /** The community [communityId] on the server at [origin], addressed as [identity]. */
 fun httpServerApi(origin: String, communityId: String, identity: Identity): HttpServerApi =

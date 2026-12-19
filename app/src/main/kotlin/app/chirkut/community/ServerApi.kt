@@ -67,8 +67,8 @@ interface MemberDirectory {
 
     suspend fun setRole(memberKey: ByteArray, role: Role, record: AdminRecord)
 
-    /** Starts the record list: the only admin signs themself in as the founder. */
-    suspend fun addFirstRecord(record: AdminRecord)
+    /** A record that is not the answer to one decision: the first record, or the backup home. */
+    suspend fun addRecord(record: AdminRecord)
 
     suspend fun newInvite(terms: InviteTerms): String
 
@@ -154,7 +154,8 @@ interface ServerApi :
     MemberDirectory,
     Mailboxes,
     FilesAndRelays,
-    GuestPasses
+    GuestPasses,
+    BackupHomes
 
 class ServerException(val status: Int, message: String, cause: Throwable? = null) :
     Exception(message, cause)

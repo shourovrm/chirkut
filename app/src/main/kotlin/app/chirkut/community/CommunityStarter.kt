@@ -2,6 +2,7 @@ package app.chirkut.community
 
 import app.chirkut.storage.CommunityKeys
 import app.chirkut.storage.CommunityRecord
+import app.chirkut.storage.HomeState
 import app.chirkut.storage.OwnProfile
 
 /** Makes this phone a member of a new community, by starting one or by joining one. */
@@ -15,7 +16,8 @@ class CommunityStarter(private val context: CommunityContext) {
         // Waiting until the first visit to the server has published this member's token.
         // The founder is this phone: no admin record is trusted that does not start from it.
         val founder = keys.publicKey.toBase64Url()
-        val record = CommunityRecord(id, setup.origin, name, keys, Standing.Waiting.name, founder)
+        val home = HomeState(founderKey = founder)
+        val record = CommunityRecord(id, setup.origin, name, keys, Standing.Waiting.name, home)
         return context.remember(record)
     }
 

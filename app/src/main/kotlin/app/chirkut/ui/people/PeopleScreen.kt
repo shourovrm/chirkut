@@ -1,5 +1,6 @@
 package app.chirkut.ui.people
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,9 +29,13 @@ fun PeopleScreen(modifier: Modifier = Modifier, actions: PeopleActions = PeopleA
     LazyColumn(modifier) {
         if (waiting > 0) item { WaitingRow(waiting, actions.onOpenApprovals) }
         item { SectionHeader(stringResource(R.string.section_admins)) }
-        items(admins) { id -> MemberRow(id, roster.member(id), actions.onOpenMember) }
+        items(admins) { id ->
+            MemberRow(id, roster.member(id), id == roster.founder, actions.onOpenMember)
+        }
         item { SectionHeader(stringResource(R.string.section_members, others.size)) }
-        items(others) { id -> MemberRow(id, roster.member(id), actions.onOpenMember) }
+        items(others) { id ->
+            MemberRow(id, roster.member(id), id == roster.founder, actions.onOpenMember)
+        }
     }
 }
 
@@ -61,15 +66,22 @@ private fun SectionHeader(title: String) {
     )
 }
 
+// An unconfirmed member is not backed by the admins' signed records; that matters more than
+// who started the community.
+@StringRes
+private fun supportingLine(member: Member, isFounder: Boolean): Int? = when {
+    !member.confirmed -> R.string.people_not_confirmed
+    isFounder -> R.string.people_founder
+    else -> null
+}
+
 @Composable
-private fun MemberRow(id: Int, member: Member, onOpenMember: (Int) -> Unit) {
+private fun MemberRow(id: Int, member: Member, isFounder: Boolean, onOpenMember: (Int) -> Unit) {
     ListItem(
         headlineContent = { Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         modifier = Modifier.clickable { onOpenMember(id) },
-        supportingContent = if (member.confirmed) {
-            null
-        } else {
-            { Text(stringResource(R.string.people_not_confirmed)) }
+        supportingContent = supportingLine(member, isFounder)?.let { line ->
+            { Text(stringResource(line)) }
         },
         leadingContent = { MemberAvatar(member) },
         trailingContent = {

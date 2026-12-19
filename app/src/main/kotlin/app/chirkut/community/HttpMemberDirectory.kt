@@ -49,7 +49,7 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         endpoint.http.send(ApiRequest("POST", path, body, headers = JsonHeaders))
     }
 
-    override suspend fun addFirstRecord(record: AdminRecord) {
+    override suspend fun addRecord(record: AdminRecord) {
         val body = jsonBody(mapOf("record" to recordJson(record)))
         endpoint.http.send(ApiRequest("POST", endpoint.path("/records"), body, headers = JsonHeaders))
     }
@@ -86,28 +86,6 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         if (json.getString("role") == "admin") Role.Admin else Role.Member,
         json.getString("profile").fromBase64Url()
     )
-
-    private fun recordJson(record: AdminRecord) = JSONObject(
-        mapOf(
-            "seq" to record.seq,
-            "action" to record.action.wire,
-            "subject" to record.subject.toBase64Url(),
-            "signer" to record.signer.toBase64Url(),
-            "signature" to record.signature.toBase64Url()
-        )
-    )
-
-    // A record with an action this app does not know is left out; the gap stops the replay there.
-    private fun adminRecord(json: JSONObject): AdminRecord? {
-        val action = AdminAction.fromWire(json.getString("action")) ?: return null
-        return AdminRecord(
-            json.getInt("seq"),
-            action,
-            json.getString("subject").fromBase64Url(),
-            json.getString("signer").fromBase64Url(),
-            json.getString("signature").fromBase64Url()
-        )
-    }
 
     private fun person(json: JSONObject) = WaitingPerson(
         json.getString("key").fromBase64Url(),

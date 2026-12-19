@@ -73,8 +73,18 @@ class CommunityActivator(private val context: CommunityContext) {
     private fun sessionFor(record: CommunityRecord): Session {
         val identity = identityOf(record.keys)
         val server = context.serverFor(record)
-        val live = LiveConnection(record.serverAddress, record.id, identity)
-        val home = CommunityAddress(record.serverAddress, record.id)
+        val home = record.address()
+        val live = LiveConnection(home.origin, home.community, identity)
         return Session(identity, home, server, Messenger(identity, server, context.store), live)
+    }
+
+    /**
+     * Makes a new Session when the phone moved to the backup home. Only the loop's visit calls
+     * this, so no other part is using the old Session then.
+     */
+    fun followHome() {
+        val record = context.state.value ?: return
+        val session = context.session ?: return
+        if (session.home != record.address()) context.session = sessionFor(record)
     }
 }
