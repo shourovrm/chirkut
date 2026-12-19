@@ -73,6 +73,15 @@
           android:host="contact"
           android:scheme="chirkut" />
       </intent-filter>
+      <!-- The same page, opened with a guest link. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data
+          android:host="guest"
+          android:scheme="chirkut" />
+      </intent-filter>
       <!-- The way back from the Cloudflare sign-in in the browser. -->
       <intent-filter>
         <action android:name="android.intent.action.VIEW" />
