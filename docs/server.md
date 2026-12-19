@@ -61,6 +61,25 @@ sent it.
 | `GET /c/{c}/files/{id}` | anyone who knows the id | returns the encrypted file |
 | `GET /c/{c}/turn` | member | short-lived addresses and passwords for the call relay |
 
+## Guest passes
+
+A member lends a mailbox to a person in no community, for 1, 7 or 30 days.
+Only the hash of a pass is stored, and a member has at most 20 open passes.
+
+| Route | Who | What |
+|---|---|---|
+| `POST /c/{c}/guests` | member | makes a pass `{days}`; returns `{pass, expiresAt}` |
+| `GET /c/{c}/guests` | member | the member's passes: the guest's key once taken, and the end date |
+| `POST /c/{c}/guests/{key}/end` | member | deletes the pass and the guest's mailbox |
+| `POST /c/{c}/guests/redeem` | anyone with the pass | binds the guest's key and delivery token hash; 409 for a second key |
+| `GET /c/{c}/guest/mailbox`, `POST /c/{c}/guest/mailbox/ack` | guest, signed | the guest's own mailbox |
+| `POST /c/{c}/guest/messages`, `POST /c/{c}/guest/key-package` | guest, signed | writes to, or takes a key package of, the pass's member only |
+
+A guest has no member role, so every member route refuses it. A guest's
+delivery token works on its mailbox while the pass lives. Expired passes and
+their messages are deleted by the cleanup, and a removed member's passes go
+with it. Guests get no push wake-ups, files or calls.
+
 ## The owner
 
 The owner is whoever controls the Cloudflare account. The owner code is a

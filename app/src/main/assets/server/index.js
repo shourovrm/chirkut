@@ -79,6 +79,8 @@ var TURN_TTL_SECONDS = 4 * 60 * 60;
 var INVITE_LIFETIMES_SECONDS = [60 * 60, 24 * 60 * 60, 7 * 24 * 60 * 60];
 var INVITE_DEFAULT_SECONDS = 24 * 60 * 60;
 var INVITE_USES = [1, 50];
+var GUEST_PASS_DAYS = [1, 7, 30];
+var GUEST_PASSES_MAX_OPEN = 20;
 var OWNER_SESSION_MS = 60 * 60 * 1e3;
 var OWNER_SIGN_IN_FAILURES = 5;
 var OWNER_SIGN_IN_WINDOW_MS = 15 * 60 * 1e3;
@@ -756,6 +758,126 @@ __name(handleOwner, "handleOwner");
 // src/community/community.ts
 import { DurableObject } from "cloudflare:workers";
 
+// src/community/cleanup.ts
+async function scheduleCleanup(state) {
+  if (await state.storage.getAlarm() === null) {
+    await state.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
+  }
+}
+__name(scheduleCleanup, "scheduleCleanup");
+function holdsExpirable(sql) {
+  const row = sql.exec("SELECT EXISTS (SELECT 1 FROM messages) OR EXISTS (SELECT 1 FROM files) OR EXISTS (SELECT 1 FROM guests) AS found").one();
+  return row.found === 1;
+}
+__name(holdsExpirable, "holdsExpirable");
+async function runCleanup(state) {
+  const sql = state.storage.sql;
+  const now = Date.now();
+  const cutoff = now - RETENTION_MS;
+  sql.exec("DELETE FROM messages WHERE received_at < ?", cutoff);
+  sql.exec("DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE created_at < ?)", cutoff);
+  sql.exec("DELETE FROM files WHERE created_at < ?", cutoff);
+  sql.exec("DELETE FROM file_owners WHERE file_id NOT IN (SELECT id FROM files)");
+  sql.exec("DELETE FROM key_package_takes WHERE hour < ?", Math.floor(now / 36e5));
+  dropEndedGuests(sql);
+  sql.exec("DELETE FROM mailbox_rate WHERE minute < ?", Math.floor(now / 6e4) - 1);
+  if (holdsExpirable(sql)) {
+    await state.storage.setAlarm(now + CLEANUP_INTERVAL_MS);
+  }
+}
+__name(runCleanup, "runCleanup");
+
+// src/community/guests.ts
+var DAY_MS = 24 * 60 * 60 * 1e3;
+function hashOf(pass) {
+  return sha256(new TextEncoder().encode(pass)).then(toBase64Url);
+}
+__name(hashOf, "hashOf");
+async function createGuestPass(call, member) {
+  const days = parseObject(call.body).days;
+  if (typeof days !== "number" || !GUEST_PASS_DAYS.includes(days)) {
+    throw new HttpError(400, `days must be one of ${GUEST_PASS_DAYS.join(", ")}`);
+  }
+  const now = Date.now();
+  const open2 = call.sql.exec("SELECT count(*) AS total FROM guests WHERE member_key = ? AND expires_at > ?", member.publicKey, now).one().total;
+  if (open2 >= GUEST_PASSES_MAX_OPEN) {
+    throw new HttpError(429, `a member can have at most ${GUEST_PASSES_MAX_OPEN} guest passes open`);
+  }
+  const pass = randomToken(32);
+  const expiresAt = now + days * DAY_MS;
+  call.sql.exec("INSERT INTO guests (pass_hash, member_key, expires_at) VALUES (?, ?, ?)", await hashOf(pass), member.publicKey, expiresAt);
+  await scheduleCleanup(call.state);
+  return json({ pass, expiresAt }, 201);
+}
+__name(createGuestPass, "createGuestPass");
+function listGuestPasses(call, member) {
+  const rows = call.sql.exec(
+    "SELECT guest_key, expires_at FROM guests WHERE member_key = ? AND expires_at > ? ORDER BY rowid",
+    member.publicKey,
+    Date.now()
+  ).toArray();
+  return json({ guests: rows.map((row) => ({ guestKey: row.guest_key, expiresAt: row.expires_at })) });
+}
+__name(listGuestPasses, "listGuestPasses");
+async function redeemGuestPass(call) {
+  const body = parseObject(call.body);
+  const pass = textField(body, "pass", 64);
+  const guestKey = keyField(body, "publicKey");
+  const tokenHash = keyField(body, "deliveryTokenHash");
+  const found = call.sql.exec(
+    "SELECT member_key, expires_at, guest_key FROM guests WHERE pass_hash = ? AND expires_at > ?",
+    await hashOf(pass),
+    Date.now()
+  ).toArray()[0];
+  if (!found) {
+    throw new HttpError(404, "this guest pass is unknown or has ended");
+  }
+  if (found.guest_key !== null && found.guest_key !== guestKey) {
+    throw new HttpError(409, "this guest pass is already in use");
+  }
+  call.sql.exec("UPDATE guests SET guest_key = ?, token_hash = ? WHERE pass_hash = ?", guestKey, tokenHash, await hashOf(pass));
+  return json({ memberKey: found.member_key, expiresAt: found.expires_at });
+}
+__name(redeemGuestPass, "redeemGuestPass");
+function endGuestPass(call, member) {
+  const ended = call.sql.exec("DELETE FROM guests WHERE guest_key = ? AND member_key = ? RETURNING guest_key", call.params.key, member.publicKey).toArray();
+  if (ended.length === 0) {
+    throw new HttpError(404, "you have no guest with that key");
+  }
+  dropMailbox(call.sql, call.params.key);
+  return json({ ok: true });
+}
+__name(endGuestPass, "endGuestPass");
+function guestOf(sql, publicKey) {
+  const rows = sql.exec("SELECT member_key FROM guests WHERE guest_key = ? AND expires_at > ?", publicKey, Date.now()).toArray();
+  return rows.length === 0 ? null : { publicKey, memberKey: rows[0].member_key };
+}
+__name(guestOf, "guestOf");
+function guestTokenHash(sql, guestKey) {
+  const rows = sql.exec("SELECT token_hash FROM guests WHERE guest_key = ? AND expires_at > ?", guestKey, Date.now()).toArray();
+  return rows[0]?.token_hash ?? null;
+}
+__name(guestTokenHash, "guestTokenHash");
+function dropMailbox(sql, guestKey) {
+  sql.exec("DELETE FROM messages WHERE recipient = ?", guestKey);
+  sql.exec("DELETE FROM mailbox_rate WHERE recipient = ?", guestKey);
+}
+__name(dropMailbox, "dropMailbox");
+function dropEndedGuests(sql) {
+  const ended = sql.exec("DELETE FROM guests WHERE expires_at <= ? RETURNING guest_key", Date.now()).toArray();
+  for (const row of ended) {
+    if (row.guest_key) dropMailbox(sql, row.guest_key);
+  }
+}
+__name(dropEndedGuests, "dropEndedGuests");
+function dropGuestsOf(sql, memberKey) {
+  const ended = sql.exec("DELETE FROM guests WHERE member_key = ? RETURNING guest_key", memberKey).toArray();
+  for (const row of ended) {
+    if (row.guest_key) dropMailbox(sql, row.guest_key);
+  }
+}
+__name(dropGuestsOf, "dropGuestsOf");
+
 // src/community/members.ts
 function roleOf(sql, publicKey) {
   const rows = sql.exec("SELECT role FROM members WHERE public_key = ?", publicKey).toArray();
@@ -808,6 +930,7 @@ function removeMember(call, member) {
   call.sql.exec("DELETE FROM key_packages WHERE owner = ?", target);
   call.sql.exec("DELETE FROM last_resort_key_packages WHERE owner = ?", target);
   call.sql.exec("DELETE FROM key_package_takes WHERE owner = ? OR taker = ?", target, target);
+  dropGuestsOf(call.sql, target);
   for (const socket of call.state.getWebSockets(target)) {
     socket.close(1e3, "removed");
   }
@@ -895,6 +1018,15 @@ async function signedMember(call) {
   return { publicKey, role };
 }
 __name(signedMember, "signedMember");
+async function signedGuest(call) {
+  const publicKey = await verifySignature(call.request, call.body);
+  const guest = guestOf(call.sql, publicKey);
+  if (!guest) {
+    throw new HttpError(403, "no guest pass for this key, or it has ended");
+  }
+  return guest;
+}
+__name(signedGuest, "signedGuest");
 function requireAdmin(member) {
   if (member.role !== "admin") {
     throw new HttpError(403, "only an admin can do this");
@@ -907,41 +1039,13 @@ async function holdsDeliveryToken(call, memberKey) {
     return false;
   }
   const rows = call.sql.exec("SELECT token_hash FROM members WHERE public_key = ? AND role != 'pending'", memberKey).toArray();
-  const stored = rows[0]?.token_hash;
+  const stored = rows[0]?.token_hash ?? guestTokenHash(call.sql, memberKey);
   if (!stored) {
     return false;
   }
   return toBase64Url(await sha256(fromBase64Url(token))) === stored;
 }
 __name(holdsDeliveryToken, "holdsDeliveryToken");
-
-// src/community/cleanup.ts
-async function scheduleCleanup(state) {
-  if (await state.storage.getAlarm() === null) {
-    await state.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
-  }
-}
-__name(scheduleCleanup, "scheduleCleanup");
-function holdsExpirable(sql) {
-  const row = sql.exec("SELECT EXISTS (SELECT 1 FROM messages) OR EXISTS (SELECT 1 FROM files) AS found").one();
-  return row.found === 1;
-}
-__name(holdsExpirable, "holdsExpirable");
-async function runCleanup(state) {
-  const sql = state.storage.sql;
-  const now = Date.now();
-  const cutoff = now - RETENTION_MS;
-  sql.exec("DELETE FROM messages WHERE received_at < ?", cutoff);
-  sql.exec("DELETE FROM file_chunks WHERE file_id IN (SELECT id FROM files WHERE created_at < ?)", cutoff);
-  sql.exec("DELETE FROM files WHERE created_at < ?", cutoff);
-  sql.exec("DELETE FROM file_owners WHERE file_id NOT IN (SELECT id FROM files)");
-  sql.exec("DELETE FROM key_package_takes WHERE hour < ?", Math.floor(now / 36e5));
-  sql.exec("DELETE FROM mailbox_rate WHERE minute < ?", Math.floor(now / 6e4) - 1);
-  if (holdsExpirable(sql)) {
-    await state.storage.setAlarm(now + CLEANUP_INTERVAL_MS);
-  }
-}
-__name(runCleanup, "runCleanup");
 
 // src/community/schema.ts
 var STATEMENTS = [
@@ -982,6 +1086,15 @@ var STATEMENTS = [
     taken INTEGER NOT NULL,
     PRIMARY KEY (owner, taker)
   )`,
+  // A member's loan of a mailbox. guest_key and token_hash are set when the guest uses the pass.
+  `CREATE TABLE IF NOT EXISTS guests (
+    pass_hash TEXT PRIMARY KEY,
+    member_key TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    guest_key TEXT,
+    token_hash TEXT
+  )`,
+  "CREATE INDEX IF NOT EXISTS guests_by_guest ON guests (guest_key)",
   "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
   // Who stored a file and how big it is, for the quotas; apart from files so old data needs no migration.
   "CREATE TABLE IF NOT EXISTS file_owners (file_id TEXT PRIMARY KEY, owner TEXT NOT NULL, size INTEGER NOT NULL)",
@@ -1081,16 +1194,18 @@ __name(downloadFile, "downloadFile");
 // src/community/link-page.ts
 var DOWNLOAD = "https://github.com/shourovrm/chirkut/releases/latest";
 var OPEN_IN_APP = `
-const isContact = location.hash.startsWith("#contact=");
-document.getElementById(isContact ? "contact" : "invite").hidden = false;
-document.getElementById("open").href =
-  (isContact ? "chirkut://contact?link=" : "chirkut://join?link=") + encodeURIComponent(location.href);`;
+const kind = ["contact", "guest"].find((name) => location.hash.startsWith("#" + name + "=")) ?? "invite";
+document.getElementById(kind).hidden = false;
+const targets = { invite: "chirkut://join?link=", contact: "chirkut://contact?link=", guest: "chirkut://guest?link=" };
+document.getElementById("open").href = targets[kind] + encodeURIComponent(location.href);`;
 function linkPage(communityName) {
   const name = escapeHtml(communityName);
   const body = `<div id="invite" hidden><h1>Join ${name}</h1>
 <p>${name} is a community on Chirkut, a private messenger.</p></div>
 <div id="contact" hidden><h1>New contact</h1>
 <p>Someone wants to chat with you on Chirkut, a private messenger.</p></div>
+<div id="guest" hidden><h1>Chat as a guest</h1>
+<p>Someone invited you to chat with them for a while on Chirkut, a private messenger.</p></div>
 <p><a class="open" id="open" href="#">Open in Chirkut</a></p>
 <p>No Chirkut on this phone yet? <a href="${DOWNLOAD}">Get the app</a>, then come back to this page.</p>`;
   return pageWithScript("Chirkut", body, OPEN_IN_APP);
@@ -1252,17 +1367,26 @@ __name(identifyTaker, "identifyTaker");
 async function takeKeyPackage(call) {
   const owner = call.params.key;
   countTake(call, owner, await identifyTaker(call, owner));
-  const taken = call.sql.exec("DELETE FROM key_packages WHERE id = (SELECT min(id) FROM key_packages WHERE owner = ?) RETURNING data", owner).toArray();
+  return json({ keyPackage: takeOne(call.sql, owner) });
+}
+__name(takeKeyPackage, "takeKeyPackage");
+function takeMemberKeyPackage(call, guest) {
+  countTake(call, guest.memberKey, guest.publicKey);
+  return json({ keyPackage: takeOne(call.sql, guest.memberKey) });
+}
+__name(takeMemberKeyPackage, "takeMemberKeyPackage");
+function takeOne(sql, owner) {
+  const taken = sql.exec("DELETE FROM key_packages WHERE id = (SELECT min(id) FROM key_packages WHERE owner = ?) RETURNING data", owner).toArray();
   if (taken.length > 0) {
-    return json({ keyPackage: taken[0].data });
+    return taken[0].data;
   }
-  const lastResort = call.sql.exec("SELECT data FROM last_resort_key_packages WHERE owner = ?", owner).toArray();
+  const lastResort = sql.exec("SELECT data FROM last_resort_key_packages WHERE owner = ?", owner).toArray();
   if (lastResort.length === 0) {
     throw new HttpError(404, "no key package is left");
   }
-  return json({ keyPackage: lastResort[0].data });
+  return lastResort[0].data;
 }
-__name(takeKeyPackage, "takeKeyPackage");
+__name(takeOne, "takeOne");
 
 // src/community/live.ts
 var QUIET_AFTER_MS = 25e3;
@@ -1344,6 +1468,14 @@ async function deliver(call) {
   if (!await holdsDeliveryToken(call, recipient)) {
     throw new HttpError(403, "delivery token is missing or wrong");
   }
+  return await storeMessage(call, recipient);
+}
+__name(deliver, "deliver");
+async function deliverFromGuest(call, guest) {
+  return await storeMessage(call, guest.memberKey);
+}
+__name(deliverFromGuest, "deliverFromGuest");
+async function storeMessage(call, recipient) {
   const body = parseObject(call.body);
   const message = bytesField(body, "message", MESSAGE_MAX_BYTES);
   const wakesRecipient = optionalFlag(body, "wake") ?? true;
@@ -1370,25 +1502,25 @@ async function deliver(call) {
   }
   return json({ id }, 201);
 }
-__name(deliver, "deliver");
-function listMessages(call, member) {
+__name(storeMessage, "storeMessage");
+function listMessages(call, owner) {
   const rows = call.sql.exec(
     "SELECT id, body, received_at FROM messages WHERE recipient = ? ORDER BY id LIMIT ?",
-    member.publicKey,
+    owner.publicKey,
     MAILBOX_PAGE_SIZE
   ).toArray();
   const messages = rows.map((row) => ({ id: row.id, message: toBase64Url(new Uint8Array(row.body)), receivedAt: row.received_at }));
   return json({ messages });
 }
 __name(listMessages, "listMessages");
-function acknowledge(call, member) {
+function acknowledge(call, owner) {
   const ids = parseObject(call.body).ids;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > ACK_MAX_IDS || !ids.every(Number.isSafeInteger)) {
     throw new HttpError(400, `ids must be a list of 1 to ${ACK_MAX_IDS} message ids`);
   }
   let deleted = 0;
   for (const id of ids) {
-    deleted += call.sql.exec("DELETE FROM messages WHERE recipient = ? AND id = ? RETURNING id", member.publicKey, id).toArray().length;
+    deleted += call.sql.exec("DELETE FROM messages WHERE recipient = ? AND id = ? RETURNING id", owner.publicKey, id).toArray().length;
   }
   return json({ deleted });
 }
@@ -1427,6 +1559,10 @@ function signed({ method, path, who, handler, maxBody = JSON_BODY_MAX_BYTES }) {
   return { method, path: new RegExp(`^${path}$`), who, handler, maxBody };
 }
 __name(signed, "signed");
+function guestRoute(method, path, handler, maxBody = JSON_BODY_MAX_BYTES) {
+  return { method, path: new RegExp(`^${path}$`), who: "guest", handler, maxBody };
+}
+__name(guestRoute, "guestRoute");
 var routes = [
   open("GET", "/", describeCommunity),
   signed({ method: "POST", path: "/invites", who: "admin", handler: createInvite }),
@@ -1444,6 +1580,14 @@ var routes = [
   signed({ method: "GET", path: "/live", who: "member", handler: openLive }),
   signed({ method: "POST", path: "/files", who: "member", handler: uploadFile, maxBody: FILE_MAX_BYTES }),
   open("GET", "/files/(?<id>[\\w-]{22})", downloadFile),
+  signed({ method: "POST", path: "/guests", who: "member", handler: createGuestPass }),
+  signed({ method: "GET", path: "/guests", who: "member", handler: listGuestPasses }),
+  open("POST", "/guests/redeem", redeemGuestPass),
+  signed({ method: "POST", path: `/guests/${KEY}/end`, who: "member", handler: endGuestPass }),
+  guestRoute("GET", "/guest/mailbox", listMessages),
+  guestRoute("POST", "/guest/mailbox/ack", acknowledge),
+  guestRoute("POST", "/guest/messages", deliverFromGuest, MESSAGE_REQUEST_MAX_BYTES),
+  guestRoute("POST", "/guest/key-package", takeMemberKeyPackage),
   signed({ method: "GET", path: "/turn", who: "member", handler: /* @__PURE__ */ __name((call) => callServers(call.env), "handler") })
 ];
 function findRoute(method, path) {
@@ -1513,6 +1657,9 @@ var Community = class extends DurableObject {
     const call = { request, params, body, sql, state: this.ctx, env: this.env };
     if (route2.who === "anyone") {
       return await route2.handler(call);
+    }
+    if (route2.who === "guest") {
+      return await route2.handler(call, await signedGuest(call));
     }
     const member = await signedMember(call);
     if (route2.who === "admin") {
