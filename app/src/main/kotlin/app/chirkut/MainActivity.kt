@@ -37,6 +37,12 @@ import app.chirkut.ui.share.PendingShare
 import app.chirkut.ui.share.sharedItemOf
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        // A deep link opens a second MainActivity, and the first one stops after the second
+        // has started; the app is off screen only when the last one stops.
+        private var startedCount = 0
+    }
+
     private val app get() = application as ChirkutApplication
     private val callNotification by lazy { IncomingCallNotification(applicationContext) }
 
@@ -45,6 +51,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        startedCount += 1
         app.onScreen.value = !isInPictureInPictureMode
         // On screen, the app's own ringing screen replaces the call notification.
         callNotification.cancel()
@@ -58,10 +65,13 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        app.onScreen.value = false
-        // Off screen, a call that is still ringing needs its notification to be seen.
-        val ringing = app.callCenter.current.value as? CurrentCall.Ringing
-        ringing?.let { callNotification.show(it.party, it.video) }
+        startedCount -= 1
+        if (startedCount == 0) {
+            app.onScreen.value = false
+            // Off screen, a call that is still ringing needs its notification to be seen.
+            val ringing = app.callCenter.current.value as? CurrentCall.Ringing
+            ringing?.let { callNotification.show(it.party, it.video) }
+        }
         super.onStop()
     }
 
