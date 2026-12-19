@@ -3,7 +3,7 @@ import { PROFILE_MAX_CHARS, PUSH_ADDRESS_MAX_CHARS } from "../lib/limits";
 import { base64urlField, keyField, parseObject, textField } from "../lib/validate";
 import type { Call, Member, Role } from "./call";
 import { dropGuestsOf } from "./guests";
-import { keepRecord, listRecords, readRecord } from "./records";
+import { keepRecord, listRecords, readRecord, refuseFounderChange } from "./records";
 
 export function roleOf(sql: SqlStorage, publicKey: string): Role | "pending" | null {
   const rows = sql.exec<{ role: Role | "pending" }>("SELECT role FROM members WHERE public_key = ?", publicKey).toArray();
@@ -55,6 +55,7 @@ export async function removeMember(call: Call, member: Member): Promise<Response
   if (member.role !== "admin" && member.publicKey !== target) {
     throw new HttpError(403, "only an admin can remove another member");
   }
+  refuseFounderChange(call.sql, member, target);
   const record = await readRecord(call, member, "remove", target);
   const role = roleOf(call.sql, target);
   if (role === null) {
@@ -83,6 +84,7 @@ export async function setRole(call: Call, member: Member): Promise<Response> {
   if (role !== "admin" && role !== "member") {
     throw new HttpError(400, "role must be 'admin' or 'member'");
   }
+  refuseFounderChange(call.sql, member, target);
   const current = roleOf(call.sql, target);
   if (current !== "admin" && current !== "member") {
     throw new HttpError(404, "no such member");

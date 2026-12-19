@@ -51,6 +51,22 @@ export async function bodyOf<T = Record<string, unknown>>(response: Response): P
   return (await response.json()) as T;
 }
 
+export interface RecordDecision {
+  seq: number;
+  action: string;
+  subject: string;
+  data?: string;
+}
+
+// An admin record as the phones sign it; communityId is the community as members know it.
+export async function signRecord(communityId: string, signer: Person, decision: RecordDecision) {
+  const { seq, action, subject, data = "" } = decision;
+  const text = `chirkut-admin-record\n${communityId}\n${seq}\n${action}\n${subject}\n${signer.publicKey}\n${data}`;
+  const bytes = new TextEncoder().encode(text);
+  const signature = toBase64Url(new Uint8Array(await crypto.subtle.sign("Ed25519", signer.privateKey, bytes)));
+  return { seq, action, subject, signer: signer.publicKey, data, signature };
+}
+
 export interface TestCommunity {
   id: string;
   admin: Person;

@@ -1,12 +1,15 @@
 import { fromBase64Url } from "../lib/bytes";
-import { HttpError, json } from "../lib/http";
+import { HttpError } from "../lib/http";
 import { type JsonObject, keyField, parseObject } from "../lib/validate";
 import type { Call, Member } from "./call";
 
 // Every admin decision is a record signed with the deciding member's key. The server keeps the
 // ordered list and hands it out; the phones check it, because a server could lie. The server
 // checks too, so a record that no phone would accept is not stored.
-const ACTIONS = ["approve", "remove", "make-admin", "remove-admin"];
+// bootstrap starts the records of a community that had several admins before records existed;
+// add-backup names the backup home. Both carry their facts in data, which is signed with the rest.
+const ACTIONS = ["approve", "remove", "make-admin", "remove-admin", "bootstrap", "add-backup"];
+const DATA_MAX_CHARS = 8192;
 const SIGNATURE_PATTERN = /^[\w-]{86}$/;
 const COMMUNITY_IN_PATH = /^\/c\/([\w-]{22})/;
 
@@ -16,21 +19,22 @@ export type AdminRecord = {
   action: string;
   subject: string;
   signer: string;
+  data: string;
   signature: string;
 };
 
 // The text that is signed; the phones build it the same way (community/AdminRecord.kt).
 function recordText(communityId: string, record: AdminRecord): string {
-  return `chirkut-admin-record\n${communityId}\n${record.seq}\n${record.action}\n${record.subject}\n${record.signer}`;
+  return `chirkut-admin-record\n${communityId}\n${record.seq}\n${record.action}\n${record.subject}\n${record.signer}\n${record.data}`;
 }
 
 export function listRecords(sql: SqlStorage): AdminRecord[] {
   return sql
-    .exec<AdminRecord>("SELECT seq, action, subject, signer, signature FROM admin_records ORDER BY seq")
+    .exec<AdminRecord>("SELECT seq, action, subject, signer, data, signature FROM admin_records ORDER BY seq")
     .toArray();
 }
 
-function nextSeq(sql: SqlStorage): number {
+export function nextSeq(sql: SqlStorage): number {
   return sql.exec<{ total: number }>("SELECT count(*) AS total FROM admin_records").one().total;
 }
 
@@ -48,6 +52,14 @@ function knownAction(value: unknown): string {
   return value;
 }
 
+function dataText(value: unknown): string {
+  if (value === undefined) return "";
+  if (typeof value !== "string" || value.length > DATA_MAX_CHARS) {
+    throw new HttpError(400, `record data must be text of at most ${DATA_MAX_CHARS} characters`);
+  }
+  return value;
+}
+
 function signatureText(value: unknown): string {
   if (typeof value !== "string" || !SIGNATURE_PATTERN.test(value)) {
     throw new HttpError(400, "record signature must be 64 bytes as base64url");
@@ -55,7 +67,7 @@ function signatureText(value: unknown): string {
   return value;
 }
 
-function parseRecord(value: unknown): AdminRecord {
+export function parseRecord(value: unknown): AdminRecord {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new HttpError(400, "record must be a JSON object");
   }
@@ -65,12 +77,21 @@ function parseRecord(value: unknown): AdminRecord {
     action: knownAction(fields.action),
     subject: keyField(fields, "subject"),
     signer: keyField(fields, "signer"),
+    data: dataText(fields.data),
     signature: signatureText(fields.signature),
   };
 }
 
-async function signatureHolds(call: Call, record: AdminRecord): Promise<boolean> {
-  const communityId = COMMUNITY_IN_PATH.exec(new URL(call.request.url).pathname)?.[1] ?? "";
+// The id the records are signed for: the community as the members know it. A backup home has
+// another id in its address, so it keeps the original one, told by the first mirror.
+export const ORIGIN_ID = "origin_id";
+
+export function signedCommunityId(call: Call): string {
+  const stored = call.sql.exec<{ value: string }>("SELECT value FROM meta WHERE name = ?", ORIGIN_ID).toArray()[0]?.value;
+  return stored ?? COMMUNITY_IN_PATH.exec(new URL(call.request.url).pathname)?.[1] ?? "";
+}
+
+export async function signatureHolds(call: Call, record: AdminRecord, communityId = signedCommunityId(call)): Promise<boolean> {
   try {
     const key = await crypto.subtle.importKey("raw", fromBase64Url(record.signer), "Ed25519", false, ["verify"]);
     const text = new TextEncoder().encode(recordText(communityId, record));
@@ -80,7 +101,7 @@ async function signatureHolds(call: Call, record: AdminRecord): Promise<boolean>
   }
 }
 
-async function checkedRecord(call: Call, member: Member, value: unknown): Promise<AdminRecord> {
+export async function checkedRecord(call: Call, member: Member, value: unknown): Promise<AdminRecord> {
   const record = parseRecord(value);
   if (record.signer !== member.publicKey) {
     throw new HttpError(400, "the record must be signed by the member who asks");
@@ -111,26 +132,24 @@ export function keepRecord(sql: SqlStorage, record: AdminRecord | null): void {
     throw new HttpError(409, "another decision came first: ask again");
   }
   sql.exec(
-    "INSERT INTO admin_records (seq, action, subject, signer, signature) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO admin_records (seq, action, subject, signer, data, signature) VALUES (?, ?, ?, ?, ?, ?)",
     record.seq,
     record.action,
     record.subject,
     record.signer,
+    record.data,
     record.signature,
   );
 }
 
-// The founder signs themselves in once, right after the setup. A community made before records
-// existed is taken up the same way, while it has one admin.
-export async function addFirstRecord(call: Call, member: Member): Promise<Response> {
-  const record = await checkedRecord(call, member, parseObject(call.body).record);
-  const admins = call.sql.exec<{ total: number }>("SELECT count(*) AS total FROM members WHERE role = 'admin'").one().total;
-  if (nextSeq(call.sql) !== 0 || admins !== 1) {
-    throw new HttpError(409, "the first record is only taken from a community with one admin and no records");
+// Who started the community: the signer of record 0. Null before there are records.
+export function founderOf(sql: SqlStorage): string | null {
+  return sql.exec<{ signer: string }>("SELECT signer FROM admin_records WHERE seq = 0").toArray()[0]?.signer ?? null;
+}
+
+// The founder can be removed or demoted only by the founder.
+export function refuseFounderChange(sql: SqlStorage, member: Member, target: string): void {
+  if (target === founderOf(sql) && member.publicKey !== target) {
+    throw new HttpError(403, "only the founder can remove or demote the founder");
   }
-  if (record.seq !== 0 || record.action !== "make-admin" || record.subject !== record.signer) {
-    throw new HttpError(400, "the first record must make its signer an admin");
-  }
-  keepRecord(call.sql, record);
-  return json({ ok: true }, 201);
 }

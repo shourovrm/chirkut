@@ -9,7 +9,7 @@ import { roleOf } from "./members";
 
 // The hash, the expiry time (milliseconds) and the uses left of the open invite, in one value so
 // they are never read apart. An invite stored before group invites existed has no uses: it works once.
-const INVITE_HASH = "invite_hash";
+export const INVITE_HASH = "invite_hash";
 const INVITE_SEPARATOR = ":";
 
 interface OpenInvite {

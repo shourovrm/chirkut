@@ -56,7 +56,12 @@ async function signIn(request: Request, env: Env): Promise<Response> {
 
 async function listCommunities(env: Env): Promise<CommunityRow[]> {
   const registered = await env.SETUP.getByName("setup").communities();
-  return Promise.all(registered.map(async (entry) => ({ ...entry, summary: await env.COMMUNITY.getByName(entry.id).summary() })));
+  return Promise.all(
+    registered.map(async (entry) => {
+      const community = env.COMMUNITY.getByName(entry.id);
+      return { ...entry, summary: await community.summary(), backupRequest: await community.backupRequest() };
+    }),
+  );
 }
 
 async function registeredCommunity(env: Env, form: URLSearchParams) {
@@ -86,6 +91,14 @@ async function recover(request: Request, env: Env): Promise<Response> {
   return recoveryPage({ origin: new URL(request.url).origin, id: entry.id, name: entry.name, code });
 }
 
+// A plain yes or no to the backup home an admin asked for.
+async function answerBackup(request: Request, env: Env): Promise<Response> {
+  const form = await formOf(request);
+  const entry = await registeredCommunity(env, form);
+  await env.COMMUNITY.getByName(entry.id).answerBackup(form.get("answer") === "yes");
+  return redirectToOwner();
+}
+
 async function reset(request: Request, env: Env): Promise<Response> {
   const form = await formOf(request);
   const entry = await registeredCommunity(env, form);
@@ -109,6 +122,8 @@ async function signedIn(request: Request, env: Env, method: string, pathname: st
       return newCommunity(request, env);
     case "/owner/recover":
       return recover(request, env);
+    case "/owner/backup":
+      return answerBackup(request, env);
     case "/owner/reset":
       return reset(request, env);
     case "/owner/sign-out":

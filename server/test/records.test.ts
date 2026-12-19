@@ -6,6 +6,7 @@ interface Decision {
   seq: number;
   action: string;
   subject: string;
+  data?: string;
 }
 
 interface Wire {
@@ -13,16 +14,17 @@ interface Wire {
   action: string;
   subject: string;
   signer: string;
+  data?: string;
   signature: string;
 }
 
 // Signs the text the phones sign: see recordText in src/community/records.ts.
 async function signRecord(community: TestCommunity, signer: Person, decision: Decision): Promise<Wire> {
-  const { seq, action, subject } = decision;
-  const text = `chirkut-admin-record\n${community.id}\n${seq}\n${action}\n${subject}\n${signer.publicKey}`;
+  const { seq, action, subject, data = "" } = decision;
+  const text = `chirkut-admin-record\n${community.id}\n${seq}\n${action}\n${subject}\n${signer.publicKey}\n${data}`;
   const bytes = new TextEncoder().encode(text);
   const signature = toBase64Url(new Uint8Array(await crypto.subtle.sign("Ed25519", signer.privateKey, bytes)));
-  return { seq, action, subject, signer: signer.publicKey, signature };
+  return { seq, action, subject, signer: signer.publicKey, data, signature };
 }
 
 async function recordsOf(community: TestCommunity): Promise<Wire[]> {

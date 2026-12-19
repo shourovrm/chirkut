@@ -51,6 +51,7 @@ const STATEMENTS = [
     action TEXT NOT NULL,
     subject TEXT NOT NULL,
     signer TEXT NOT NULL,
+    data TEXT NOT NULL DEFAULT '',
     signature TEXT NOT NULL
   )`,
   "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",

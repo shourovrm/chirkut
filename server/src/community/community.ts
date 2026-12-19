@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { HttpError, errorResponse, readBody } from "../lib/http";
 import { requireAdmin, signedGuest, signedMember } from "./auth";
+import { type BackupRequest, decideBackup, pendingBackup } from "./backup";
 import type { Call } from "./call";
 import { runCleanup } from "./cleanup";
 import { type CommunitySummary, issueRecovery, summarize, wipe } from "./owner";
@@ -38,6 +39,14 @@ export class Community extends DurableObject<Env> {
   // The owner's page asks for these through the Worker; no phone can reach them.
   summary(): CommunitySummary {
     return summarize(this.ctx.storage.sql);
+  }
+
+  backupRequest(): BackupRequest | null {
+    return pendingBackup(this.ctx.storage.sql);
+  }
+
+  answerBackup(approve: boolean): void {
+    decideBackup(this.ctx.storage.sql, approve);
   }
 
   recoveryCode(): Promise<string> {

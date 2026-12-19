@@ -1,9 +1,11 @@
+import type { BackupRequest } from "../community/backup";
 import type { CommunitySummary } from "../community/owner";
 import type { RegisteredCommunity } from "../setup/setup";
 import { escapeHtml, linkHtml, page, pageWithScript } from "../setup/page";
 
 export interface CommunityRow extends RegisteredCommunity {
   summary: CommunitySummary;
+  backupRequest: BackupRequest | null;
 }
 
 const BACK = '<p><a href="/owner">Back to the communities</a></p>';
@@ -65,11 +67,23 @@ function idField(id: string): string {
   return `<input type="hidden" name="community" value="${escapeHtml(id)}">`;
 }
 
+// The owner sees where the backup would be and which admin asked, as a short form of that
+// admin's key: the owner cannot read the sealed names.
+function backupForm(row: CommunityRow, request: BackupRequest | null): string {
+  if (request === null) return "";
+  return `<form method="post" action="/owner/backup">${idField(row.id)}
+<p>Admin ${escapeHtml(request.by.slice(0, 8))} asks to keep a backup of this community at ${escapeHtml(request.address)}.</p>
+<button name="answer" value="yes">Approve backup</button>
+<button name="answer" value="no" class="danger">Decline backup</button>
+</form>`;
+}
+
 function communitySection(row: CommunityRow): string {
   const created = new Date(row.createdAt).toISOString().slice(0, 10);
   return `<section>
 <h2>${escapeHtml(row.name)}</h2>
 <p>Created ${created}. ${row.summary.members} members, ${row.summary.admins} admins, ${row.summary.waiting} waiting.</p>
+${backupForm(row, row.backupRequest)}
 <form class="recover" method="post" action="/owner/recover">${idField(row.id)}
 <label>An old invite link of this community, or its community key<input data-link autocomplete="off" required></label>
 <p class="problem" hidden>That is not an invite link of this community, and not a community key of 43 characters.</p>
