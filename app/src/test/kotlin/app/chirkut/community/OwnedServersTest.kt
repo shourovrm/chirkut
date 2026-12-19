@@ -78,7 +78,8 @@ class OwnedServersTest {
     fun aWrongOwnerCodeIsReportedAsThat() {
         val failure = runCatching {
             runBlocking {
-                OwnedServer(HOME, ownerCode).newSetupLink { _, _ -> throw ServerException(403, "no") }
+                val server = OwnedServer(HOME, ownerCode)
+                server.newSetupLink { _, _ -> throw ServerException(403, "no") }
             }
         }.exceptionOrNull()
 

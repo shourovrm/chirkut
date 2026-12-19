@@ -20,10 +20,6 @@ private const val ADDRESS_WAIT_MILLIS = 3_000L
 // The public page of a server with no community yet. It shows no code.
 private const val READY_PAGE = "This server is ready"
 
-// The new owner code may take a moment to reach everywhere. Wrong tries count against a limit
-// of five at the server, so there are fewer tries than that.
-private const val CODE_TRIES = 4
-
 /** A home that is ready for its first community, and the code that opens its owner page. */
 class NewHome(val setup: SetupLink, val ownerCode: String)
 
@@ -55,7 +51,7 @@ class CloudflareHome(
         val ownerCode = newSecret().toBase64Url()
         putSecret(script, "OWNER_CODE", ownerCode)
         addCallRelay(account, script)
-        return NewHome(SetupLink(origin, setupCodeOf(origin, ownerCode)), ownerCode)
+        return NewHome(SetupLink(origin, setupCodeOf(origin, ownerCode, send)), ownerCode)
     }
 
     // Calls between phones that cannot reach each other directly go through Cloudflare's relay,
@@ -114,18 +110,6 @@ class CloudflareHome(
             }
         }
         throw ServerException(NOT_REACHED, "The new address did not answer")
-    }
-
-    private suspend fun setupCodeOf(origin: String, ownerCode: String): String {
-        repeat(CODE_TRIES - 1) {
-            try {
-                return requestSetupCode(origin, ownerCode, send)
-            } catch (notYet: ServerException) {
-                Log.i(TAG, "The owner code is not accepted yet", notYet)
-                delay(ADDRESS_WAIT_MILLIS)
-            }
-        }
-        return requestSetupCode(origin, ownerCode, send)
     }
 
     private suspend fun get(path: String): JSONObject =

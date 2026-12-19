@@ -483,22 +483,49 @@ function setupLink(origin, code) {
   return `chirkut://setup?server=${origin}&code=${code}`;
 }
 __name(setupLink, "setupLink");
-function setupPage(origin, code) {
-  if (code === null) {
+function homePage(hasCommunity) {
+  if (hasCommunity) {
     return page(
       '<h1>Chirkut server</h1><p>This server is set up. Open the Chirkut app to join a community.</p><p>The owner manages communities at <a href="/owner">/owner</a>.</p>'
     );
   }
   return page(
-    `<h1>Set up your Chirkut server</h1>
-<p>Open this on the phone that will run the community. The code works once.</p>
-${linkHtml(setupLink(origin, code))}`
+    '<h1>Chirkut server</h1><p>This server is ready. The owner starts its first community from the Chirkut app, or at <a href="/owner">/owner</a>.</p>'
   );
 }
-__name(setupPage, "setupPage");
+__name(homePage, "homePage");
 
 // src/owner/pages.ts
 var BACK = '<p><a href="/owner">Back to the communities</a></p>';
+var SPLIT_LINK = `
+const KEY_IN_LINK = /key=([\\w-]{43})/;
+const BARE_KEY = /^[\\w-]{43}$/;
+for (const form of document.querySelectorAll("form.recover")) {
+  form.addEventListener("submit", (event) => {
+    const field = form.querySelector("input[data-link]");
+    const text = field.value.trim();
+    const key = (KEY_IN_LINK.exec(text) || [])[1] || (BARE_KEY.test(text) ? text : null);
+    if (key === null) {
+      event.preventDefault();
+      form.querySelector(".problem").hidden = false;
+      return;
+    }
+    form.action = "/owner/recover#key=" + key;
+    field.value = "";
+  });
+}`;
+var JOIN_LINK = `
+const box = document.getElementById("recovery");
+const key = new URLSearchParams(location.hash.slice(1)).get("key");
+history.replaceState(null, "", location.pathname);
+if (key === null) {
+  document.getElementById("missing").hidden = false;
+} else {
+  const link = box.dataset.origin + "/c/" + box.dataset.community + "#invite=" + box.dataset.code + "&key=" + key;
+  document.getElementById("open").href = "chirkut://join?link=" + encodeURIComponent(link);
+  document.getElementById("link").textContent = link;
+  box.hidden = false;
+}`;
 function notConfiguredPage() {
   return page(`<h1>Owner page</h1>
 <p>The owner code is not set. Set it in the folder <code>server/</code>:</p>
@@ -527,8 +554,9 @@ function communitySection(row) {
   return `<section>
 <h2>${escapeHtml(row.name)}</h2>
 <p>Created ${created}. ${row.summary.members} members, ${row.summary.admins} admins, ${row.summary.waiting} waiting.</p>
-<form method="post" action="/owner/recover">${idField(row.id)}
-<label>An old invite link of this community, or its community key<input name="key" required></label>
+<form class="recover" method="post" action="/owner/recover">${idField(row.id)}
+<label>An old invite link of this community, or its community key<input data-link autocomplete="off" required></label>
+<p class="problem" hidden>That is not an invite link of this community, and not a community key of 43 characters.</p>
 <button>Recover admin</button>
 </form>
 <form method="post" action="/owner/reset">${idField(row.id)}
@@ -540,10 +568,11 @@ function communitySection(row) {
 __name(communitySection, "communitySection");
 function dashboardPage(rows) {
   const list = rows.length === 0 ? "<p>No communities yet.</p>" : rows.map(communitySection).join("");
-  return page(`<h1>Communities</h1>
+  const body = `<h1>Communities</h1>
 ${list}
 <form method="post" action="/owner/new-community"><button>New community</button></form>
-<form method="post" action="/owner/sign-out"><button>Sign out</button></form>`);
+<form method="post" action="/owner/sign-out"><button>Sign out</button></form>`;
+  return pageWithScript("Chirkut server", body, SPLIT_LINK);
 }
 __name(dashboardPage, "dashboardPage");
 function newCommunityPage(link) {
@@ -552,18 +581,25 @@ function newCommunityPage(link) {
 ${linkHtml(link)}${BACK}`);
 }
 __name(newCommunityPage, "newCommunityPage");
-function recoveryPage(name, link) {
-  return page(`<h1>Recover admin of ${escapeHtml(name)}</h1>
+function recoveryPage(recovery) {
+  const data = `data-origin="${escapeHtml(recovery.origin)}" data-community="${escapeHtml(recovery.id)}" data-code="${escapeHtml(recovery.code)}"`;
+  const body = `<h1>Recover admin of ${escapeHtml(recovery.name)}</h1>
 <p>Open this on the new admin's phone. The link works once and makes that person an admin at once. A new link replaces an unused one.</p>
-${linkHtml(link)}${BACK}`);
+<div id="recovery" ${data} hidden>
+<p><a class="open" id="open" href="#">Open in Chirkut</a></p>
+<p>Link: <code id="link"></code></p>
+</div>
+<p id="missing" hidden>This page needs the community key that was in the pasted link. Go back and paste the link again.</p>
+${BACK}`;
+  return pageWithScript("Chirkut server", body, JOIN_LINK);
 }
 __name(recoveryPage, "recoveryPage");
 
 // src/owner/owner.ts
 var COOKIE = "__Host-owner";
 var COMMUNITY_ID = /^[\w-]{22}$/;
-var KEY_IN_LINK = /key=([\w-]{43})/;
-var BARE_KEY = /^[\w-]{43}$/;
+var SETUP_CODE_PATH = "/owner/setup-code";
+var BEARER = "Bearer ";
 async function formOf(request) {
   return new URLSearchParams(new TextDecoder().decode(await readBody(request, JSON_BODY_MAX_BYTES)));
 }
@@ -621,21 +657,14 @@ async function newCommunity(request, env) {
   return newCommunityPage(setupLink(new URL(request.url).origin, code));
 }
 __name(newCommunity, "newCommunity");
-function communityKey(text) {
-  const key = KEY_IN_LINK.exec(text)?.[1] ?? (BARE_KEY.test(text.trim()) ? text.trim() : null);
-  if (key === null) {
-    throw new HttpError(400, "Paste an old invite link of this community, or its community key of 43 characters.");
-  }
-  return key;
-}
-__name(communityKey, "communityKey");
 async function recover(request, env) {
   const form = await formOf(request);
+  if (form.has("key")) {
+    throw new HttpError(400, "The community key must not be sent to the server. Use the form on the owner page.");
+  }
   const entry = await registeredCommunity(env, form);
-  const key = communityKey(form.get("key") ?? "");
   const code = await env.COMMUNITY.getByName(entry.id).recoveryCode();
-  const link = `${new URL(request.url).origin}/c/${entry.id}#invite=${code}&key=${key}`;
-  return recoveryPage(entry.name, link);
+  return recoveryPage({ origin: new URL(request.url).origin, id: entry.id, name: entry.name, code });
 }
 __name(recover, "recover");
 async function reset(request, env) {
@@ -684,7 +713,27 @@ async function dispatch(request, env) {
   return signedIn(request, env, request.method, pathname);
 }
 __name(dispatch, "dispatch");
+async function issueSetupCode(request, env) {
+  if (request.method !== "POST") {
+    throw new HttpError(405, "method not allowed here");
+  }
+  const authorization = request.headers.get("Authorization") ?? "";
+  const attempt = authorization.startsWith(BEARER) ? authorization.slice(BEARER.length) : "";
+  const setup = env.SETUP.getByName("setup");
+  const outcome = await setup.signIn(request.headers.get("CF-Connecting-IP") ?? "unknown", attempt);
+  if (outcome === "limited") {
+    throw new HttpError(429, "too many wrong codes, try again in a while");
+  }
+  if (outcome === "wrong") {
+    throw new HttpError(403, "that is not the owner code");
+  }
+  return json({ code: await setup.issueCode() });
+}
+__name(issueSetupCode, "issueSetupCode");
 async function handleOwner(request, env) {
+  if (new URL(request.url).pathname === SETUP_CODE_PATH) {
+    return issueSetupCode(request, env);
+  }
   if (!env.OWNER_CODE) {
     return notConfiguredPage();
   }
@@ -1413,8 +1462,6 @@ async function sessionIsValid(secret, session, now) {
 __name(sessionIsValid, "sessionIsValid");
 
 // src/setup/setup.ts
-var CODE = "code";
-var USED = "used";
 var SESSION_SECRET = "session_secret";
 var ISSUED = "issued:";
 var COMMUNITY = "community:";
@@ -1428,22 +1475,8 @@ var Setup = class extends DurableObject2 {
   static {
     __name(this, "Setup");
   }
-  // The first-run code to show on the setup page, made on first use. Null once it is spent or
-  // once any community exists: from then on the owner makes the setup links.
-  code() {
-    const kv = this.ctx.storage.kv;
-    if (kv.get(USED) || this.communities().length > 0) {
-      return null;
-    }
-    const existing = kv.get(CODE);
-    if (existing) {
-      return existing;
-    }
-    const code = randomToken(32);
-    kv.put(CODE, code);
-    return code;
-  }
-  // A new one-time setup code for the owner. Only its hash is kept.
+  // A new one-time setup code for the owner. Only its hash is kept. No code is ever shown on a
+  // public page: whoever opened the address first could otherwise take the server.
   async issueCode() {
     const code = randomToken(32);
     this.ctx.storage.kv.put(ISSUED + await hashed(code), Date.now() + OWNER_SETUP_CODE_MS);
@@ -1454,17 +1487,11 @@ var Setup = class extends DurableObject2 {
     const issued = ISSUED + await hashed(attempt);
     const kv = this.ctx.storage.kv;
     const expires = kv.get(issued);
-    if (expires !== void 0) {
-      kv.delete(issued);
-      return expires > Date.now();
-    }
-    const code = this.code();
-    if (code === null || !await sameSecret(code, attempt)) {
+    if (expires === void 0) {
       return false;
     }
-    kv.put(USED, true);
-    kv.delete(CODE);
-    return true;
+    kv.delete(issued);
+    return expires > Date.now();
   }
   // The key starts with the creation time, so the list comes back oldest first.
   register(id, name) {
@@ -1524,11 +1551,11 @@ var Setup = class extends DurableObject2 {
 
 // src/index.ts
 var COMMUNITY_PATH = /^\/c\/[\w-]{22}(\/|$)/;
-async function showSetupPage(request, env) {
-  const code = await env.SETUP.getByName("setup").code();
-  return setupPage(new URL(request.url).origin, code);
+async function showHomePage(_request, env) {
+  const communities = await env.SETUP.getByName("setup").communities();
+  return homePage(communities.length > 0);
 }
-__name(showSetupPage, "showSetupPage");
+__name(showHomePage, "showHomePage");
 async function createCommunity(request, env) {
   const body = parseObject(await readBody(request, JSON_BODY_MAX_BYTES));
   const code = textField(body, "code", 64);
@@ -1545,7 +1572,7 @@ async function createCommunity(request, env) {
 }
 __name(createCommunity, "createCommunity");
 var PAGES = {
-  "GET /": showSetupPage,
+  "GET /": showHomePage,
   "POST /setup": createCommunity
 };
 async function route(request, env) {

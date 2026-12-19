@@ -14,7 +14,11 @@ import app.chirkut.R
 
 /** Asks for the address and owner code of a home this phone did not set up. */
 @Composable
-fun YourHomeScreen(onBack: () -> Unit, onContinue: (address: String, ownerCode: String) -> Unit, state: FormState) {
+fun YourHomeScreen(
+    onBack: () -> Unit,
+    onContinue: (address: String, ownerCode: String) -> Unit,
+    state: FormState
+) {
     var address by rememberSaveable { mutableStateOf("") }
     var ownerCode by rememberSaveable { mutableStateOf("") }
     StartScaffold(title = R.string.your_home_title, onBack = onBack) {

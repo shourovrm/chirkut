@@ -123,27 +123,6 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
     }
 }
 
-// Where a community starts when this phone may know a home of its own.
-private fun NavGraphBuilder.placeScreens(navController: NavHostController) {
-    val back: () -> Unit = { navController.popBackStack() }
-    composable(START_PLACE) {
-        StartPlaceRoute(
-            onBack = back,
-            onNewHome = {
-                navController.navigate(START_GUIDE) { popUpTo(START_PLACE) { inclusive = true } }
-            },
-            onReady = { setup -> navController.openName(setup, START_PLACE) }
-        )
-    }
-    composable(YOUR_HOME) {
-        YourHomeRoute(onBack = back, onReady = { setup -> navController.openName(setup, YOUR_HOME) })
-    }
-}
-
-private fun NavHostController.openName(setup: SetupLink, leaving: String) {
-    navigate(nameCommunityRoute(setup)) { popUpTo(leaving) { inclusive = true } }
-}
-
 // A contact code opens the person, and a setup code Name your community. Anything else is
 // taken for an invite link.
 private fun NavHostController.openScanned(scanned: String) {

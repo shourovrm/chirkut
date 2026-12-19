@@ -11,9 +11,11 @@ private const val WORKERS = "/client/v4/accounts/acc1/workers"
 private const val RELAY_KEYS = "/client/v4/accounts/acc1/realtime/turn_keys"
 private const val HOME = "https://chirkut-server.lane14.workers.dev"
 private val setupCode = "c".repeat(43)
-private val readyPage = "<p>This server is ready.</p>"
+private const val READY_PAGE = "<p>This server is ready.</p>"
+
 // What the public page used to carry. It must no longer be read.
-private val oldPage = """<a href="chirkut://setup?server=$HOME&amp;code=ppppppppppppppppppppppppppppppppppppppppppp">Open</a>"""
+private val oldPage =
+    """<a href="chirkut://setup?server=$HOME&amp;code=${"p".repeat(43)}">Open</a>"""
 
 /** Answers like Cloudflare and the new home do, and notes every request. */
 private class FakeCloudflare {
@@ -23,7 +25,7 @@ private class FakeCloudflare {
         "GET $API/client/v4/accounts" to """{"result":[{"id":"acc1"}]}""",
         "GET $API$WORKERS/subdomain" to """{"result":{"subdomain":"lane14"}}""",
         "GET $API$WORKERS/scripts" to """{"result":[{"id":"my-blog"}]}""",
-        "GET $HOME/" to readyPage,
+        "GET $HOME/" to READY_PAGE,
         "POST $HOME/owner/setup-code" to """{"code":"$setupCode"}""",
         "POST $API$RELAY_KEYS" to """{"result":{"uid":"k1","secret":"s1"}}"""
     )
@@ -65,7 +67,7 @@ class CloudflareHomeTest {
 
     @Test
     fun theSetupCodeComesFromTheOwnerRouteAndNotFromThePublicPage() = runBlocking {
-        cloudflare.answers["GET $HOME/"] = readyPage + oldPage
+        cloudflare.answers["GET $HOME/"] = READY_PAGE + oldPage
 
         val ready = home.install(program)
 
@@ -78,7 +80,8 @@ class CloudflareHomeTest {
     fun theOwnerCodeIsSetBeforeTheSetupCodeIsAsked() = runBlocking {
         home.install(program)
 
-        assertTrue(cloudflare.sent.indexOf(secret) < cloudflare.sent.indexOf("POST $HOME/owner/setup-code"))
+        val codeAsked = cloudflare.sent.indexOf("POST $HOME/owner/setup-code")
+        assertTrue(cloudflare.sent.indexOf(secret) < codeAsked)
     }
 
     @Test

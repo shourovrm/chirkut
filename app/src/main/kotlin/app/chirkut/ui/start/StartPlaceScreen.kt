@@ -24,47 +24,34 @@ import app.chirkut.ui.theme.Spacing
 
 private enum class Place { MyHome, NewHome }
 
+/** What the buttons of Where should it live do. */
+class PlaceActions(val onBack: () -> Unit, val onMyHome: () -> Unit, val onNewHome: () -> Unit)
+
 /** Asks where the new community should live: in the home the person owns, or in a new one. */
 @Composable
-fun StartPlaceScreen(
-    homeAddress: String,
-    onBack: () -> Unit,
-    onMyHome: () -> Unit,
-    onNewHome: () -> Unit,
-    state: FormState
-) {
+fun StartPlaceScreen(homeAddress: String, actions: PlaceActions, state: FormState) {
     var place by rememberSaveable { mutableStateOf(Place.MyHome) }
-    StartScaffold(title = R.string.start_action_start, onBack = onBack) {
+    StartScaffold(title = R.string.start_action_start, onBack = actions.onBack) {
         Text(stringResource(R.string.place_title), style = MaterialTheme.typography.titleMedium)
-        PlaceOption(
-            title = R.string.place_my_home,
-            lines = listOf(homeAddress, stringResource(R.string.place_my_home_hint)),
-            selected = place == Place.MyHome,
-            onSelect = { place = Place.MyHome }
-        )
-        PlaceOption(
-            title = R.string.place_new_home,
-            lines = listOf(stringResource(R.string.place_new_home_hint)),
-            selected = place == Place.NewHome,
-            onSelect = { place = Place.NewHome }
-        )
+        PlaceOption(selected = place == Place.MyHome, onSelect = { place = Place.MyHome }) {
+            val hint = stringResource(R.string.place_my_home_hint)
+            PlaceText(R.string.place_my_home, listOf(homeAddress, hint))
+        }
+        PlaceOption(selected = place == Place.NewHome, onSelect = { place = Place.NewHome }) {
+            PlaceText(R.string.place_new_home, listOf(stringResource(R.string.place_new_home_hint)))
+        }
         state.problem?.let { ProblemLine(it) }
         Spacer(Modifier.weight(1f))
         StartButton(
             label = R.string.home_continue,
-            onClick = { if (place == Place.MyHome) onMyHome() else onNewHome() },
+            onClick = { if (place == Place.MyHome) actions.onMyHome() else actions.onNewHome() },
             enabled = !state.busy
         )
     }
 }
 
 @Composable
-private fun PlaceOption(
-    @StringRes title: Int,
-    lines: List<String>,
-    selected: Boolean,
-    onSelect: () -> Unit
-) {
+private fun PlaceOption(selected: Boolean, onSelect: () -> Unit, text: @Composable () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -72,15 +59,20 @@ private fun PlaceOption(
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected = selected, onClick = null)
-        Column(Modifier.padding(start = Spacing.dp16)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-            for (line in lines) {
-                Text(
-                    text = line,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        text()
+    }
+}
+
+@Composable
+private fun PlaceText(@StringRes title: Int, lines: List<String>) {
+    Column(Modifier.padding(start = Spacing.dp16)) {
+        Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+        for (line in lines) {
+            Text(
+                text = line,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

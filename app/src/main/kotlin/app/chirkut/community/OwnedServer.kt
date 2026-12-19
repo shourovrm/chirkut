@@ -33,7 +33,8 @@ fun serverOrigin(typed: String): String? {
     val text = typed.trim().trimEnd('/')
     val origin = if ("://" in text) text else SCHEME + text
     val host = origin.removePrefix(SCHEME)
-    val isHost = origin.startsWith(SCHEME) && host.isNotEmpty() &&
+    val isHost = origin.startsWith(SCHEME) &&
+        host.isNotEmpty() &&
         host.none { it == '/' || it.isWhitespace() }
     return if (isHost) origin else null
 }
