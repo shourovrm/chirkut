@@ -34,8 +34,10 @@ class GroupEncryptionTest {
 
     @Test
     fun onlyALastResortPackageIsMarkedAsOne() {
-        assertTrue(GroupEncryption.isLastResort(GroupEncryption.newLastResortKeyPackage(bobIdentity).publicBytes))
-        assertFalse(GroupEncryption.isLastResort(GroupEncryption.newKeyPackage(bobIdentity).publicBytes))
+        val lastResort = GroupEncryption.newLastResortKeyPackage(bobIdentity)
+        val oneUse = GroupEncryption.newKeyPackage(bobIdentity)
+        assertTrue(GroupEncryption.isLastResort(lastResort.publicBytes))
+        assertFalse(GroupEncryption.isLastResort(oneUse.publicBytes))
     }
 
     @Test

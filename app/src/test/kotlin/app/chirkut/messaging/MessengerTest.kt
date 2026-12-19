@@ -153,7 +153,7 @@ class MessengerTest {
 
     @Test
     fun aLastResortPackageOpensWelcomesFromSeveralChatsAndIsKept() = runBlocking {
-        bob.messenger.publishLastResortKeyPackageOnce()
+        bob.messenger.keyPackages.publishLastResortOnce()
         alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
         carol.messenger.startChat("chat-2", listOf(bob.identity.publicKey))
         alice.messenger.send("chat-1", hello, Delivery.Wake)
@@ -164,14 +164,14 @@ class MessengerTest {
         assertEquals(setOf("chat-1", "chat-2"), bob.store.states.keys)
         assertEquals(1, bob.store.received.size)
         assertEquals(1, bob.store.keyPackages.size)
-        assertEquals(0, bob.messenger.oneUseKeyPackageCount())
+        assertEquals(0, bob.messenger.keyPackages.oneUseCount())
     }
 
     @Test
     fun theLastResortPackageIsPublishedOnlyOnce() = runBlocking {
-        bob.messenger.publishLastResortKeyPackageOnce()
+        bob.messenger.keyPackages.publishLastResortOnce()
         val first = server.lastResorts.getValue(bob.identity.publicKey.hex())
-        bob.messenger.publishLastResortKeyPackageOnce()
+        bob.messenger.keyPackages.publishLastResortOnce()
 
         assertArrayEquals(first, server.lastResorts.getValue(bob.identity.publicKey.hex()))
         assertEquals(1, bob.store.keyPackages.size)
@@ -180,12 +180,12 @@ class MessengerTest {
     @Test
     fun aOneUsePackageIsStillUsedUpByTheChatItOpens() = runBlocking {
         bob.messenger.publishKeyPackages(count = 1)
-        bob.messenger.publishLastResortKeyPackageOnce()
+        bob.messenger.keyPackages.publishLastResortOnce()
         alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
         bob.messenger.collect()
 
         assertEquals(1, bob.store.keyPackages.size)
-        assertEquals(0, bob.messenger.oneUseKeyPackageCount())
+        assertEquals(0, bob.messenger.keyPackages.oneUseCount())
     }
 
     @Test

@@ -3,7 +3,6 @@ package app.chirkut.messaging
 import app.chirkut.community.Delivery
 import app.chirkut.community.MailboxAddress
 import app.chirkut.community.Mailboxes
-import app.chirkut.community.ServerException
 import app.chirkut.encryption.GroupEncryption
 import app.chirkut.encryption.Identity
 import app.chirkut.encryption.OwnKeyPackage
@@ -30,6 +29,9 @@ class Messenger(
     // It is never held during a request, so a slow one does not hold back the other chats.
     private val oneAtATime = Mutex()
 
+    /** The key packages of this phone that others take to start chats with it. */
+    val keyPackages = KeyPackageStock(self, server, store)
+
     private val sending = SendOrder()
     private val collecting = Mutex()
 
@@ -38,27 +40,6 @@ class Messenger(
         val fresh = List(count) { GroupEncryption.newKeyPackage(self) }
         for (keyPackage in fresh) store.saveOwnKeyPackage(keyPackage)
         server.uploadKeyPackages(fresh.map { it.publicBytes })
-    }
-
-    /** How many one-use key packages this phone still holds. */
-    suspend fun oneUseKeyPackageCount(): Int =
-        store.ownKeyPackages().count { !GroupEncryption.isLastResort(it.publicBytes) }
-
-    /**
-     * Publishes the last-resort key package, unless this phone made one before. It is kept
-     * for good, so a member whose one-use packages were all taken can still be added to chats.
-     */
-    suspend fun publishLastResortKeyPackageOnce() {
-        if (store.ownKeyPackages().any { GroupEncryption.isLastResort(it.publicBytes) }) return
-        val keyPackage = GroupEncryption.newLastResortKeyPackage(self)
-        store.saveOwnKeyPackage(keyPackage)
-        try {
-            server.uploadLastResortKeyPackage(keyPackage.publicBytes)
-        } catch (refused: ServerException) {
-            // Not kept, so the next visit tries again.
-            store.deleteOwnKeyPackage(keyPackage)
-            throw refused
-        }
     }
 
     /** Starts a chat with the given members, for two people or many. */
