@@ -3,6 +3,7 @@ package app.chirkut.community
 import android.util.Log
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
+import java.time.LocalDate
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -55,6 +56,10 @@ class CommunityMembers(private val context: CommunityContext) {
 
     suspend fun setBlocked(memberKey: ByteArray, blocked: Boolean) {
         context.members.setBlocked(memberKey.toBase64Url(), blocked)
+    }
+
+    suspend fun setVerified(memberKey: ByteArray) {
+        context.members.setVerifiedOn(memberKey.toBase64Url(), LocalDate.now().toString())
     }
 
     /** Forgets the community, after the server no longer lets this member in. */

@@ -20,7 +20,7 @@ A new file goes in the directory whose role matches; a new directory is asked fo
 
 ## Project facts
 - README.md holds the settled design and the open decisions. Read it before proposing architecture.
-- The app has the theme, the launcher icon, the splash screen, a welcome screen, a profile screen saved to the encrypted database, and the Chats, Calls and People tabs. With no community, Chats shows the two ways to start one, and Calls and People are empty. Some screens still show sample data where no community stands behind them: the sample conversation, the invite and security code screens, and the notice board.
+- The app has the theme, the launcher icon, the splash screen, a welcome screen, a profile screen saved to the encrypted database, and the Chats, Calls and People tabs. With no community, Chats shows the two ways to start one, and Calls and People are empty. Some screens still show sample data where no community stands behind them: the sample conversation, the invite screen, and the notice board. The security code is computed from the two members' keys.
 - `docs/design-system.md` and `docs/copy.md` set the look and the wording. `DesignGateTest` and `CopyTest` enforce them in `just check`.
 - The community server has no directory yet. It gets one, with its own stack profile, once the server platform is decided.
 - Boundaries: the server never receives plaintext messages, keys or media. No hand-written cryptography. Shared by several slices, so edited only in the main session: `docs/server.md`.

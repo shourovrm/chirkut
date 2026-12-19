@@ -1,5 +1,6 @@
 package app.chirkut.ui.people
 
+import app.chirkut.community.CommunityMembers
 import app.chirkut.community.CommunityService
 import app.chirkut.community.Role
 import app.chirkut.community.Standing
@@ -8,8 +9,11 @@ import app.chirkut.community.toBase64Url
 import app.chirkut.sample.Member
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 private const val NO_COLOUR = 0
+private val VerifiedDay = DateTimeFormatter.ofPattern("d MMM")
 
 private fun List<MemberRecord>.idsWhere(keep: (MemberRecord) -> Boolean): List<Int> =
     indices.filter { keep(this[it]) }
@@ -54,30 +58,33 @@ class RealRoster(
 
     override fun about(id: Int): String = entries.getOrNull(id)?.profile?.about.orEmpty()
 
-    override fun verifiedOn(id: Int): String? = entries.getOrNull(id)?.verifiedOn
+    // Kept as an ISO date, shown short: 12 Nov.
+    override fun verifiedOn(id: Int): String? =
+        entries.getOrNull(id)?.verifiedOn?.let { LocalDate.parse(it).format(VerifiedDay) }
 
     override fun isAdmin(id: Int): Boolean = entries.getOrNull(id)?.roleOf() == Standing.Admin
 
-    override fun approve(id: Int) = withKey(id) { service.approve(it) }
+    override fun approve(id: Int) = withKey(id) { approve(it) }
 
-    override fun decline(id: Int) = withKey(id) { service.remove(it) }
+    override fun decline(id: Int) = withKey(id) { remove(it) }
 
-    override fun unblock(id: Int) = withKey(id) { service.setBlocked(it, false) }
+    override fun unblock(id: Int) = withKey(id) { setBlocked(it, false) }
 
-    override fun makeAdmin(id: Int) = withKey(id) { service.setRole(it, Role.Admin) }
+    override fun makeAdmin(id: Int) = withKey(id) { setRole(it, Role.Admin) }
 
     override fun apply(change: MemberChange, id: Int) {
         when (change) {
-            MemberChange.Block -> withKey(id) { service.setBlocked(it, true) }
+            MemberChange.Block -> withKey(id) { setBlocked(it, true) }
             MemberChange.MakeAdmin -> makeAdmin(id)
-            MemberChange.RemoveAdmin -> withKey(id) { service.setRole(it, Role.Member) }
+            MemberChange.RemoveAdmin -> withKey(id) { setRole(it, Role.Member) }
             MemberChange.RemoveFromCommunity -> decline(id)
             // Reports wait for the feature behind them.
             MemberChange.Report -> Unit
         }
     }
 
-    private fun withKey(id: Int, action: (ByteArray) -> Unit) {
-        entries.getOrNull(id)?.let { action(it.memberKey.fromBase64Url()) }
+    private fun withKey(id: Int, change: suspend CommunityMembers.(ByteArray) -> Unit) {
+        val memberKey = entries.getOrNull(id)?.memberKey?.fromBase64Url() ?: return
+        service.changeMembers { change(memberKey) }
     }
 }

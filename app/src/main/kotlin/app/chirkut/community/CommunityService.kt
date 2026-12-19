@@ -77,19 +77,11 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
     /** Runs the loop; cancel it when the app is neither on screen nor in a call. */
     suspend fun run() = loop.run()
 
-    fun approve(memberKey: ByteArray) = act { members.approve(memberKey) }
-
-    fun remove(memberKey: ByteArray) = act { members.remove(memberKey) }
-
-    fun setRole(memberKey: ByteArray, role: Role) = act { members.setRole(memberKey, role) }
-
-    fun setBlocked(memberKey: ByteArray, blocked: Boolean) =
-        act { members.setBlocked(memberKey, blocked) }
-
-    private fun act(change: suspend () -> Unit) {
+    /** Makes a change to the members that a button asked for; [failures] reports a refusal. */
+    fun changeMembers(change: suspend CommunityMembers.() -> Unit) {
         actions.launch {
             try {
-                change()
+                members.change()
             } catch (refused: ServerException) {
                 failed.tryEmit(problemOf(refused))
             }
