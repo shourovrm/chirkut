@@ -51,10 +51,13 @@ class MessageNotifier(
         }
     }
 
+    // Only a message the chat kept notifies: a notice from someone who is not an admin was
+    // removed again before this runs.
     private suspend fun arrivalOf(item: ChatItem, content: Content): Arrival? {
         val preview = previewOf(content)
         val chat = chats.storage.chats.chat(item.chatId)
-        if (preview == null || chat == null) return null
+        val kept = chats.storage.messages.byId(content.id) != null
+        if (preview == null || chat == null || !kept) return null
         return Arrival(content.id, chat, item.senderKey, preview)
     }
 
