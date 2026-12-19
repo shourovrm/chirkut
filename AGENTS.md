@@ -34,6 +34,7 @@ A new file goes in the directory whose role matches; a new directory is asked fo
 - Test reports (call and delivery quality, the rating after a call) are temporary debugging for the first versions. Keep that code in one package so it can be deleted whole; do not build other features on it.
 - Icons are Material Symbols copied one by one into `res/drawable` as `ic_<name>.xml`, with the `android:tint` line removed. No icon library is used.
 - `app/src/main/kotlin/app/chirkut/sample/SampleData.kt` holds the sample chats and people for the screens listed above.
+- Each GitHub release also carries the arm64-v8a APK as `chirkut-arm64-v8a.apk`, a name without the version: the invite and guest messages link it through `releases/latest/download/` (`update/ReleaseSource.kt`).
 - CI: none. The owner declined it on 2026-11-20; do not offer it again unasked.
 - Licence: MIT, kept by the owner on 2026-11-20. An AGPL dependency such as libsignal conflicts with it.
 

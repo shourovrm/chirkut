@@ -36,6 +36,8 @@ import app.chirkut.qr.QrCode
 import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
+import app.chirkut.update.LATEST_APK
+import app.chirkut.update.LATEST_RELEASE
 import kotlinx.coroutines.launch
 
 /** Makes a link that lets a person in no community chat with this member for a while. */
@@ -121,7 +123,13 @@ private fun LifetimeChoices(selected: GuestLifetime, onChoose: (GuestLifetime) -
 @Composable
 private fun MadeLink(link: GuestLink, lifetime: GuestLifetime) {
     val context = LocalContext.current
-    val shareText = stringResource(R.string.guest_share_text, link.member.name, link.text())
+    val shareText = stringResource(
+        R.string.guest_share_text,
+        link.member.name,
+        link.text(),
+        LATEST_APK,
+        LATEST_RELEASE
+    )
     QrCode(link.text(), Modifier.size(PeopleSizes.qrBlock))
     Text(
         text = stringResource(R.string.guest_works, stringResource(lifetime.label())),

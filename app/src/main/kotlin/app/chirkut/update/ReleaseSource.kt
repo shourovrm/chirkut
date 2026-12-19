@@ -8,8 +8,14 @@ import kotlinx.coroutines.withContext
 
 private const val RELEASES = "https://github.com/shourovrm/chirkut/releases"
 
-/** The page of the newest release, where a person without the app downloads it. */
+/** The page of the newest release, with the APK for every processor type. */
 const val LATEST_RELEASE = "$RELEASES/latest"
+
+/**
+ * The APK for most phones in the newest release. GitHub serves a file of the latest release
+ * at this address only under a name without the version, so each release carries this copy.
+ */
+const val LATEST_APK = "$RELEASES/latest/download/chirkut-arm64-v8a.apk"
 private const val TIMEOUT_MILLIS = 20_000
 
 // A release is tagged with its version: v0.0.6.

@@ -42,6 +42,7 @@ import app.chirkut.community.Problem
 import app.chirkut.qr.QrCode
 import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
+import app.chirkut.update.LATEST_APK
 import app.chirkut.update.LATEST_RELEASE
 import kotlinx.coroutines.launch
 
@@ -153,6 +154,7 @@ private fun InviteButtons(invite: InviteState.Ready) {
         R.string.people_invite_text,
         invite.communityName,
         invite.link,
+        LATEST_APK,
         LATEST_RELEASE
     )
     Button(

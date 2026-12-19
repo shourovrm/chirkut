@@ -31,7 +31,8 @@
   <string name="people_share_link">Share link</string>
   <string name="people_copy_link">Copy link</string>
   <string name="people_invite_text">Join %1$s on Chirkut.
-No Chirkut on your phone yet? Get the app first: %3$s
+No Chirkut on your phone yet? Download the app first: %3$s
+Other phones: %4$s
 Then open this link to join: %2$s</string>
   <string name="people_approve">Approve</string>
   <string name="people_decline">Decline</string>
@@ -66,8 +67,10 @@ Then open this link to join: %2$s</string>
   <string name="guest_month">30 days</string>
   <string name="guest_create">Create link</string>
   <string name="guest_works">Works for %1$s. They see only your chat with them.</string>
-  <string name="guest_share_text">Chat with %1$s on Chirkut for a while
-%2$s</string>
+  <string name="guest_share_text">Chat with %1$s on Chirkut for a while.
+No Chirkut on your phone yet? Download the app first: %3$s
+Other phones: %4$s
+Then open this link to chat: %2$s</string>
   <string name="guest_title">Chat as a guest</string>
   <string name="guest_join_body">%1$s invited you to chat for a while. You do not need a community.</string>
   <string name="guest_name">Your name</string>
