@@ -50,4 +50,7 @@ interface MessagingStore {
      * cannot be decrypted a second time, so it stays in the inbox until it has been handled.
      */
     suspend fun saveReceived(item: ChatItem, chatState: ByteArray)
+
+    /** True for a member this person blocked, and for a removed person of another community. */
+    suspend fun isBlocked(memberKey: ByteArray): Boolean
 }

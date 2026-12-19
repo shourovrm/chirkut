@@ -2,6 +2,7 @@ package app.chirkut.messaging
 
 import android.util.Log
 import androidx.room.withTransaction
+import app.chirkut.community.toBase64Url
 import app.chirkut.encryption.OwnKeyPackage
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.ChatSettings
@@ -67,28 +68,29 @@ class RoomMessagingStore(
         val sender = item.senderKey.toHex()
         val waiting = StoredItem(0, item.chatId, sender, item.receivedAtMillis, item.content)
         val message = shownMessage(item, sender)
-        // The chat's state moves on even for a removed contact, whose words are then dropped.
-        val removed = people.outsider(item.senderKey)?.removed == true
         database.withTransaction {
             saveGroupState(item.chatId, chatState)
-            if (removed) return@withTransaction
             messenger.save(waiting)
             if (message != null) database.messageDao().insert(message)
         }
     }
 
-    private fun contentOf(item: ChatItem): Content? = try {
-        decodeContent(item.content)
-    } catch (unreadable: JSONException) {
-        Log.w(TAG, "an item of chat ${item.chatId} is not readable", unreadable)
-        null
-    }
+    override suspend fun isBlocked(memberKey: ByteArray): Boolean =
+        people.byKey(memberKey.toBase64Url())?.blocked == true ||
+            people.outsider(memberKey)?.removed == true
+}
 
-    // Votes, read marks, chat names and calls are not shown as messages: they are applied when
-    // the inbox is handled.
-    private fun shownMessage(item: ChatItem, sender: String): StoredMessage? {
-        val content = contentOf(item)?.takeIf { it.isShown } ?: return null
-        val body = StoredBody(content.at, content.kind, item.content.decodeToString())
-        return StoredMessage(content.id, item.chatId, sender, body, MessageState.Delivered)
-    }
+private fun contentOf(item: ChatItem): Content? = try {
+    decodeContent(item.content)
+} catch (unreadable: JSONException) {
+    Log.w(TAG, "an item of chat ${item.chatId} is not readable", unreadable)
+    null
+}
+
+// Votes, read marks, chat names and calls are not shown as messages: they are applied when
+// the inbox is handled.
+private fun shownMessage(item: ChatItem, sender: String): StoredMessage? {
+    val content = contentOf(item)?.takeIf { it.isShown } ?: return null
+    val body = StoredBody(content.at, content.kind, item.content.decodeToString())
+    return StoredMessage(content.id, item.chatId, sender, body, MessageState.Delivered)
 }

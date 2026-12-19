@@ -118,7 +118,8 @@ class Messenger(
     private suspend fun readChat(envelope: Envelope, receivedAt: Long): ChatItem? {
         val group = open(envelope.chatId)
         val received = group.receive(envelope.payload)
-        if (received !is Received.Message) {
+        // A blocked person's messages, calls and reactions are dropped; the chat's state moves on.
+        if (received !is Received.Message || store.isBlocked(received.sender)) {
             store.saveGroup(envelope.chatId, group)
             return null
         }

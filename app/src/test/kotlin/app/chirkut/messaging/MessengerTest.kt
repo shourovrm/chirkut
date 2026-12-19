@@ -73,6 +73,7 @@ private class MemoryStore(private val everyone: List<Identity>) : MessagingStore
     val members = mutableMapOf<String, List<ByteArray>>()
     val keyPackages = mutableListOf<OwnKeyPackage>()
     val received = mutableListOf<ChatItem>()
+    val blocked = mutableListOf<ByteArray>()
     var homeOfOthers: CommunityAddress? = null
 
     override suspend fun groupState(chatId: String) = states[chatId]
@@ -105,6 +106,9 @@ private class MemoryStore(private val everyone: List<Identity>) : MessagingStore
         states[item.chatId] = chatState
         received += item
     }
+
+    override suspend fun isBlocked(memberKey: ByteArray) =
+        blocked.any { it.contentEquals(memberKey) }
 }
 
 private class Phone(val identity: Identity, everyone: List<Identity>, server: FakeServerState) {
@@ -155,6 +159,22 @@ class MessengerTest {
 
         // The key package, the welcome and the message.
         assertEquals(listOf(home, home, home), server.homes)
+    }
+
+    @Test
+    fun aBlockedPersonsMessageIsDroppedAndTheChatStillWorksAfterwards() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+        bob.messenger.collect()
+
+        bob.store.blocked += alice.identity.publicKey
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+        assertTrue(bob.messenger.collect().items.isEmpty())
+        assertTrue(bob.store.received.isEmpty())
+
+        bob.store.blocked.clear()
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+        assertArrayEquals(hello, bob.messenger.collect().items.single().content)
     }
 
     @Test
