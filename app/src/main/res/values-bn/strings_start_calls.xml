@@ -10,6 +10,7 @@
   <string name="join_action_paste">লিংক পেস্ট করুন</string>
   <string name="join_link_title">আমন্ত্রণের লিংক</string>
   <string name="join_link_action">যোগ দিন</string>
+  <string name="start_guide_title">নতুন ঘর তৈরি করুন</string>
   <string name="start_step_account">একটি বিনামূল্যের ক্লাউডফ্লেয়ার অ্যাকাউন্ট খুলুন</string>
   <string name="start_step_home">এর নিজস্ব ঘর তৈরি করুন</string>
   <string name="start_step_name">ফিরে এসে নাম দিন</string>
@@ -81,6 +82,6 @@
   <string name="your_home_title">আপনার ঘর</string>
   <string name="your_home_text">এই ফোন ঘরটি তৈরি করেনি। এর ঠিকানা ও মালিকের কোড একবার দিন। এগুলো শুধু এই ফোনে, এনক্রিপ্ট করা অবস্থায় থাকে।</string>
   <string name="your_home_address">ঘরের ঠিকানা</string>
-  <string name="start_action_use_home">আমার ঘর ব্যবহার করুন</string>
+  <string name="start_action_use_home">আগে থেকে থাকা ঘর ব্যবহার করুন</string>
   <string name="home_error_exists">এই ক্লাউডফ্লেয়ার অ্যাকাউন্টে আগে থেকেই একটি ঘর আছে। অন্য অ্যাকাউন্ট ব্যবহার করুন।</string>
 </resources>

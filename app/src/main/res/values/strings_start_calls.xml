@@ -10,6 +10,7 @@
   <string name="join_action_paste">Paste a link</string>
   <string name="join_link_title">Invite link</string>
   <string name="join_link_action">Join</string>
+  <string name="start_guide_title">Set up a new home</string>
   <string name="start_step_account">Open a free Cloudflare account</string>
   <string name="start_step_home">Set up its home</string>
   <string name="start_step_name">Come back and name it</string>
@@ -81,6 +82,6 @@
   <string name="your_home_title">Your home</string>
   <string name="your_home_text">This phone did not set the home up. Enter its address and owner code once. They stay on this phone, encrypted.</string>
   <string name="your_home_address">Home address</string>
-  <string name="start_action_use_home">Use my home</string>
+  <string name="start_action_use_home">Use my existing home</string>
   <string name="home_error_exists">This Cloudflare account already has a home. Use another account.</string>
 </resources>

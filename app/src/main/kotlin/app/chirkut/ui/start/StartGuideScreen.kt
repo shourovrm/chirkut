@@ -38,7 +38,7 @@ fun StartGuideScreen(onBack: () -> Unit, onScan: () -> Unit, onUseHome: () -> Un
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val setup = rememberHomeSetup()
-    StartScaffold(title = R.string.start_action_start, onBack = onBack) {
+    StartScaffold(title = R.string.start_guide_title, onBack = onBack) {
         NumberedSteps(if (CLOUDFLARE_CLIENT_ID.isEmpty()) StartStepsByHand else StartSteps)
         Text(
             text = stringResource(R.string.start_needs),
