@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.ui.call.CallBar
 import app.chirkut.ui.share.PendingShare
 import app.chirkut.ui.theme.ChatSkinFrame
 import app.chirkut.ui.theme.ChatSkinGround
@@ -55,7 +56,12 @@ fun ConversationScreen(opened: OpenChat, choices: ChatChoices, actions: ChatBarA
     BackHandler(enabled = state.selecting, onBack = state::clearSelection)
     ChatSkinFrame(choices.skin) {
         Scaffold(
-            topBar = { ConversationTopBar(opened, state, actions) },
+            topBar = {
+                Column {
+                    ConversationTopBar(opened, state, actions)
+                    CallBar(onReturn = actions.onReturnToCall)
+                }
+            },
             snackbarHost = { SnackbarHost(snackbar) }
         ) { padding -> ConversationBody(state, choices, Modifier.padding(padding)) }
     }

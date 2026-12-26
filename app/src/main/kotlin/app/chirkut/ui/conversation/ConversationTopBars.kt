@@ -34,6 +34,7 @@ data class ChatBarActions(
     val onVideoCall: () -> Unit,
     val onCall: () -> Unit,
     val onDisappearing: () -> Unit,
+    val onReturnToCall: () -> Unit,
     // Null for a chat that cannot take more people.
     val onAddPeople: (() -> Unit)? = null,
     // Null for a sample chat, which has no skin to choose.

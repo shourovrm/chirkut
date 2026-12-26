@@ -18,6 +18,7 @@ import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.skins
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.storage.ChatKind
+import app.chirkut.ui.call.LIVE_CALL_ROUTE
 import app.chirkut.ui.chats.ChatList
 import app.chirkut.ui.chats.toSummary
 
@@ -150,7 +151,8 @@ private fun chatBarActions(
     onBack = { navController.popBackStack() },
     onVideoCall = { call(true) },
     onCall = { call(false) },
-    onDisappearing = onDisappearing
+    onDisappearing = onDisappearing,
+    onReturnToCall = { navController.navigate(LIVE_CALL_ROUTE) { launchSingleTop = true } }
 )
 
 @Composable
