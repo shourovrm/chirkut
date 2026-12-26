@@ -2,6 +2,7 @@ package app.chirkut.ui.call
 
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -106,6 +107,8 @@ private fun RingingScreen(center: CallCenter, ringing: CurrentCall.Ringing) {
         camera = if (ringing.video) IncomingCamera(cameraOn.value) { cameraOn.value = it } else null
     )
     AnswerFromNotification { askPermissions(ringing.video) }
+    // Back would leave the phone ringing on a screen without Answer and Decline.
+    BackHandler {}
     val line = incomingLine(ringing.video, ringing.others)
     IncomingCallScreen(ringing.party.toParty(), line, actions)
 }
