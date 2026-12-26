@@ -6,6 +6,7 @@ import type { Call } from "./call";
 import { linkPage } from "./link-page";
 import { RECOVERY_HASH } from "./owner";
 import { roleOf } from "./members";
+import { communityName } from "./name";
 
 // The hash, the expiry time (milliseconds) and the uses left of the open invite, in one value so
 // they are never read apart. An invite stored before group invites existed has no uses: it works once.
@@ -19,7 +20,7 @@ interface OpenInvite {
 }
 
 export function describeCommunity(call: Call): Response {
-  const name = call.sql.exec<{ value: string }>("SELECT value FROM meta WHERE name = 'name'").one().value;
+  const name = communityName(call.sql);
   // Someone who tapped an invite link or a contact code gets a page; the app gets the data.
   if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
     return linkPage(name);

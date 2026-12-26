@@ -79,6 +79,9 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
     /** A new invite link for the admin to share. */
     suspend fun inviteLink(terms: InviteTerms): String = guarded { invites.link(terms) }
 
+    /** Gives the community another name. Throws CommunityException with the reason. */
+    suspend fun rename(name: String) = guarded { members.rename(name) }
+
     /** For when a wake-up arrives while the app is not on screen: the mailbox comes first. */
     suspend fun visitOnce() {
         loop.visit()

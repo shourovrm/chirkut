@@ -3,6 +3,7 @@ import { PROFILE_MAX_CHARS, PUSH_ADDRESS_MAX_CHARS } from "../lib/limits";
 import { base64urlField, keyField, parseObject, textField } from "../lib/validate";
 import type { Call, Member, Role } from "./call";
 import { dropGuestsOf } from "./guests";
+import { communityName } from "./name";
 import { keepRecord, listRecords, readRecord, refuseFounderChange } from "./records";
 
 export function roleOf(sql: SqlStorage, publicKey: string): Role | "pending" | null {
@@ -28,11 +29,12 @@ export function listMembers(call: Call, member: Member): Response {
     .filter((row) => row.role !== "pending")
     .map((row) => ({ key: row.public_key, role: row.role, profile: row.profile }));
   const records = listRecords(call.sql);
+  const name = communityName(call.sql);
   if (member.role !== "admin") {
-    return json({ members, records });
+    return json({ name, members, records });
   }
   const waiting = rows.filter((row) => row.role === "pending").map((row) => ({ key: row.public_key, profile: row.profile }));
-  return json({ members, waiting, records });
+  return json({ name, members, waiting, records });
 }
 
 export async function approveMember(call: Call, member: Member): Promise<Response> {

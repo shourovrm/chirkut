@@ -1027,12 +1027,34 @@ function founderOf(sql) {
   return sql.exec("SELECT signer FROM admin_records WHERE seq = 0").toArray()[0]?.signer ?? null;
 }
 __name(founderOf, "founderOf");
+function requireFounder(sql, member) {
+  const founder = founderOf(sql);
+  if (founder !== null && founder !== member.publicKey) {
+    throw new HttpError(403, "only the founder can do this");
+  }
+}
+__name(requireFounder, "requireFounder");
 function refuseFounderChange(sql, member, target) {
   if (target === founderOf(sql) && member.publicKey !== target) {
     throw new HttpError(403, "only the founder can remove or demote the founder");
   }
 }
 __name(refuseFounderChange, "refuseFounderChange");
+
+// src/community/name.ts
+function communityName(sql) {
+  return sql.exec("SELECT value FROM meta WHERE name = 'name'").one().value;
+}
+__name(communityName, "communityName");
+async function renameCommunity(call, member) {
+  requireFounder(call.sql, member);
+  const name = textField(parseObject(call.body), "name", NAME_MAX_CHARS);
+  const id = new URL(call.request.url).pathname.split("/")[2];
+  await call.env.SETUP.getByName("setup").rename(id, name);
+  call.sql.exec("UPDATE meta SET value = ? WHERE name = 'name'", name);
+  return json({ ok: true });
+}
+__name(renameCommunity, "renameCommunity");
 
 // src/community/members.ts
 function roleOf(sql, publicKey) {
@@ -1054,11 +1076,12 @@ function listMembers(call, member) {
   const rows = call.sql.exec("SELECT public_key, role, profile FROM members ORDER BY rowid").toArray();
   const members = rows.filter((row) => row.role !== "pending").map((row) => ({ key: row.public_key, role: row.role, profile: row.profile }));
   const records = listRecords(call.sql);
+  const name = communityName(call.sql);
   if (member.role !== "admin") {
-    return json({ members, records });
+    return json({ name, members, records });
   }
   const waiting = rows.filter((row) => row.role === "pending").map((row) => ({ key: row.public_key, profile: row.profile }));
-  return json({ members, waiting, records });
+  return json({ name, members, waiting, records });
 }
 __name(listMembers, "listMembers");
 async function approveMember(call, member) {
@@ -1220,8 +1243,8 @@ const kind = ["contact", "guest"].find((name) => location.hash.startsWith("#" + 
 document.getElementById(kind).hidden = false;
 const targets = { invite: "chirkut://join?link=", contact: "chirkut://contact?link=", guest: "chirkut://guest?link=" };
 document.getElementById("open").href = targets[kind] + encodeURIComponent(location.href);`;
-function linkPage(communityName) {
-  const name = escapeHtml(communityName);
+function linkPage(communityName2) {
+  const name = escapeHtml(communityName2);
   const body = `<div id="invite" hidden><h1>Join ${name}</h1>
 <p>${name} is a community on Chirkut, a private messenger.</p></div>
 <div id="contact" hidden><h1>New contact</h1>
@@ -1344,7 +1367,7 @@ __name(wipe, "wipe");
 var INVITE_HASH = "invite_hash";
 var INVITE_SEPARATOR = ":";
 function describeCommunity(call) {
-  const name = call.sql.exec("SELECT value FROM meta WHERE name = 'name'").one().value;
+  const name = communityName(call.sql);
   if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
     return linkPage(name);
   }
@@ -1932,6 +1955,7 @@ function guestRoute(method, path, handler, maxBody = JSON_BODY_MAX_BYTES) {
 __name(guestRoute, "guestRoute");
 var routes = [
   open("GET", "/", describeCommunity),
+  signed({ method: "PUT", path: "/name", who: "admin", handler: renameCommunity }),
   signed({ method: "POST", path: "/invites", who: "admin", handler: createInvite }),
   open("POST", "/join", join),
   signed({ method: "GET", path: "/members", who: "member", handler: listMembers }),
@@ -2116,6 +2140,13 @@ var Setup = class extends DurableObject2 {
   register(id, name) {
     const created = String(Date.now()).padStart(CREATED_DIGITS, "0");
     this.ctx.storage.kv.put(`${COMMUNITY}${created}:${id}`, name);
+  }
+  rename(id, name) {
+    for (const [key] of this.ctx.storage.kv.list({ prefix: COMMUNITY })) {
+      if (key.endsWith(`:${id}`)) {
+        this.ctx.storage.kv.put(key, name);
+      }
+    }
   }
   forget(id) {
     for (const [key] of this.ctx.storage.kv.list({ prefix: COMMUNITY })) {

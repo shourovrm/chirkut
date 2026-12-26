@@ -147,6 +147,14 @@ function founderOf(sql: SqlStorage): string | null {
   return sql.exec<{ signer: string }>("SELECT signer FROM admin_records WHERE seq = 0").toArray()[0]?.signer ?? null;
 }
 
+// Before there are records nobody is known as the founder, and any admin may act.
+export function requireFounder(sql: SqlStorage, member: Member): void {
+  const founder = founderOf(sql);
+  if (founder !== null && founder !== member.publicKey) {
+    throw new HttpError(403, "only the founder can do this");
+  }
+}
+
 // The founder can be removed or demoted only by the founder.
 export function refuseFounderChange(sql: SqlStorage, member: Member, target: string): void {
   if (target === founderOf(sql) && member.publicKey !== target) {

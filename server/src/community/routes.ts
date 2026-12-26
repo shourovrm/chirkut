@@ -9,6 +9,7 @@ import { openLive } from "./live";
 import { acknowledge, deliver, deliverFromGuest, listMessages } from "./mailbox";
 import { MIRROR_MAX_BYTES, addRecord, backupStatus, mirror, requestBackup } from "./backup";
 import { approveMember, listMembers, removeMember, setRole, updateMe } from "./members";
+import { renameCommunity } from "./name";
 import { callServers } from "./turn";
 
 const KEY = "(?<key>[\\w-]{43})";
@@ -50,6 +51,7 @@ function guestRoute(method: string, path: string, handler: GuestHandler, maxBody
 
 const routes: Route[] = [
   open("GET", "/", describeCommunity),
+  signed({ method: "PUT", path: "/name", who: "admin", handler: renameCommunity }),
   signed({ method: "POST", path: "/invites", who: "admin", handler: createInvite }),
   open("POST", "/join", join),
   signed({ method: "GET", path: "/members", who: "member", handler: listMembers }),

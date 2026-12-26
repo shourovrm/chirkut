@@ -146,6 +146,19 @@ test("a reset needs the typed name, then deletes everything the community held",
   expect(await env.COMMUNITY.getByName(id).summary()).toEqual({ members: 0, admins: 0, waiting: 0 });
 });
 
+test("a new name shows in the member list, to an invited person and on the owner's page", async () => {
+  const cookie = await signIn();
+  const { id, admin } = await createCommunity(cookie, "Old name");
+
+  expect((await send("PUT", `/c/${id}/name`, { as: admin, body: { name: "New name" } })).status).toBe(200);
+
+  expect(await bodyOf(await send("GET", `/c/${id}/members`, { as: admin }))).toMatchObject({ name: "New name" });
+  expect(await bodyOf(await send("GET", `/c/${id}`))).toMatchObject({ name: "New name" });
+  const page = await dashboard(cookie);
+  expect(page).toContain("New name");
+  expect(page).not.toContain("Old name");
+});
+
 test("signing out clears the cookie", async () => {
   const cookie = await signIn();
   const response = await post("/owner/sign-out", {}, { cookie });

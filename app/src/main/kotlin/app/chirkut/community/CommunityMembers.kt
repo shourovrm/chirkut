@@ -39,12 +39,15 @@ class CommunityMembers(
     }
 
     /**
-     * Saves the list, keeping this phone's own marks, and follows a change of own role. A
-     * person is trusted only as far as the signed admin records support.
+     * Saves the list, keeping this phone's own marks, and follows a change of own role and of
+     * the community's name. A person is trusted only as far as the signed admin records support.
      */
     suspend fun store(list: MemberList) {
         val chain = replayAdminRecords(current().id, current().home.founderKey, list.records)
-        val record = homes.listArrived(chain, list.records.size)
+        val arrived = homes.listArrived(chain, list.records.size)
+        val name = list.communityName ?: arrived.name
+        val record =
+            if (name == arrived.name) arrived else context.remember(arrived.withName(name))
         val before = context.members.all()
         val mapper = MemberMapper(record.keys.secret, before.associateBy { it.memberKey })
         val fresh = list.sealed(chain).map { mapper.map(it) }
@@ -52,6 +55,12 @@ class CommunityMembers(
         context.members.deleteOthers(fresh.map { it.memberKey })
         followOwnRole(record, fresh)
         departures.follow(departedMembers(before, fresh, record.keys.publicKey.toBase64Url()))
+    }
+
+    /** Gives the community another name, for every member. */
+    suspend fun rename(name: String) {
+        context.serverFor(current()).rename(name)
+        refresh()
     }
 
     suspend fun approve(memberKey: ByteArray) {

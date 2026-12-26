@@ -9,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import app.chirkut.community.CommunityAddress
 import app.chirkut.community.Standing
+import app.chirkut.community.toBase64Url
 
 /**
  * The secrets this phone holds for one community. They stay in the encrypted database:
@@ -39,6 +40,15 @@ class CommunityRecord(
     var home: HomeState = HomeState()
 
     fun standingOf(): Standing = Standing.valueOf(standing)
+
+    /** True for the member who started the community, who alone may rename it. */
+    fun isFounder(): Boolean = home.founderKey == keys.publicKey.toBase64Url()
+
+    fun withName(changed: String): CommunityRecord {
+        val renamed = CommunityRecord(id, serverAddress, changed, keys, standing)
+        renamed.home = home
+        return renamed
+    }
 
     fun withStanding(changed: Standing) = copy(standing = changed.name)
 

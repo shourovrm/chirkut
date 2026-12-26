@@ -31,18 +31,21 @@ import kotlinx.coroutines.launch
 @Composable
 fun CommunitySettingsScreen(communityName: String, nav: SettingsNav, actions: CommunityActions) {
     val community by rememberCommunity()
+    // The name in the route is the one from before a rename.
+    val name = community?.name ?: communityName
     var muted by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     SettingsPage(title = R.string.settings_communities, onBack = nav.back) {
+        community?.let { if (it.isFounder()) CommunityNameRow(it.name) }
         SwitchRow(R.string.settings_mute, muted) { muted = it }
         ValueRow(R.string.settings_leave, value = null, onClick = { leaving = true })
         if (community?.standingOf() == Standing.Admin) AdminRows(nav)
     }
     if (leaving) {
         val request = ConfirmRequest(
-            title = stringResource(R.string.settings_leave_title, communityName),
+            title = stringResource(R.string.settings_leave_title, name),
             confirmLabel = R.string.settings_leave,
-            onConfirm = { actions.onLeave(communityName) }
+            onConfirm = { actions.onLeave(name) }
         )
         ConfirmDialog(request, onDismiss = { leaving = false })
     }

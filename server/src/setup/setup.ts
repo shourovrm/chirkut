@@ -55,6 +55,14 @@ export class Setup extends DurableObject<Env> {
     this.ctx.storage.kv.put(`${COMMUNITY}${created}:${id}`, name);
   }
 
+  rename(id: string, name: string): void {
+    for (const [key] of this.ctx.storage.kv.list({ prefix: COMMUNITY })) {
+      if (key.endsWith(`:${id}`)) {
+        this.ctx.storage.kv.put(key, name);
+      }
+    }
+  }
+
   forget(id: string): void {
     for (const [key] of this.ctx.storage.kv.list({ prefix: COMMUNITY })) {
       if (key.endsWith(`:${id}`)) {

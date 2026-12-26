@@ -34,11 +34,15 @@ class ListedMember(val key: ByteArray, val role: Role, val profile: ByteArray)
 /** A person who asked to join and waits for an admin. */
 class WaitingPerson(val key: ByteArray, val profile: ByteArray)
 
-/** [records] are the signed admin decisions in order: see AdminRecord. */
+/**
+ * [records] are the signed admin decisions in order: see AdminRecord. [communityName] is null
+ * from a server that cannot rename a community yet.
+ */
 class MemberList(
     val members: List<ListedMember>,
     val waiting: List<WaitingPerson>,
-    val records: List<AdminRecord> = emptyList()
+    val records: List<AdminRecord>,
+    val communityName: String?
 )
 
 /** One sealed message waiting in the mailbox. receivedAt is told in this phone's clock. */
@@ -56,6 +60,9 @@ class OwnRecord(
 /** Who is in the community, and this member's own record. */
 interface MemberDirectory {
     suspend fun community(): CommunityInfo
+
+    /** Gives the community another name. The server lets only the founder do it. */
+    suspend fun rename(name: String)
 
     suspend fun join(inviteCode: String, profile: ByteArray)
 
