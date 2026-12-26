@@ -125,4 +125,6 @@
   <string name="backup_added_short">In place</string>
   <string name="backup_bad_link">That is not a setup link.</string>
   <string name="chats_moved_home">Moved to the backup home</string>
+  <string name="settings_show_owner_code">Show owner code</string>
+  <string name="settings_close">Close</string>
 </resources>

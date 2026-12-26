@@ -23,7 +23,7 @@ import app.chirkut.community.serverOrigin
 import kotlinx.coroutines.launch
 
 @Composable
-private fun rememberOwnedServers(): OwnedServers {
+fun rememberOwnedServers(): OwnedServers {
     val app = LocalContext.current.applicationContext as ChirkutApplication
     return remember { OwnedServers(app.database.settings()) }
 }

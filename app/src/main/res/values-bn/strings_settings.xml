@@ -125,4 +125,6 @@
   <string name="backup_added_short">তৈরি</string>
   <string name="backup_bad_link">এটি সেটআপ লিংক নয়।</string>
   <string name="chats_moved_home">ব্যাকআপ হোমে সরে গেছে</string>
+  <string name="settings_show_owner_code">মালিকের কোড দেখুন</string>
+  <string name="settings_close">বন্ধ করুন</string>
 </resources>
