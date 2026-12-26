@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 enum class CallWay { Outgoing, Incoming }
 
-/** The other person: their member key as hex, and their name when the call was made. */
+/** The other person: their member key as hex, and their name as this phone last knew it. */
 data class CallWho(val memberKey: String, val name: String)
 
 data class CallKind(val way: CallWay, val video: Boolean)
@@ -36,4 +36,7 @@ interface CallHistoryDao {
 
     @Insert
     suspend fun add(entry: CallHistoryEntry)
+
+    @Query("UPDATE call_history SET name = :name WHERE memberKey = :memberKey AND name != :name")
+    suspend fun renamePerson(memberKey: String, name: String)
 }

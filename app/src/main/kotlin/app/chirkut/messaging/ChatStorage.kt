@@ -14,6 +14,7 @@ class ChatStorage(private val database: ChirkutDatabase) {
     val messages = database.messageDao()
     val votes = database.voteDao()
     val skins = database.chatSkinDao()
+    val calls = database.callHistory()
 
     /**
      * Shows what is in one chat with a person in another chat with them. Each chat keeps its

@@ -3,6 +3,7 @@ package app.chirkut.community
 import android.util.Log
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.addNewMembersToAnnouncements
+import app.chirkut.messaging.followMemberNames
 import app.chirkut.messaging.hexToBytes
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.StoredItem
@@ -141,6 +142,7 @@ class CommunityLoop(
         if (!published) publisher.publishWhenDue()
         published = true
         val list = members.refresh()
+        context.chats?.followMemberNames()
         context.chats?.addNewMembersToAnnouncements()
         // Last, because a server from before these features refuses them.
         members.keepAdminRecords(list)

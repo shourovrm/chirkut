@@ -64,6 +64,18 @@ suspend fun ChatService.addPeople(chatId: String, contacts: List<Contact>) {
     send(chatId, SkinBody(newId(), System.currentTimeMillis(), skin))
 }
 
+/** A chat and a call keep a copy of the person's name, so a member's new name is copied again. */
+suspend fun ChatService.followMemberNames() {
+    for (member in members.everyone()) {
+        val key = member.key.toHex()
+        storage.calls.renamePerson(key, member.name)
+        val chatId = storage.members.personChatWith(key) ?: continue
+        if (storage.chats.chat(chatId)?.title != member.name) {
+            storage.chats.setInfo(chatId, member.name, ChatKind.Person)
+        }
+    }
+}
+
 /**
  * Adds the members who are not in the announcements chat yet, such as people let in after it
  * was started. Only an admin's phone does it.
