@@ -38,6 +38,7 @@ data class AppSettings(
     val quietUntil: LocalTime = LocalTime.parse("07:00"),
     val ringInQuietHours: Boolean = true,
     val autostartGuideShown: Boolean = false,
+    val lockScreenCallGuideShown: Boolean = false,
     val appLock: Boolean = false,
     val lockAfter: LockAfter = LockAfter.OneMinute,
     val blockScreenshots: Boolean = false,
@@ -88,7 +89,8 @@ data class AppSettings(
         "quietFrom" to quietFrom.toString(),
         "quietUntil" to quietUntil.toString(),
         "ringInQuietHours" to ringInQuietHours.toString(),
-        "autostartGuideShown" to autostartGuideShown.toString()
+        "autostartGuideShown" to autostartGuideShown.toString(),
+        "lockScreenCallGuideShown" to lockScreenCallGuideShown.toString()
     )
 
     private fun privacyStored() = mapOf(
@@ -157,7 +159,8 @@ private fun AppSettings.readNotifications(stored: Map<String, String>) = copy(
     quietFrom = stored.time("quietFrom", quietFrom),
     quietUntil = stored.time("quietUntil", quietUntil),
     ringInQuietHours = stored.flag("ringInQuietHours", ringInQuietHours),
-    autostartGuideShown = stored.flag("autostartGuideShown", autostartGuideShown)
+    autostartGuideShown = stored.flag("autostartGuideShown", autostartGuideShown),
+    lockScreenCallGuideShown = stored.flag("lockScreenCallGuideShown", lockScreenCallGuideShown)
 )
 
 private fun AppSettings.readPrivacy(stored: Map<String, String>) = copy(

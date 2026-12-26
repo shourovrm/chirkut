@@ -5,6 +5,8 @@ import androidx.compose.ui.platform.LocalContext
 import app.chirkut.R
 import app.chirkut.settings.NotificationContent
 import app.chirkut.ui.openAutostartSettings
+import app.chirkut.ui.openLockScreenCallSettings
+import app.chirkut.ui.phoneHasLockScreenCallSwitch
 import app.chirkut.ui.phoneNeedsAutostart
 
 @Composable
@@ -25,6 +27,7 @@ fun NotificationsScreen(access: SettingsAccess, nav: SettingsNav, actions: Phone
         )
         QuietHoursRows(access)
         AutostartRow()
+        LockScreenCallsRow()
     }
 }
 
@@ -34,6 +37,13 @@ private fun AutostartRow() {
     if (!phoneNeedsAutostart) return
     val context = LocalContext.current
     ValueRow(R.string.phone_autostart_title, value = null) { openAutostartSettings(context) }
+}
+
+@Composable
+private fun LockScreenCallsRow() {
+    if (!phoneHasLockScreenCallSwitch) return
+    val context = LocalContext.current
+    ValueRow(R.string.phone_lock_screen_calls, value = null) { openLockScreenCallSettings(context) }
 }
 
 @Composable

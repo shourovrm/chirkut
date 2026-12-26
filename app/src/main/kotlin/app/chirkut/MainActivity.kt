@@ -32,6 +32,7 @@ import app.chirkut.call.showOverLockScreen
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.ui.AutostartGuide
 import app.chirkut.ui.ChirkutApp
+import app.chirkut.ui.LockScreenCallGuide
 import app.chirkut.ui.PendingOpen
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.openTargetOf
@@ -116,6 +117,7 @@ class MainActivity : ComponentActivity() {
                         Surface {
                             ChirkutApp()
                             AutostartGuide(settings, repository)
+                            LockScreenCallGuide(settings, repository)
                         }
                     }
                 }
