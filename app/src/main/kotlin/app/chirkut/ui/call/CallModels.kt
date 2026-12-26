@@ -24,8 +24,16 @@ fun CallPerson.toParty() = CallParty(
     memberKey = key
 )
 
-/** A picture to draw. [own] is true for our own picture: mirrored, and above the other one. */
-class VideoFeed(val track: VideoTrack?, val egl: EglBase.Context, val own: Boolean = false)
+/**
+ * A picture to draw. [own] is true for our own picture, which is drawn above the other one.
+ * [mirrored] is true for our front camera, where people expect to see themselves as in a mirror.
+ */
+class VideoFeed(
+    val track: VideoTrack?,
+    val egl: EglBase.Context,
+    val own: Boolean = false,
+    val mirrored: Boolean = false
+)
 
 /** One other person on a call screen: who, how the connection to them stands, their picture. */
 class OnCall(val party: CallParty, val phase: CallPhase, val feed: VideoFeed?)

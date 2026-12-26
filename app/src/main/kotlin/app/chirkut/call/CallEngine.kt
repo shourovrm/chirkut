@@ -53,6 +53,9 @@ class CallEngine(
     /** Our own picture, while we send one. */
     val localVideo: StateFlow<VideoTrack?> get() = peers.ownPicture
 
+    /** Whether our own picture comes from the front camera. */
+    val fromFrontCamera: StateFlow<Boolean> get() = peers.fromFrontCamera
+
     /** What a picture on screen needs to draw video. */
     val eglContext: EglBase.Context get() = media.eglBase.eglBaseContext
 

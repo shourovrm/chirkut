@@ -24,6 +24,8 @@ class CallPeers(media: CallMedia) {
     /** Our own picture, while we send one. */
     val ownPicture: StateFlow<VideoTrack?> get() = camera.track
 
+    val fromFrontCamera: StateFlow<Boolean> get() = camera.fromFrontCamera
+
     val all: Collection<CallPeer> get() = connections.values
 
     operator fun get(key: String): CallPeer? = connections[key]

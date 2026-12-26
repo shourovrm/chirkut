@@ -37,7 +37,9 @@ fun LiveCallScreen(party: CallParty, engine: CallEngine, startedHere: Boolean) {
 private fun RunningCallScreen(party: CallParty, engine: CallEngine, startedHere: Boolean) {
     val state by engine.state.collectAsState()
     val ownTrack by engine.localVideo.collectAsState()
-    val status = state.toStatus(engine.lowData, VideoFeed(ownTrack, engine.eglContext, own = true))
+    val fromFrontCamera by engine.fromFrontCamera.collectAsState()
+    val own = VideoFeed(ownTrack, engine.eglContext, own = true, mirrored = fromFrontCamera)
+    val status = state.toStatus(engine.lowData, own)
     val mayEndForEveryone = startedHere && state.connectedCount > MOST_WITHOUT_CHOICE
     var adding by remember { mutableStateOf(false) }
     val actions = CallActions(

@@ -23,12 +23,13 @@ private const val TAG = "VideoView"
  */
 @Composable
 fun VideoView(feed: VideoFeed, modifier: Modifier = Modifier, overlay: Boolean = feed.own) {
-    // A surface keeps its layer and mirroring from when it was made, so a change makes a new one.
+    // A surface keeps its layer from when it was made, so a change makes a new one.
     key(overlay, feed.own) {
         var renderer by remember { mutableStateOf<SurfaceViewRenderer?>(null) }
         AndroidView(
             factory = { context -> newRenderer(context, feed, overlay).also { renderer = it } },
-            modifier = modifier
+            modifier = modifier,
+            update = { it.setMirror(feed.mirrored) }
         )
         DisposableEffect(feed.track, renderer) {
             val view = renderer
@@ -44,7 +45,6 @@ private fun newRenderer(context: Context, feed: VideoFeed, overlay: Boolean): Su
     val view = SurfaceViewRenderer(context)
     view.init(feed.egl, null)
     view.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-    view.setMirror(feed.own)
     view.setZOrderMediaOverlay(overlay)
     return view
 }

@@ -1,5 +1,6 @@
 package app.chirkut.call
 
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -9,13 +10,14 @@ import org.webrtc.SurfaceTextureHelper
 import org.webrtc.VideoSource
 import org.webrtc.VideoTrack
 
+private const val TAG = "LocalVideo"
 private const val VIDEO_TRACK_ID = "video"
 private const val CAPTURE_THREAD = "capture"
 
 /** The phone has no camera to send a picture from. */
 class CameraUnavailableException(message: String) : Exception(message)
 
-/** The picture we send: the front camera, one track for every person in the call. */
+/** The picture we send: the front camera at first, one track for every person in the call. */
 class LocalVideo(private val media: CallMedia) {
     private var capturer: CameraVideoCapturer? = null
     private var textureHelper: SurfaceTextureHelper? = null
@@ -25,6 +27,11 @@ class LocalVideo(private val media: CallMedia) {
 
     /** Our own picture, while we send one. */
     val track: StateFlow<VideoTrack?> = current.asStateFlow()
+
+    private val front = MutableStateFlow(true)
+
+    /** Whether the picture comes from the front camera. */
+    val fromFrontCamera: StateFlow<Boolean> = front.asStateFlow()
 
     /** Starts the camera, or gives the picture it already sends. */
     fun start(quality: VideoQuality): VideoTrack {
@@ -44,7 +51,15 @@ class LocalVideo(private val media: CallMedia) {
     }
 
     fun switchCamera() {
-        capturer?.switchCamera(null)
+        capturer?.switchCamera(object : CameraVideoCapturer.CameraSwitchHandler {
+            override fun onCameraSwitchDone(isFrontCamera: Boolean) {
+                front.value = isFrontCamera
+            }
+
+            override fun onCameraSwitchError(error: String) {
+                Log.w(TAG, "The camera was not switched: $error")
+            }
+        })
     }
 
     /** Lets the camera go. A picture on screen is told first, so it stops drawing it. */
@@ -66,6 +81,7 @@ class LocalVideo(private val media: CallMedia) {
         val name = enumerator.deviceNames.firstOrNull { enumerator.isFrontFacing(it) }
             ?: enumerator.deviceNames.firstOrNull()
             ?: throw CameraUnavailableException("This phone has no camera")
+        front.value = enumerator.isFrontFacing(name)
         return requireNotNull(enumerator.createCapturer(name, null)) {
             "The camera $name could not be opened"
         }
