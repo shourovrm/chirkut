@@ -26,6 +26,7 @@ import app.chirkut.appearance.LockGate
 import app.chirkut.appearance.setScreenSecurity
 import app.chirkut.call.CurrentCall
 import app.chirkut.call.IncomingCallNotification
+import app.chirkut.call.answersCall
 import app.chirkut.call.showOverLockScreen
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.ui.AutostartGuide
@@ -62,6 +63,10 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         sharedItemOf(intent, ownFiles)?.let { PendingShare.item = it }
         openTargetOf(intent)?.let { PendingOpen.target.value = it }
+        // When Android had closed the app, Answer arrives before the ringing screen is drawn. It
+        // is kept as the activity's intent, where that screen looks for it.
+        val ringing = app.callCenter.current.value as? CurrentCall.Ringing
+        if (ringing != null && answersCall(intent, ringing.callId)) this.intent = intent
     }
 
     override fun onStop() {
