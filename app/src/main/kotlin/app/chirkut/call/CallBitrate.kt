@@ -11,10 +11,12 @@ private const val LOW_DATA_VIDEO_WIDTH = 320
 private const val LOW_DATA_VIDEO_HEIGHT = 240
 private const val LOW_DATA_VIDEO_FRAMES = 15
 private const val LOW_DATA_VIDEO_BITRATE = 150_000
-private const val NORMAL_VIDEO_WIDTH = 640
-private const val NORMAL_VIDEO_HEIGHT = 480
+
+// Sharp when the picture fills the screen. WebRTC sends less by itself on a slow network.
+private const val NORMAL_VIDEO_WIDTH = 1280
+private const val NORMAL_VIDEO_HEIGHT = 720
 private const val NORMAL_VIDEO_FRAMES = 30
-private const val NORMAL_VIDEO_BITRATE = 800_000
+private const val NORMAL_VIDEO_BITRATE = 2_000_000
 
 data class VideoQuality(
     val width: Int,
