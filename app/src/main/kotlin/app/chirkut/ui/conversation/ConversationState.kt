@@ -8,6 +8,7 @@ import app.chirkut.media.StoredAttachment
 import app.chirkut.media.VoicePlayer
 import app.chirkut.media.VoiceRecorder
 import app.chirkut.messaging.newId
+import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.ui.chats.formatClock
 import kotlinx.coroutines.CoroutineScope
 
@@ -18,6 +19,9 @@ class ConversationState(
     val link: ChatLink? = null
 ) {
     val messages = initialMessages.toMutableStateList()
+
+    /** The calls with the person of the chat. Empty in a group. */
+    var calls by mutableStateOf(emptyList<CallHistoryEntry>())
     var selectedIds by mutableStateOf(emptySet<String>())
         private set
     var linkToOpen by mutableStateOf<String?>(null)

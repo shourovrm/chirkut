@@ -71,7 +71,8 @@ data class ChatMessage(
     val time: String,
     val content: MessageContent,
     val delivery: Delivery = Delivery.Sent,
-    val reactions: List<ReactionCount> = emptyList()
+    val reactions: List<ReactionCount> = emptyList(),
+    val sentAt: Long = 0
 )
 
 /** The text of a message that Copy and Reply take from it. */

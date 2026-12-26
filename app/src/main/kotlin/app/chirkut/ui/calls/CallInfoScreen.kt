@@ -162,7 +162,7 @@ private fun CallList(entries: List<CallHistoryEntry>) {
 }
 
 @StringRes
-private fun kindLabel(call: CallRecord) =
+internal fun kindLabel(call: CallRecord) =
     if (call.video) R.string.action_video_call else R.string.call_voice
 
 @DrawableRes
@@ -170,7 +170,7 @@ private fun kindIcon(call: CallRecord) =
     if (call.video) R.drawable.ic_videocam else R.drawable.ic_call
 
 @Composable
-private fun lengthOf(entry: CallHistoryEntry): String = if (entry.timing.missed) {
+internal fun lengthOf(entry: CallHistoryEntry): String = if (entry.timing.missed) {
     stringResource(R.string.call_info_missed)
 } else {
     formatCallLength(entry.timing.durationSeconds)

@@ -147,8 +147,9 @@ private fun DisappearNotice(option: DisappearAfter) {
 @Composable
 private fun MessageList(state: ConversationState, modifier: Modifier) {
     val listState = rememberLazyListState()
-    LaunchedEffect(state.messages.size) {
-        if (state.messages.isNotEmpty()) listState.animateScrollToItem(0)
+    val rows = chatRows(state.messages, state.calls)
+    LaunchedEffect(rows.size) {
+        if (rows.isNotEmpty()) listState.animateScrollToItem(0)
     }
     LazyColumn(
         modifier = modifier,
@@ -157,9 +158,12 @@ private fun MessageList(state: ConversationState, modifier: Modifier) {
         contentPadding = PaddingValues(vertical = Spacing.dp8),
         verticalArrangement = Arrangement.spacedBy(Spacing.dp4, Alignment.Bottom)
     ) {
-        items(state.messages.asReversed(), key = {
-            it.id
-        }) { message -> MessageItem(message, state) }
+        items(rows.asReversed(), key = { it.key }) { row ->
+            when (row) {
+                is MessageRow -> MessageItem(row.message, state)
+                is CallRow -> CallItem(row.call)
+            }
+        }
     }
 }
 

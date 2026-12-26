@@ -15,6 +15,12 @@ suspend fun ChatService.announcementsChatId(): String? = storage.chats.announcem
 suspend fun ChatService.otherPersonOf(chatId: String): ByteArray? =
     storage.members.keys(chatId).singleOrNull { it != ownKey }?.hexToBytes()
 
+/** The member key of the other person when the chat is with one person, otherwise null. */
+suspend fun ChatService.personOfChat(chatId: String): String? {
+    if (storage.chats.chat(chatId)?.kind != ChatKind.Person) return null
+    return otherPersonOf(chatId)?.toHex()
+}
+
 /** Whom a call from this chat rings: the other person, or everyone else in a group. */
 suspend fun ChatService.peopleToCall(chatId: String): List<ByteArray> {
     val kind = storage.chats.chat(chatId)?.kind

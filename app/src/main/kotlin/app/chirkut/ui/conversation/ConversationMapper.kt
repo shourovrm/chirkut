@@ -42,7 +42,8 @@ class ConversationMapper(
             time = formatClock(item.content.at),
             content = content(item),
             delivery = delivery(item.stored.state),
-            reactions = reactionCounts(reactionsByMessage[item.stored.id].orEmpty(), ownKey)
+            reactions = reactionCounts(reactionsByMessage[item.stored.id].orEmpty(), ownKey),
+            sentAt = item.stored.body.sentAt
         )
     }
 
