@@ -3,6 +3,7 @@ package app.chirkut.ui.call
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -176,7 +177,7 @@ private fun ToggleControl(look: ControlLook, checked: Boolean, onChange: (Boolea
         checkedContainerColor = MaterialTheme.colorScheme.primary,
         checkedContentColor = MaterialTheme.colorScheme.onPrimary
     )
-    LabelledControl(look.label) {
+    LabelledControl(look.label, onClick = { onChange(!checked) }) {
         FilledIconToggleButton(
             checked = checked,
             onCheckedChange = onChange,
@@ -191,7 +192,7 @@ private fun ToggleControl(look: ControlLook, checked: Boolean, onChange: (Boolea
 
 @Composable
 private fun ActionControl(look: ControlLook, colors: IconButtonColors, onClick: () -> Unit) {
-    LabelledControl(look.label) {
+    LabelledControl(look.label, onClick) {
         FilledIconButton(
             onClick = onClick,
             modifier = Modifier.size(StartCallsSizes.callButton),
@@ -203,12 +204,18 @@ private fun ActionControl(look: ControlLook, colors: IconButtonColors, onClick: 
     }
 }
 
+// People tap the word as well as the button above it, so both do the same.
 @Composable
-private fun LabelledControl(@StringRes label: Int, button: @Composable () -> Unit) {
+private fun LabelledControl(
+    @StringRes label: Int,
+    onClick: () -> Unit,
+    button: @Composable () -> Unit
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         button()
         Text(
             text = stringResource(label),
+            modifier = Modifier.clickable(onClick = onClick),
             style = MaterialTheme.typography.labelMedium,
             color = callColors().contentVariant
         )
