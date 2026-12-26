@@ -11,13 +11,12 @@
   <string name="join_link_title">Invite link</string>
   <string name="join_link_action">Join</string>
   <string name="start_guide_title">Set up a new home</string>
-  <string name="start_step_make_code">Make a code there and copy it</string>
-  <string name="start_step_paste_code">Come back and paste the code</string>
+  <string name="start_step_make_code">Make a code there and paste it here</string>
   <string name="start_step_invite">Invite people</string>
   <string name="start_step_sign_in">Sign in to Cloudflare. It is free.</string>
   <string name="start_step_wait">Wait while the app sets up its home</string>
   <string name="start_step_name_it">Name your community</string>
-  <string name="start_needs">You need an email address. A card at Cloudflare lets every call connect.</string>
+  <string name="start_needs">You need an email address, and a card for calls.</string>
   <string name="start_action_begin">Begin</string>
   <string name="name_title">Name your community</string>
   <string name="name_action_add_photo">Add photo</string>
@@ -95,4 +94,9 @@
   <string name="home_error_cloudflare_code">Cloudflare did not accept the code. Go back and make a new one.</string>
   <string name="home_no_call_relay">Some calls may not connect. Open Realtime at Cloudflare and activate it with a card. Then tap Update home in Settings.</string>
   <string name="home_delete_code">Delete the Cloudflare code now. The app no longer needs it.</string>
+  <string name="start_step_calls">Turn on calls there with a card</string>
+  <string name="calls_title">Turn on calls</string>
+  <string name="calls_step_activate">Activate Realtime and add a card. Cloudflare gives 1,000 GB free each month.</string>
+  <string name="calls_step_return">Come back here and tap Continue</string>
+  <string name="calls_hint">Without this, some calls may not connect. You can also do it later.</string>
 </resources>

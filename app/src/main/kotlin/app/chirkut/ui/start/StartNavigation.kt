@@ -19,6 +19,7 @@ const val JOIN_LINK = "join_link"
 const val JOIN_SCAN = "join_scan"
 const val START_GUIDE = "start_guide"
 const val NAME_COMMUNITY = "name_community"
+const val TURN_ON_CALLS = "turn_on_calls"
 const val CLOUDFLARE_CODE = "cloudflare_code"
 const val HOW_IT_WORKS = "how_it_works"
 const val START_PLACE = "start_place"
@@ -80,7 +81,7 @@ private fun NavGraphBuilder.createScreens(navController: NavHostController) {
         StartGuideScreen(
             StartGuideActions(
                 onBack = back,
-                onPasteCode = { navController.navigate(CLOUDFLARE_CODE) },
+                onBegin = { navController.navigate(TURN_ON_CALLS) },
                 onScan = { navController.navigate(JOIN_SCAN) },
                 onUseHome = { navController.navigate(YOUR_HOME) }
             )
@@ -121,6 +122,12 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
             install = { setup.finish(answer) },
             onBack = { navController.popBackStack() },
             onReady = { link -> navController.openName(link, HOME_PATTERN) }
+        )
+    }
+    composable(TURN_ON_CALLS) {
+        TurnOnCallsScreen(
+            onBack = { navController.popBackStack() },
+            onPasteCode = { navController.navigate(CLOUDFLARE_CODE) }
         )
     }
     composable(CLOUDFLARE_CODE) {

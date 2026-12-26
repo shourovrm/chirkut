@@ -189,13 +189,13 @@ gets one. A server that needs a new binding or migration cannot be updated this 
 
 ## Setup from the app
 
-While `CLOUDFLARE_CLIENT_ID` is empty, Begin opens Cloudflare's page for making an
+While `CLOUDFLARE_CLIENT_ID` is empty, the setup opens Cloudflare's page for making an
 API token, with the permissions filled in (`community/CloudflareCode.kt`). The
 person makes the token, copies it and pastes it in the app, which calls it a
 "Cloudflare code". The app then does the steps below, except that it cannot give
 a pasted token back: it does not store it, and asks the person to delete it.
 
-With a client id, Begin opens Cloudflare's sign-in in the browser (OAuth with PKCE, no client
+With a client id, it opens Cloudflare's sign-in in the browser (OAuth with PKCE, no client
 secret). Cloudflare returns to `chirkut://cloudflare` with a one-time code, which
 the app trades for an access token. With it the app:
 
@@ -214,7 +214,8 @@ A server that already has a community is never changed. The phone keeps the addr
 owner code of each server the person owns. Servers in one account share its free limits.
 
 A call relay key needs Realtime to be activated in the Cloudflare account, which asks for
-a payment card. When Cloudflare gives no key, the server is set up or updated without one
+a payment card. Only the person can do that, so the setup has a step that opens the page.
+When Cloudflare gives no key, the server is set up or updated without one
 and the app says so. Update home tries again.
 
 `npm run build` in `server/` refreshes the copy of the program the app ships.

@@ -5,6 +5,9 @@ package app.chirkut.community
 private const val PERMISSIONS = """[{"key":"account_settings","type":"read"},""" +
     """{"key":"workers_scripts","type":"edit"},{"key":"realtime","type":"edit"}]"""
 
+/** Cloudflare's page for its call relay, where the person activates Realtime with a card. */
+const val CLOUDFLARE_CALLS_PAGE = "$CLOUDFLARE_SIGN_IN/?to=/:account/realtime/turn"
+
 /**
  * Cloudflare's page for making an API token, with the permissions filled in. The person makes
  * the token there and pastes it in the app, where it is called a code.
