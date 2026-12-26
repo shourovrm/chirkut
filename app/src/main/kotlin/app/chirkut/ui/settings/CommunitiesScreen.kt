@@ -31,7 +31,7 @@ fun CommunitiesScreen(nav: SettingsNav, actions: CommunityActions) {
                 }
             }
         }
-        OwnerCodeRow()
+        OwnerCodeRows()
         SectionHeader(R.string.settings_section_add)
         ValueRow(R.string.action_join_community, value = null, onClick = actions.onJoin)
         ValueRow(R.string.settings_start_community, value = null, onClick = actions.onStart)

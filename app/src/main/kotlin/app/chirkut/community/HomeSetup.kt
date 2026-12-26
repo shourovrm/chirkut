@@ -54,9 +54,10 @@ class HomeSetup(private val app: ChirkutApplication) {
 
     /**
      * Replaces the server program of the home at [origin] with the one this app ships. The
-     * [code] is not stored. Throws CommunityException.
+     * [code] is not stored. Returns whether the home can carry every call. Throws
+     * CommunityException.
      */
-    suspend fun updateWithCode(origin: String, code: String) = cloudflareGuarded {
+    suspend fun updateWithCode(origin: String, code: String): Boolean = cloudflareGuarded {
         cloudflareHome(code).update(origin, shippedProgram())
     }
 

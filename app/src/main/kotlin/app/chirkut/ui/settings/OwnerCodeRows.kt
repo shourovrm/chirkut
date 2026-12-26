@@ -20,15 +20,20 @@ import app.chirkut.ui.start.rememberCopyOwnerCode
 import app.chirkut.ui.start.rememberOwnedServers
 import app.chirkut.ui.theme.Spacing
 
-/** Shows the owner code after the screen lock. Hidden on a phone that owns no home. */
+/** One row for each home the person owns. Hidden on a phone that owns none. */
 @Composable
-fun OwnerCodeRow() {
+fun OwnerCodeRows() {
     val servers = rememberOwnedServers()
-    val owned by produceState<OwnedServer?>(initialValue = null) { value = servers.current() }
+    val owned by produceState(emptyList<OwnedServer>()) { value = servers.all() }
+    for (home in owned) OwnerCodeRow(home)
+}
+
+/** Shows the owner code of [home] after the screen lock. */
+@Composable
+private fun OwnerCodeRow(home: OwnedServer) {
     // Not saveable, so that the code is asked for again when Android rebuilds the screen.
     var shown by remember { mutableStateOf(false) }
     val unlock = rememberUnlock { shown = true }
-    val home = owned ?: return
     ValueRow(
         R.string.settings_show_owner_code,
         home.origin.removePrefix("https://"),

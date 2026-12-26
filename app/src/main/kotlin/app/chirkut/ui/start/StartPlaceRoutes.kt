@@ -29,21 +29,22 @@ fun rememberOwnedServers(): OwnedServers {
 }
 
 /**
- * Where should the new community live? With a home this phone owns, the screen lock is asked
+ * Where should the new community live? For a home this phone owns, the screen lock is asked
  * and the home gives a setup link. Without one, goes straight to [onNewHome].
  */
 @Composable
 fun StartPlaceRoute(onBack: () -> Unit, onNewHome: () -> Unit, onReady: (SetupLink) -> Unit) {
     val owned = rememberOwnedServers()
     val scope = rememberCoroutineScope()
-    var home by remember { mutableStateOf<OwnedServer?>(null) }
+    var homes by remember { mutableStateOf(emptyList<OwnedServer>()) }
+    var picked by remember { mutableStateOf<OwnedServer?>(null) }
     var state by remember { mutableStateOf(FormState()) }
     LaunchedEffect(Unit) {
-        val known = owned.current()
-        if (known == null) onNewHome() else home = known
+        homes = owned.all()
+        if (homes.isEmpty()) onNewHome()
     }
     val confirmLock = rememberUnlock {
-        val chosen = home ?: return@rememberUnlock
+        val chosen = picked ?: return@rememberUnlock
         scope.launch {
             state = FormState(busy = true)
             var link: SetupLink? = null
@@ -51,9 +52,16 @@ fun StartPlaceRoute(onBack: () -> Unit, onNewHome: () -> Unit, onReady: (SetupLi
             link?.let(onReady)
         }
     }
-    val shown = home ?: return
-    val actions = PlaceActions(onBack = onBack, onMyHome = confirmLock, onNewHome = onNewHome)
-    StartPlaceScreen(shown.origin.removePrefix("https://"), actions, state)
+    if (homes.isEmpty()) return
+    val actions = PlaceActions(
+        onBack = onBack,
+        onMyHome = {
+            picked = it
+            confirmLock()
+        },
+        onNewHome = onNewHome
+    )
+    StartPlaceScreen(homes, actions, state)
 }
 
 /** Takes the address and owner code of a home this phone did not set up, and checks them. */

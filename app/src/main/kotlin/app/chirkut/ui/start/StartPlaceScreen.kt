@@ -20,35 +20,45 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import app.chirkut.R
+import app.chirkut.community.OwnedServer
 import app.chirkut.ui.theme.Spacing
 
-private enum class Place { MyHome, NewHome }
-
-/** What the buttons of Where should it live do. */
-class PlaceActions(val onBack: () -> Unit, val onMyHome: () -> Unit, val onNewHome: () -> Unit)
-
-/** Asks where the new community should live: in the home the person owns, or in a new one. */
+/** Asks where the new community should live: in one of the person's [homes], or in a new one. */
 @Composable
-fun StartPlaceScreen(homeAddress: String, actions: PlaceActions, state: FormState) {
-    var place by rememberSaveable { mutableStateOf(Place.MyHome) }
+fun StartPlaceScreen(homes: List<OwnedServer>, actions: PlaceActions, state: FormState) {
+    // The address of the chosen home. Null stands for a new one.
+    var place by rememberSaveable { mutableStateOf<String?>(homes.first().origin) }
     StartScaffold(title = R.string.start_action_start, onBack = actions.onBack) {
         Text(stringResource(R.string.place_title), style = MaterialTheme.typography.titleMedium)
-        PlaceOption(selected = place == Place.MyHome, onSelect = { place = Place.MyHome }) {
-            val hint = stringResource(R.string.place_my_home_hint)
-            PlaceText(R.string.place_my_home, listOf(homeAddress, hint))
+        for (home in homes) {
+            PlaceOption(selected = place == home.origin, onSelect = { place = home.origin }) {
+                val hint = stringResource(R.string.place_my_home_hint)
+                val address = home.origin.removePrefix("https://")
+                PlaceText(R.string.place_my_home, listOf(address, hint))
+            }
         }
-        PlaceOption(selected = place == Place.NewHome, onSelect = { place = Place.NewHome }) {
+        PlaceOption(selected = place == null, onSelect = { place = null }) {
             PlaceText(R.string.place_new_home, listOf(stringResource(R.string.place_new_home_hint)))
         }
         state.problem?.let { ProblemLine(it) }
         Spacer(Modifier.weight(1f))
         StartButton(
             label = R.string.home_continue,
-            onClick = { if (place == Place.MyHome) actions.onMyHome() else actions.onNewHome() },
+            onClick = {
+                val home = homes.find { it.origin == place }
+                if (home == null) actions.onNewHome() else actions.onMyHome(home)
+            },
             enabled = !state.busy
         )
     }
 }
+
+/** What the buttons of Where should it live do. */
+class PlaceActions(
+    val onBack: () -> Unit,
+    val onMyHome: (OwnedServer) -> Unit,
+    val onNewHome: () -> Unit
+)
 
 @Composable
 private fun PlaceOption(selected: Boolean, onSelect: () -> Unit, text: @Composable () -> Unit) {

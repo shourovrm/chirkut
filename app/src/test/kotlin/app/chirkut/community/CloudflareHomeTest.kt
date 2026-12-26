@@ -10,6 +10,7 @@ private const val API = "https://api.cloudflare.com"
 private const val WORKERS = "/client/v4/accounts/acc1/workers"
 private const val RELAY_KEYS = "/client/v4/accounts/acc1/realtime/turn_keys"
 private const val HOME = "https://chirkut-server.lane14.workers.dev"
+private const val SECOND_HOME = "https://chirkut-server-2.lane14.workers.dev"
 private val setupCode = "c".repeat(43)
 private const val READY_PAGE = "<p>This server is ready.</p>"
 
@@ -114,25 +115,74 @@ class CloudflareHomeTest {
     }
 
     @Test
-    fun aHomeInUseIsLeftAsItIs() {
+    fun aHomeIsStillMadeWhenTheCallRelayFails() = runBlocking {
+        cloudflare.refusals[relayKey] = 500
+
+        assertFalse(home.install(program).hasCallRelay)
+    }
+
+    @Test
+    fun aHomeInUseIsLeftAsItIsAndTheNewOneIsMadeBesideIt() = runBlocking {
         cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
         cloudflare.answers["GET $HOME/"] = "This server is set up."
-        assertEquals(Problem.HomeExists, problemOfInstall())
+        cloudflare.answers["GET $SECOND_HOME/"] = READY_PAGE
+        cloudflare.answers["POST $SECOND_HOME/owner/setup-code"] = """{"code":"$setupCode"}"""
+
+        val ready = home.install(program)
+
+        assertEquals(SECOND_HOME, ready.setup.origin)
+        assertTrue("$upload-2" in cloudflare.sent)
+        assertEquals(3, cloudflare.sent.count { it == "$upload-2/secrets" })
         assertFalse(upload in cloudflare.sent)
         assertFalse(secret in cloudflare.sent)
-        assertFalse(relayKey in cloudflare.sent)
     }
 
     @Test
     fun anUpdateReplacesOnlyTheProgram() = runBlocking {
         cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
+        cloudflare.answers["GET $API$WORKERS/scripts/chirkut-server/secrets"] =
+            """{"result":[{"name":"TURN_KEY_ID"},{"name":"TURN_KEY_API_TOKEN"}]}"""
 
-        home.update(HOME, program)
+        assertTrue(home.update(HOME, program))
 
         assertEquals(listOf("$upload/content"), cloudflare.sent.filter { !it.startsWith("GET") })
-        val body = cloudflare.requests.last().body.decodeToString()
+        val body = cloudflare.requests.single { it.method == "PUT" }.body.decodeToString()
         assertTrue("{\"main_module\":\"index.js\"}" in body)
         assertTrue("export {}" in body)
+    }
+
+    @Test
+    fun anUpdateAddsAMissingCallRelay() = runBlocking {
+        cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
+        cloudflare.answers["GET $API$WORKERS/scripts/chirkut-server/secrets"] =
+            """{"result":[{"name":"OWNER_CODE"}]}"""
+
+        assertTrue(home.update(HOME, program))
+
+        assertTrue(relayKey in cloudflare.sent)
+        assertEquals(2, cloudflare.sent.count { it == secret })
+    }
+
+    @Test
+    fun anUpdateWithoutACallRelaySaysSo() = runBlocking {
+        cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
+        cloudflare.answers["GET $API$WORKERS/scripts/chirkut-server/secrets"] = """{"result":[]}"""
+        cloudflare.refusals[relayKey] = 403
+
+        assertFalse(home.update(HOME, program))
+        assertTrue("$upload/content" in cloudflare.sent)
+    }
+
+    @Test
+    fun anUpdateOfTheSecondHomeLeavesTheFirstAlone() = runBlocking {
+        cloudflare.answers["GET $API$WORKERS/scripts"] =
+            """{"result":[{"id":"chirkut-server"},{"id":"chirkut-server-2"}]}"""
+        cloudflare.answers["GET $API$WORKERS/scripts/chirkut-server-2/secrets"] =
+            """{"result":[{"name":"TURN_KEY_ID"},{"name":"TURN_KEY_API_TOKEN"}]}"""
+
+        home.update(SECOND_HOME, program)
+
+        assertEquals(listOf("$upload-2/content"), cloudflare.sent.filter { !it.startsWith("GET") })
     }
 
     @Test

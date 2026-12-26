@@ -7,9 +7,11 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val HOME = "https://chirkut-server.lane14.workers.dev"
+private const val SECOND_HOME = "https://chirkut-server-2.lane14.workers.dev"
 private val ownerCode = "o".repeat(43)
 
 private class FakeSettings : StoredSettingDao {
@@ -31,24 +33,43 @@ class OwnedServersTest {
 
     @Test
     fun aPhoneThatSetNothingUpKnowsNoServer() = runBlocking {
-        assertNull(owned.current())
+        assertTrue(owned.all().isEmpty())
     }
 
     @Test
     fun theAddressAndOwnerCodeAreReadBackFromTheSettings() = runBlocking {
         owned.remember(OwnedServer(HOME, ownerCode))
 
-        val found = OwnedServers(settings).current()
+        val found = OwnedServers(settings).all().single()
 
-        assertEquals(HOME, found?.origin)
-        assertEquals(ownerCode, found?.ownerCode)
+        assertEquals(HOME, found.origin)
+        assertEquals(ownerCode, found.ownerCode)
+    }
+
+    @Test
+    fun aSecondServerIsKeptBesideTheOneOfAnOlderVersion() = runBlocking {
+        settings.rows["ownedHomeAddress"] = HOME
+        settings.rows["ownerCode"] = ownerCode
+
+        owned.remember(OwnedServer(SECOND_HOME, "second"))
+
+        assertEquals(listOf(HOME, SECOND_HOME), owned.all().map { it.origin })
+        assertEquals(listOf(ownerCode, "second"), owned.all().map { it.ownerCode })
+    }
+
+    @Test
+    fun aNewOwnerCodeReplacesTheOldOneOfTheSameServer() = runBlocking {
+        owned.remember(OwnedServer(HOME, ownerCode))
+        owned.remember(OwnedServer(HOME, "new"))
+
+        assertEquals("new", owned.all().single().ownerCode)
     }
 
     @Test
     fun anAddressWithoutItsOwnerCodeIsNotAServer() = runBlocking {
         settings.rows["ownedHomeAddress"] = HOME
 
-        assertNull(owned.current())
+        assertTrue(owned.all().isEmpty())
     }
 
     @Test

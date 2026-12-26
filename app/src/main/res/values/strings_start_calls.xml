@@ -17,7 +17,7 @@
   <string name="start_step_sign_in">Sign in to Cloudflare. It is free.</string>
   <string name="start_step_wait">Wait while the app sets up its home</string>
   <string name="start_step_name_it">Name your community</string>
-  <string name="start_needs">You need an email address. It takes about five minutes.</string>
+  <string name="start_needs">You need an email address. A card at Cloudflare lets every call connect.</string>
   <string name="start_action_begin">Begin</string>
   <string name="name_title">Name your community</string>
   <string name="name_action_add_photo">Add photo</string>
@@ -78,12 +78,11 @@
   <string name="place_my_home">In my home</string>
   <string name="place_my_home_hint">Ready at once. Shares the free limits.</string>
   <string name="place_new_home">In a new home</string>
-  <string name="place_new_home_hint">Sign in to another Cloudflare account</string>
+  <string name="place_new_home_hint">In the same or another Cloudflare account</string>
   <string name="your_home_title">Your home</string>
   <string name="your_home_text">This phone did not set the home up. Enter its address and owner code once. They stay on this phone, encrypted.</string>
   <string name="your_home_address">Home address</string>
   <string name="start_action_use_home">Use my existing home</string>
-  <string name="home_error_exists">This Cloudflare account already has a home. Use another account.</string>
   <string name="home_error_other">This code is for another Cloudflare account. Use the account that holds this home.</string>
   <string name="code_title">Paste the code</string>
   <string name="code_step_sign_in">Sign in to Cloudflare. If it shows its home page, open it again from here.</string>
@@ -94,6 +93,6 @@
   <string name="code_hint">The app uses the code once and does not keep it.</string>
   <string name="code_open_cloudflare">Open Cloudflare</string>
   <string name="home_error_cloudflare_code">Cloudflare did not accept the code. Go back and make a new one.</string>
-  <string name="home_no_call_relay">Cloudflare did not allow call support. Some calls may not connect.</string>
+  <string name="home_no_call_relay">Some calls may not connect. Open Realtime at Cloudflare and activate it with a card. Then tap Update home in Settings.</string>
   <string name="home_delete_code">Delete the Cloudflare code now. The app no longer needs it.</string>
 </resources>

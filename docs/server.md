@@ -153,8 +153,9 @@ on the same server. Another phone can be given the address and owner code once.
 A server is updated only when a person asks for it, in the settings of a community they
 founded. The app takes a new Cloudflare code, checks that the account holds this
 server, and replaces the program with the one it ships
-(`PUT .../scripts/chirkut-server/content`). Bindings, secrets and the stored data
-stay. A server that needs a new binding or migration cannot be updated this way.
+(`PUT .../scripts/<name>/content`), where the name is the first part of the server's
+address. Bindings, secrets and the stored data stay. A server without a call relay key
+gets one. A server that needs a new binding or migration cannot be updated this way.
 
 ## Rules
 
@@ -192,9 +193,7 @@ While `CLOUDFLARE_CLIENT_ID` is empty, Begin opens Cloudflare's page for making 
 API token, with the permissions filled in (`community/CloudflareCode.kt`). The
 person makes the token, copies it and pastes it in the app, which calls it a
 "Cloudflare code". The app then does the steps below, except that it cannot give
-a pasted token back: it does not store it, and asks the person to delete it. When
-the token does not allow a call relay key, the home is set up without one and the
-app says so.
+a pasted token back: it does not store it, and asks the person to delete it.
 
 With a client id, Begin opens Cloudflare's sign-in in the browser (OAuth with PKCE, no client
 secret). Cloudflare returns to `chirkut://cloudflare` with a one-time code, which
@@ -202,7 +201,8 @@ the app trades for an access token. With it the app:
 
 1. finds the one account the person chose;
 2. gives the account a `workers.dev` name if it has none;
-3. uploads `app/src/main/assets/server/` as `chirkut-server`, unless it is there;
+3. uploads `app/src/main/assets/server/` as `chirkut-server`. When a server of that name
+   has a community already, the new one becomes `chirkut-server-2`, and so on;
 4. turns its address on and waits for `GET /` to say the server is ready;
 5. sets a fresh `OWNER_CODE`, which the app shows once and keeps encrypted;
 6. makes a key for Cloudflare's call relay (a TURN key) and sets `TURN_KEY_ID`
@@ -210,7 +210,12 @@ the app trades for an access token. With it the app:
 7. reads the setup code from `POST /owner/setup-code`;
 8. gives the token back. It is never stored.
 
-A `chirkut-server` that already has a community is never changed.
+A server that already has a community is never changed. The phone keeps the address and
+owner code of each server the person owns. Servers in one account share its free limits.
+
+A call relay key needs Realtime to be activated in the Cloudflare account, which asks for
+a payment card. When Cloudflare gives no key, the server is set up or updated without one
+and the app says so. Update home tries again.
 
 `npm run build` in `server/` refreshes the copy of the program the app ships.
 Run it after every change to the server.

@@ -45,10 +45,11 @@ fun UpdateHomeScreen(nav: SettingsNav) {
 }
 
 @Composable
-private fun HomeUpdate(update: suspend () -> Unit, onBack: () -> Unit, onDone: () -> Unit) {
+private fun HomeUpdate(update: suspend () -> Boolean, onBack: () -> Unit, onDone: () -> Unit) {
     BackHandler(onBack = onBack)
     var state by remember { mutableStateOf(FormState(busy = true)) }
-    LaunchedEffect(Unit) { state = FormState(attempt(update)) }
+    var hasCallRelay by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { state = FormState(attempt { hasCallRelay = update() }) }
     StartScaffold(title = R.string.settings_update_home, onBack = onBack) {
         val failed = state.problem
         when {
@@ -59,6 +60,7 @@ private fun HomeUpdate(update: suspend () -> Unit, onBack: () -> Unit, onDone: (
                     text = stringResource(R.string.settings_home_updated),
                     style = MaterialTheme.typography.bodyLarge
                 )
+                if (!hasCallRelay) HomeNote(R.string.home_no_call_relay)
                 HomeNote(R.string.home_delete_code)
                 StartButton(label = R.string.settings_close, onClick = onDone)
             }
