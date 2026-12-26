@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
             app.onScreen.value = false
             // Off screen, a call that is still ringing needs its notification to be seen.
             val ringing = app.callCenter.current.value as? CurrentCall.Ringing
-            ringing?.let { callNotification.show(it.party, it.video) }
+            ringing?.let { callNotification.show(it) }
         }
         super.onStop()
     }

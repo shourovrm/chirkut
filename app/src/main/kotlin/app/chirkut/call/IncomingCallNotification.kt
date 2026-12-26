@@ -15,8 +15,8 @@ import app.chirkut.R
 /** The action of the intent that opens the app on the call that is ringing. */
 const val ACTION_SHOW_CALL = "app.chirkut.call.SHOW_CALL"
 
-/** The action of the intent that opens the app and answers the ringing call. */
-const val ACTION_ANSWER_CALL = "app.chirkut.call.ANSWER_CALL"
+private const val ACTION_ANSWER_CALL = "app.chirkut.call.ANSWER_CALL"
+private const val EXTRA_CALL_ID = "callId"
 
 private const val SHOW_REQUEST = 0
 private const val ANSWER_REQUEST = 1
@@ -26,15 +26,33 @@ private const val CHANNEL_ID = "incoming_call"
 internal const val INCOMING_NOTIFICATION_ID = 2
 
 /** What a tap on the notification of a call does: open the app on the call. */
-fun showCallIntent(context: Context): PendingIntent =
-    openApp(context, ACTION_SHOW_CALL, SHOW_REQUEST)
+fun showCallIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+    context,
+    SHOW_REQUEST,
+    openApp(context, ACTION_SHOW_CALL),
+    PendingIntent.FLAG_IMMUTABLE
+)
 
-private fun openApp(context: Context, action: String, requestCode: Int): PendingIntent {
-    val intent = Intent(context, MainActivity::class.java)
+// Opens the app and answers the call [callId]. The update flag replaces the id of the call before.
+private fun answerCallIntent(context: Context, callId: String): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        ANSWER_REQUEST,
+        openApp(context, ACTION_ANSWER_CALL).putExtra(EXTRA_CALL_ID, callId),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+    )
+
+private fun openApp(context: Context, action: String): Intent =
+    Intent(context, MainActivity::class.java)
         .setAction(action)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-    return PendingIntent.getActivity(context, requestCode, intent, PendingIntent.FLAG_IMMUTABLE)
-}
+
+/**
+ * Whether [intent] is a tap on Answer for the call [callId]. Android can start the app again
+ * with the intent of an earlier call, which must not answer the one that rings now.
+ */
+fun answersCall(intent: Intent, callId: String): Boolean =
+    intent.action == ACTION_ANSWER_CALL && intent.getStringExtra(EXTRA_CALL_ID) == callId
 
 /** The high-priority notification of an incoming call, which opens over the lock screen. */
 class IncomingCallNotification(private val context: Context) {
@@ -44,9 +62,9 @@ class IncomingCallNotification(private val context: Context) {
      * Shows the notification through the call service, so that the phone does not stop the
      * app while it rings. Where Android refuses the service, the notification stands alone.
      */
-    fun show(party: CallPerson, video: Boolean) {
+    fun show(ringing: CurrentCall.Ringing) {
         createChannel()
-        val notification = build(party, video)
+        val notification = build(ringing)
         try {
             CallService.ring(context, notification)
         } catch (refused: IllegalStateException) {
@@ -72,14 +90,15 @@ class IncomingCallNotification(private val context: Context) {
         manager.createNotificationChannel(channel)
     }
 
-    private fun build(party: CallPerson, video: Boolean): Notification {
-        val kind = if (video) R.string.action_video_call else R.string.call_voice
+    private fun build(ringing: CurrentCall.Ringing): Notification {
+        val party = ringing.party
+        val kind = if (ringing.video) R.string.action_video_call else R.string.call_voice
         val caller = Person.Builder().setName(party.name).setImportant(true).build()
         // The call style gives the notification Android's own Answer and Decline buttons.
         val buttons = NotificationCompat.CallStyle.forIncomingCall(
             caller,
             CallService.hangUpIntent(context),
-            openApp(context, ACTION_ANSWER_CALL, ANSWER_REQUEST)
+            answerCallIntent(context, ringing.callId)
         )
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_call_filled)

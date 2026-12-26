@@ -182,10 +182,11 @@ class CallCenter(
         incoming.starter = offer.starter ?: senderKey.toHexString()
         signalling.onCallContent(senderKey, item.content)
         run = incoming
-        active.value = CurrentCall.Ringing(party, video, others)
+        val ringing = CurrentCall.Ringing(step.callId, party, video, others)
+        active.value = ringing
         CallService.onHangUpRequested = ::decline
         // On screen, the app's own ringing screen shows; a notification would cover it.
-        if (!services.appOnScreen()) notification.show(party, video)
+        if (!services.appOnScreen()) notification.show(ringing)
         ringer.start(services.settings(), LocalTime.now(), callerKnown)
         scope.launch { signalling.send(SignalMessage.Ringing) }
         scope.launch {

@@ -41,6 +41,7 @@ sealed interface CurrentCall {
 
     /** An incoming call that rings and has not been answered; [others] are already in it. */
     class Ringing(
+        val callId: String,
         override val party: CallPerson,
         val video: Boolean,
         val others: List<String> = emptyList()

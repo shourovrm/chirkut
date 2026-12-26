@@ -20,10 +20,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.util.Consumer
 import androidx.navigation.NavHostController
 import app.chirkut.ChirkutApplication
-import app.chirkut.call.ACTION_ANSWER_CALL
 import app.chirkut.call.CallCenter
 import app.chirkut.call.CallPerson
 import app.chirkut.call.CurrentCall
+import app.chirkut.call.answersCall
 
 /** The call center of the running app, provided by the main session. */
 val LocalCallCenter = staticCompositionLocalOf<CallCenter?> { null }
@@ -63,18 +63,18 @@ fun CallHost(center: CallCenter, onFinished: (FinishedCall?) -> Unit) {
     }
 }
 
-// Answer on the call notification opens the app with ACTION_ANSWER_CALL. The call is answered
+// Answer on the call notification opens the app with an intent for that call. The call is answered
 // here, where the microphone and camera can be asked for. The intent is used up once read.
 @Composable
-private fun AnswerFromNotification(onAnswer: () -> Unit) {
+private fun AnswerFromNotification(callId: String, onAnswer: () -> Unit) {
     val activity = LocalActivity.current as? ComponentActivity ?: return
-    DisposableEffect(activity) {
-        if (activity.intent?.action == ACTION_ANSWER_CALL) {
+    DisposableEffect(activity, callId) {
+        if (answersCall(activity.intent, callId)) {
             activity.intent = Intent()
             onAnswer()
         }
         val listener = Consumer<Intent> { intent ->
-            if (intent.action == ACTION_ANSWER_CALL) onAnswer()
+            if (answersCall(intent, callId)) onAnswer()
         }
         activity.addOnNewIntentListener(listener)
         onDispose { activity.removeOnNewIntentListener(listener) }
@@ -106,7 +106,7 @@ private fun RingingScreen(center: CallCenter, ringing: CurrentCall.Ringing) {
         onAnswer = { askPermissions(ringing.video && cameraOn.value) },
         camera = if (ringing.video) IncomingCamera(cameraOn.value) { cameraOn.value = it } else null
     )
-    AnswerFromNotification { askPermissions(ringing.video) }
+    AnswerFromNotification(ringing.callId) { askPermissions(ringing.video) }
     // Back would leave the phone ringing on a screen without Answer and Decline.
     BackHandler {}
     val line = incomingLine(ringing.video, ringing.others)
