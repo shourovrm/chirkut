@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,7 +91,10 @@ private fun InviteContent(invite: InviteState.Ready, onChoose: (InviteTerms) -> 
     Column(Modifier.fillMaxSize().padding(Spacing.dp16)) {
         TermsChoices(invite.terms, onChoose)
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
         ) {
@@ -148,9 +154,12 @@ private fun TermsNotes(terms: InviteTerms) {
 @Composable
 private fun InviteButtons(invite: InviteState.Ready) {
     val context = LocalContext.current
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    val inviteText = stringResource(
+    val linkText = stringResource(
+        R.string.people_invite_link_text,
+        invite.communityName,
+        invite.link
+    )
+    val linkAndAppText = stringResource(
         R.string.people_invite_text,
         invite.communityName,
         invite.link,
@@ -158,18 +167,32 @@ private fun InviteButtons(invite: InviteState.Ready) {
         LATEST_RELEASE
     )
     Button(
-        onClick = { context.startActivity(shareIntent(inviteText)) },
+        onClick = { context.startActivity(shareIntent(linkAndAppText)) },
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium
     ) {
         Icon(painter = painterResource(R.drawable.ic_share), contentDescription = null)
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.people_share_link_and_app))
+    }
+    OutlinedButton(
+        onClick = { context.startActivity(shareIntent(linkText)) },
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium
+    ) {
         Text(stringResource(R.string.people_share_link))
     }
+    CopyLinkButton(invite.link)
+}
+
+@Composable
+private fun CopyLinkButton(link: String) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     TextButton(
         onClick = {
-            val link = ClipData.newPlainText(null, invite.link)
-            scope.launch { clipboard.setClipEntry(ClipEntry(link)) }
+            val copied = ClipData.newPlainText(null, link)
+            scope.launch { clipboard.setClipEntry(ClipEntry(copied)) }
         },
         modifier = Modifier.fillMaxWidth()
     ) {

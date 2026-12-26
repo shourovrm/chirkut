@@ -31,7 +31,10 @@
   <string name="people_numbers_match">Numbers match</string>
   <string name="people_qr_code">QR code</string>
   <string name="people_share_link">Share link</string>
+  <string name="people_share_link_and_app">Share link and app</string>
   <string name="people_copy_link">Copy link</string>
+  <string name="people_invite_link_text">Join %1$s on Chirkut.
+Open this link to join: %2$s</string>
   <string name="people_invite_text">Join %1$s on Chirkut.
 No Chirkut on your phone yet? Download the app first: %3$s
 Other phones: %4$s

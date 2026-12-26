@@ -31,9 +31,14 @@
   <string name="people_numbers_match">নম্বর মিলেছে</string>
   <string name="people_qr_code">কিউআর কোড</string>
   <string name="people_share_link">লিংক শেয়ার করুন</string>
+  <string name="people_share_link_and_app">লিংক ও অ্যাপ শেয়ার করুন</string>
   <string name="people_copy_link">লিংক কপি করুন</string>
-  <string name="people_invite_text">চিরকুটে %1$s-এ যোগ দিন
-%2$s</string>
+  <string name="people_invite_link_text">চিরকুটে %1$s-এ যোগ দিন।
+যোগ দিতে এই লিংক খুলুন: %2$s</string>
+  <string name="people_invite_text">চিরকুটে %1$s-এ যোগ দিন।
+ফোনে চিরকুট নেই? আগে অ্যাপটি ডাউনলোড করুন: %3$s
+অন্য ফোনের জন্য: %4$s
+তারপর যোগ দিতে এই লিংক খুলুন: %2$s</string>
   <string name="people_approve">অনুমোদন দিন</string>
   <string name="people_decline">বাদ দিন</string>
   <string name="people_nobody_waiting">কেউ অপেক্ষায় নেই।</string>
