@@ -170,8 +170,9 @@ private fun kindIcon(call: CallRecord) =
     if (call.video) R.drawable.ic_videocam else R.drawable.ic_call
 
 @Composable
-internal fun lengthOf(entry: CallHistoryEntry): String = if (entry.timing.missed) {
-    stringResource(R.string.call_info_missed)
-} else {
-    formatCallLength(entry.timing.durationSeconds)
+internal fun lengthOf(entry: CallHistoryEntry): String = when {
+    entry.timing.missed -> stringResource(R.string.call_info_missed)
+    // Declined, not answered, or answered without the phones reaching each other.
+    entry.timing.durationSeconds == 0L -> stringResource(R.string.call_info_not_connected)
+    else -> formatCallLength(entry.timing.durationSeconds)
 }

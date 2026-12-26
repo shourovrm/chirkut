@@ -42,12 +42,12 @@ fun rememberOwnParty(): CallParty? {
     return own?.toParty()
 }
 
-/** A call that was made or answered and has ended: who it was with and how long it ran. */
+/** A call that connected and has ended: who it was with and how long it ran. */
 class FinishedCall(val partyName: String, val seconds: Long)
 
 /**
  * The screen of the call the center holds: Incoming call while it rings, then the call. When
- * the call is over, [onFinished] gets it, or null when it only rang and was never answered.
+ * the call is over, [onFinished] gets it, or null when it never connected.
  */
 @Composable
 fun CallHost(center: CallCenter, onFinished: (FinishedCall?) -> Unit) {
@@ -81,8 +81,11 @@ private fun AnswerFromNotification(callId: String, onAnswer: () -> Unit) {
     }
 }
 
-private fun CurrentCall.InCall.finished() =
-    FinishedCall(party.name, engine.state.value.elapsedSeconds)
+// The time runs from the moment the phones connect, so a call without any never started.
+private fun CurrentCall.InCall.finished(): FinishedCall? {
+    val seconds = engine.state.value.elapsedSeconds
+    return if (seconds == 0L) null else FinishedCall(party.name, seconds)
+}
 
 /** Opens [LIVE_CALL_ROUTE] whenever a call starts ringing or being made. */
 @Composable

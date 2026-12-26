@@ -59,7 +59,8 @@ private fun callPhaseLine(status: CallStatus): String = when (status.phase) {
     CallPhase.Ringing -> stringResource(R.string.call_state_ringing)
     CallPhase.Connecting -> stringResource(R.string.call_state_connecting)
     CallPhase.Reconnecting -> stringResource(R.string.call_state_reconnecting)
-    CallPhase.Connected, CallPhase.Ended -> if (status.lowData) {
+    CallPhase.Ended -> stringResource(R.string.call_state_ended)
+    CallPhase.Connected -> if (status.lowData) {
         stringResource(R.string.call_state_low_data, status.elapsed)
     } else {
         status.elapsed

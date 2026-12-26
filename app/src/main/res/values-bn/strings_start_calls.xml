@@ -63,6 +63,7 @@
   <string name="rating_done">হয়েছে</string>
   <string name="call_info_title">কলের তথ্য</string>
   <string name="call_info_missed">মিস হয়েছে</string>
+  <string name="call_info_not_connected">সংযোগ হয়নি</string>
   <string name="home_title">এর নিজস্ব ঘর তৈরি করুন</string>
   <string name="home_working">তৈরি হচ্ছে। কয়েক মিনিট লাগতে পারে।</string>
   <string name="home_owner_code">মালিকের কোড</string>

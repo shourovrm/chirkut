@@ -39,7 +39,7 @@ fun NavGraphBuilder.callEngineScreens(
     }
 }
 
-// A call that was made or answered is followed by the rating screen, in the call's place.
+// A call that connected is followed by the rating screen, in the call's place.
 private fun NavHostController.leaveCall(finished: FinishedCall?) {
     if (finished == null) {
         popBackStack(LIVE_CALL_ROUTE, inclusive = true)
