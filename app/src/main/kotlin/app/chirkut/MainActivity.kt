@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import app.chirkut.appearance.AppliedSettings
 import app.chirkut.appearance.LockGate
 import app.chirkut.appearance.setScreenSecurity
@@ -36,6 +37,7 @@ import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.openTargetOf
 import app.chirkut.ui.share.PendingShare
 import app.chirkut.ui.share.sharedItemOf
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -99,10 +101,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             openTargetOf(intent)?.let { PendingOpen.target.value = it }
         }
+        lifecycleScope.launch { followCallOverLockScreen() }
         setContent {
             AskToNotify()
-            val call by app.callCenter.current.collectAsState()
-            SideEffect { showOverLockScreen(this, call != null) }
             val repository = remember { SettingsRepository(app.database.settings()) }
             // Nothing is drawn until the saved settings are known, so the app never
             // flashes the wrong theme or opens unlocked when App lock is on.
@@ -120,6 +121,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    // Not in setContent: Compose stands still while the phone is locked, and a call that
+    // arrives then would ring behind the lock screen.
+    private suspend fun followCallOverLockScreen() {
+        app.callCenter.current.collect { call -> showOverLockScreen(this, call != null) }
     }
 }
 
