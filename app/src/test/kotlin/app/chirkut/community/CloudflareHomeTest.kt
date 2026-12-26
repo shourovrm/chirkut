@@ -124,6 +124,30 @@ class CloudflareHomeTest {
     }
 
     @Test
+    fun anUpdateReplacesOnlyTheProgram() = runBlocking {
+        cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
+
+        home.update(HOME, program)
+
+        assertEquals(listOf("$upload/content"), cloudflare.sent.filter { !it.startsWith("GET") })
+        val body = cloudflare.requests.last().body.decodeToString()
+        assertTrue("{\"main_module\":\"index.js\"}" in body)
+        assertTrue("export {}" in body)
+    }
+
+    @Test
+    fun aHomeInAnotherAccountIsNotUpdated() {
+        cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
+
+        val failure = runCatching {
+            runBlocking { home.update("https://chirkut-server.other.workers.dev", program) }
+        }.exceptionOrNull()
+
+        assertEquals(Problem.OtherHome, (failure as? CommunityException)?.problem)
+        assertFalse("$upload/content" in cloudflare.sent)
+    }
+
+    @Test
     fun aHomeLeftHalfWayIsFinishedWithoutASecondUpload() = runBlocking {
         cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
 

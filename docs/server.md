@@ -150,6 +150,12 @@ encrypted database, after the owner confirms they saved the code themselves. It
 uses them, after the screen lock, to get a setup code for each further community
 on the same server. Another phone can be given the address and owner code once.
 
+A server is updated only when a person asks for it, in the settings of a community they
+founded. The app takes a new Cloudflare code, checks that the account holds this
+server, and replaces the program with the one it ships
+(`PUT .../scripts/chirkut-server/content`). Bindings, secrets and the stored data
+stay. A server that needs a new binding or migration cannot be updated this way.
+
 ## Rules
 
 - A message for a group is left in each member's mailbox by the sender's

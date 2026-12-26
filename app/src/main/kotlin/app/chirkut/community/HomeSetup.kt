@@ -52,16 +52,25 @@ class HomeSetup(private val app: ChirkutApplication) {
      */
     suspend fun finishWithCode(code: String): NewHome = remembered { install(code) }
 
+    /**
+     * Replaces the server program of the home at [origin] with the one this app ships. The
+     * [code] is not stored. Throws CommunityException.
+     */
+    suspend fun updateWithCode(origin: String, code: String) = cloudflareGuarded {
+        cloudflareHome(code).update(origin, shippedProgram())
+    }
+
     private suspend fun remembered(install: suspend () -> NewHome): NewHome {
         val home = cloudflareGuarded(install)
         OwnedServers(settings).remember(OwnedServer(home.setup.origin, home.ownerCode))
         return home
     }
 
-    private suspend fun install(token: String): NewHome {
-        val home = CloudflareHome(token) { origin, request -> HttpClient(origin).send(request) }
-        return home.install(shippedProgram())
-    }
+    private suspend fun install(token: String): NewHome =
+        cloudflareHome(token).install(shippedProgram())
+
+    private fun cloudflareHome(token: String) =
+        CloudflareHome(token) { origin, request -> HttpClient(origin).send(request) }
 
     private suspend fun installWith(tokenRequest: ApiRequest): NewHome {
         val token = cloudflare.send(tokenRequest).json().getString("access_token")

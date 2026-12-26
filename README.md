@@ -53,7 +53,8 @@ These points are settled.
   the first admin. This works once the app is registered with Cloudflare
   (`docs/server.md`). Until then the person makes a code at Cloudflare and pastes
   it in the app, which installs the server with it.
-  One server can hold many communities. It does not update itself yet. The
+  One server can hold many communities. It does not update itself; a
+  community's founder updates it from the app with a new Cloudflare code. The
   server's owner, who holds the
   owner code, makes more communities, recovers a lost admin and resets a
   community on a web page of the server, without any phone.

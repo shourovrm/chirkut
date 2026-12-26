@@ -129,5 +129,8 @@
   <string name="settings_close">Close</string>
   <string name="settings_community_name">Community name</string>
   <string name="settings_community_name_hint">Every member sees the new name.</string>
-  <string name="settings_rename_update_needed">This community cannot be renamed until its home is updated.</string>
+  <string name="settings_rename_update_needed">Update the home first: tap Cancel, then Update home.</string>
+  <string name="settings_update_home">Update home</string>
+  <string name="settings_update_home_hint">Brings new features. Chats and members stay.</string>
+  <string name="settings_home_updated">The home is up to date.</string>
 </resources>

@@ -28,6 +28,9 @@ private const val READY_PAGE = "This server is ready"
  */
 class NewHome(val setup: SetupLink, val ownerCode: String, val hasCallRelay: Boolean)
 
+// Names the program and nothing else, so an update cannot change the home's settings.
+private val UpdateMetadata = """{"main_module":"index.js"}""".encodeToByteArray()
+
 /** The server program as it is shipped with the app, and Cloudflare's settings for it. */
 class ServerProgram(val metadata: ByteArray, val module: ByteArray)
 
@@ -37,9 +40,11 @@ class ServerProgram(val metadata: ByteArray, val module: ByteArray)
  * CommunityException when the person has to choose differently.
  */
 class CloudflareHome(
-    private val token: String,
+    token: String,
     private val send: suspend (origin: String, request: ApiRequest) -> ApiResponse
 ) {
+    private val authorization = mapOf("Authorization" to "Bearer $token")
+
     /**
      * Can be run again after it failed half way. A home that is there already is never
      * replaced: its communities would lose their server.
@@ -47,7 +52,7 @@ class CloudflareHome(
     suspend fun install(program: ServerProgram): NewHome {
         val account = "$ACCOUNTS/${accountId()}"
         val workers = "$account/workers"
-        val origin = "https://$WORKER.${subdomain(workers)}.workers.dev"
+        val origin = homeAddress(workers)
         val script = "$workers/scripts/$WORKER"
         if (!isInstalled(workers)) upload(script, program)
         sendJson("POST", "$script/subdomain", mapOf("enabled" to true))
@@ -58,6 +63,18 @@ class CloudflareHome(
         val hasCallRelay = addCallRelay(account, script)
         val setup = SetupLink(origin, setupCodeOf(origin, ownerCode, send))
         return NewHome(setup, ownerCode, hasCallRelay)
+    }
+
+    /**
+     * Replaces the program of the home at [origin]. Its communities, settings and secrets stay:
+     * Cloudflare changes nothing but the program with this request.
+     */
+    suspend fun update(origin: String, program: ServerProgram) {
+        val workers = "$ACCOUNTS/${accountId()}/workers"
+        val isThisHome = isInstalled(workers) && homeAddress(workers) == origin
+        if (!isThisHome) throw CommunityException(Problem.OtherHome)
+        val content = ServerProgram(UpdateMetadata, program.module)
+        upload("$workers/scripts/$WORKER/content", content)
     }
 
     // Calls between phones that cannot reach each other directly go through Cloudflare's relay,
@@ -87,10 +104,10 @@ class CloudflareHome(
         return accounts.single().getString("id")
     }
 
-    // The part of the address that all programs of the account share. A new account has none.
-    private suspend fun subdomain(workers: String): String {
+    // All programs of the account share the subdomain. A new account has none.
+    private suspend fun homeAddress(workers: String): String {
         val path = "$workers/subdomain"
-        return try {
+        val subdomain = try {
             get(path).getJSONObject("result").getString("subdomain")
         } catch (refused: ServerException) {
             if (refused.status != NOT_FOUND) throw refused
@@ -98,6 +115,7 @@ class CloudflareHome(
             sendJson("PUT", path, mapOf("subdomain" to name))
             name
         }
+        return "https://$WORKER.$subdomain.workers.dev"
     }
 
     private suspend fun isInstalled(workers: String): Boolean =
@@ -105,10 +123,10 @@ class CloudflareHome(
             it.getString("id") == WORKER
         }
 
-    private suspend fun upload(script: String, program: ServerProgram) {
+    private suspend fun upload(path: String, program: ServerProgram) {
         val type = "multipart/form-data; boundary=$BOUNDARY"
-        val headers = authorization() + ("Content-Type" to type)
-        send(API, ApiRequest("PUT", script, uploadBody(program), false, headers))
+        val headers = authorization + ("Content-Type" to type)
+        send(API, ApiRequest("PUT", path, uploadBody(program), false, headers))
     }
 
     // False when the home has its first community already.
@@ -126,18 +144,16 @@ class CloudflareHome(
     }
 
     private suspend fun get(path: String): JSONObject =
-        send(API, ApiRequest("GET", path, signed = false, headers = authorization())).json()
+        send(API, ApiRequest("GET", path, signed = false, headers = authorization)).json()
 
     private suspend fun sendJson(
         method: String,
         path: String,
         fields: Map<String, Any>
     ): JSONObject {
-        val headers = authorization() + JsonHeaders
+        val headers = authorization + JsonHeaders
         return send(API, ApiRequest(method, path, jsonBody(fields), false, headers)).json()
     }
-
-    private fun authorization() = mapOf("Authorization" to "Bearer $token")
 }
 
 /** The settings and the program as the two parts of one multipart/form-data body. */

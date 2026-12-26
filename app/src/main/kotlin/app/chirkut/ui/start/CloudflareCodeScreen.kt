@@ -44,8 +44,9 @@ fun CloudflareCodeRoute(onBack: () -> Unit, onReady: (SetupLink) -> Unit) {
     }
 }
 
+/** The steps to make a code at Cloudflare, and the field to paste it in. */
 @Composable
-private fun CloudflareCodeScreen(onBack: () -> Unit, onContinue: (String) -> Unit) {
+fun CloudflareCodeScreen(onBack: () -> Unit, onContinue: (String) -> Unit) {
     val openCloudflare = rememberOpenCloudflare()
     var typed by remember { mutableStateOf("") }
     StartScaffold(title = R.string.code_title, onBack = onBack) {

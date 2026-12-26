@@ -27,6 +27,7 @@ enum class Problem(@StringRes val message: Int) {
     SignInStopped(R.string.home_error_sign_in),
     OneAccount(R.string.home_error_one_account),
     HomeExists(R.string.home_error_exists),
+    OtherHome(R.string.home_error_other),
     CloudflareRefused(R.string.home_error_cloudflare_code),
     UpdateNeeded(R.string.phone_error_update_needed),
     NotReached(R.string.phone_error_not_reached),

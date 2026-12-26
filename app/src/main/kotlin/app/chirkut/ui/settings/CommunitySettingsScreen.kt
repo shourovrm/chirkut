@@ -36,7 +36,7 @@ fun CommunitySettingsScreen(communityName: String, nav: SettingsNav, actions: Co
     var muted by rememberSaveable { mutableStateOf(false) }
     var leaving by rememberSaveable { mutableStateOf(false) }
     SettingsPage(title = R.string.settings_communities, onBack = nav.back) {
-        community?.let { if (it.isFounder()) CommunityNameRow(it.name) }
+        if (community?.isFounder() == true) FounderRows(name, nav)
         SwitchRow(R.string.settings_mute, muted) { muted = it }
         ValueRow(R.string.settings_leave, value = null, onClick = { leaving = true })
         if (community?.standingOf() == Standing.Admin) AdminRows(nav)
@@ -49,6 +49,16 @@ fun CommunitySettingsScreen(communityName: String, nav: SettingsNav, actions: Co
         )
         ConfirmDialog(request, onDismiss = { leaving = false })
     }
+}
+
+@Composable
+private fun FounderRows(communityName: String, nav: SettingsNav) {
+    CommunityNameRow(communityName)
+    ValueRow(
+        R.string.settings_update_home,
+        stringResource(R.string.settings_update_home_hint),
+        onClick = { nav.open(UPDATE_HOME_ROUTE) }
+    )
 }
 
 // The server has no request for these choices yet, so they stay on this screen.

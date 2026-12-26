@@ -88,7 +88,7 @@ private fun Working() {
 }
 
 @Composable
-private fun HomeNote(@StringRes text: Int) {
+fun HomeNote(@StringRes text: Int) {
     Text(
         text = stringResource(text),
         style = MaterialTheme.typography.bodyMedium,

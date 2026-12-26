@@ -84,6 +84,7 @@
   <string name="your_home_address">ঘরের ঠিকানা</string>
   <string name="start_action_use_home">আগে থেকে থাকা ঘর ব্যবহার করুন</string>
   <string name="home_error_exists">এই ক্লাউডফ্লেয়ার অ্যাকাউন্টে আগে থেকেই একটি ঘর আছে। অন্য অ্যাকাউন্ট ব্যবহার করুন।</string>
+  <string name="home_error_other">কোডটি অন্য Cloudflare অ্যাকাউন্টের। যে অ্যাকাউন্টে এই ঘর আছে সেটি ব্যবহার করুন।</string>
   <string name="code_title">কোড পেস্ট করুন</string>
   <string name="code_step_sign_in">ক্লাউডফ্লেয়ারে সাইন ইন করুন। হোম পেজ দেখালে এখান থেকে আবার খুলুন।</string>
   <string name="code_step_create">যে পাতা খুলবে তার নিচে যান। Continue to summary চাপুন, তারপর তৈরি করার বোতাম চাপুন।</string>

@@ -129,5 +129,8 @@
   <string name="settings_close">বন্ধ করুন</string>
   <string name="settings_community_name">কমিউনিটির নাম</string>
   <string name="settings_community_name_hint">সব সদস্য নতুন নামটি দেখবেন।</string>
-  <string name="settings_rename_update_needed">কমিউনিটির ঘর আপডেট না হওয়া পর্যন্ত নাম বদলানো যাবে না।</string>
+  <string name="settings_rename_update_needed">আগে ঘর আপডেট করুন: বাতিল চেপে “ঘর আপডেট করুন” চাপুন।</string>
+  <string name="settings_update_home">ঘর আপডেট করুন</string>
+  <string name="settings_update_home_hint">নতুন সুবিধা আসে। চ্যাট ও সদস্যরা থেকে যায়।</string>
+  <string name="settings_home_updated">ঘরটি এখন হালনাগাদ।</string>
 </resources>

@@ -84,6 +84,7 @@
   <string name="your_home_address">Home address</string>
   <string name="start_action_use_home">Use my existing home</string>
   <string name="home_error_exists">This Cloudflare account already has a home. Use another account.</string>
+  <string name="home_error_other">This code is for another Cloudflare account. Use the account that holds this home.</string>
   <string name="code_title">Paste the code</string>
   <string name="code_step_sign_in">Sign in to Cloudflare. If it shows its home page, open it again from here.</string>
   <string name="code_step_create">Scroll down on the page that opens. Tap Continue to summary, then the create button.</string>
