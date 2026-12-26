@@ -9,6 +9,8 @@ private const val TAG = "CloudflareHome"
 private const val API = "https://api.cloudflare.com"
 private const val ACCOUNTS = "/client/v4/accounts"
 private const val WORKER = "chirkut-server"
+private const val UNAUTHORIZED = 401
+private const val FORBIDDEN = 403
 private const val NOT_FOUND = 404
 private const val ID_CHARS = 8
 private const val BOUNDARY = "chirkut-home"
@@ -20,8 +22,11 @@ private const val ADDRESS_WAIT_MILLIS = 3_000L
 // The public page of a server with no community yet. It shows no code.
 private const val READY_PAGE = "This server is ready"
 
-/** A home that is ready for its first community, and the code that opens its owner page. */
-class NewHome(val setup: SetupLink, val ownerCode: String)
+/**
+ * A home that is ready for its first community, and the code that opens its owner page. Without
+ * [hasCallRelay], calls fail between phones that cannot reach each other directly.
+ */
+class NewHome(val setup: SetupLink, val ownerCode: String, val hasCallRelay: Boolean)
 
 /** The server program as it is shipped with the app, and Cloudflare's settings for it. */
 class ServerProgram(val metadata: ByteArray, val module: ByteArray)
@@ -50,17 +55,25 @@ class CloudflareHome(
         if (!isReady(origin)) throw CommunityException(Problem.HomeExists)
         val ownerCode = newSecret().toBase64Url()
         putSecret(script, "OWNER_CODE", ownerCode)
-        addCallRelay(account, script)
-        return NewHome(SetupLink(origin, setupCodeOf(origin, ownerCode, send)), ownerCode)
+        val hasCallRelay = addCallRelay(account, script)
+        val setup = SetupLink(origin, setupCodeOf(origin, ownerCode, send))
+        return NewHome(setup, ownerCode, hasCallRelay)
     }
 
     // Calls between phones that cannot reach each other directly go through Cloudflare's relay,
-    // which needs a key of the person's own.
-    private suspend fun addCallRelay(account: String, script: String) {
-        val key = sendJson("POST", "$account/realtime/turn_keys", mapOf("name" to WORKER))
-            .getJSONObject("result")
+    // which needs a key of the person's own. False when the access they gave does not allow one:
+    // the home works without it, and the person is told.
+    private suspend fun addCallRelay(account: String, script: String): Boolean {
+        val answer = try {
+            sendJson("POST", "$account/realtime/turn_keys", mapOf("name" to WORKER))
+        } catch (refused: ServerException) {
+            if (refused.status != UNAUTHORIZED && refused.status != FORBIDDEN) throw refused
+            return false
+        }
+        val key = answer.getJSONObject("result")
         putSecret(script, "TURN_KEY_ID", key.getString("uid"))
         putSecret(script, "TURN_KEY_API_TOKEN", key.getString("secret"))
+        return true
     }
 
     private suspend fun putSecret(script: String, name: String, value: String) {

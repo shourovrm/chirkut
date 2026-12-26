@@ -19,6 +19,7 @@ const val JOIN_LINK = "join_link"
 const val JOIN_SCAN = "join_scan"
 const val START_GUIDE = "start_guide"
 const val NAME_COMMUNITY = "name_community"
+const val CLOUDFLARE_CODE = "cloudflare_code"
 const val HOW_IT_WORKS = "how_it_works"
 const val START_PLACE = "start_place"
 const val YOUR_HOME = "your_home"
@@ -77,9 +78,12 @@ private fun NavGraphBuilder.createScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
     composable(START_GUIDE) {
         StartGuideScreen(
-            onBack = back,
-            onScan = { navController.navigate(JOIN_SCAN) },
-            onUseHome = { navController.navigate(YOUR_HOME) }
+            StartGuideActions(
+                onBack = back,
+                onPasteCode = { navController.navigate(CLOUDFLARE_CODE) },
+                onScan = { navController.navigate(JOIN_SCAN) },
+                onUseHome = { navController.navigate(YOUR_HOME) }
+            )
         )
     }
     val arguments = listOf(
@@ -108,17 +112,21 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
     )
     val deepLinks = listOf(navDeepLink { uriPattern = HOME_DEEP_LINK })
     composable(HOME_PATTERN, arguments, deepLinks) { entry ->
+        val setup = rememberHomeSetup()
+        val answer = SignInAnswer(
+            code = entry.arguments?.getString(CODE).orEmpty(),
+            state = entry.arguments?.getString(STATE).orEmpty()
+        )
         HomeSetupScreen(
-            answer = SignInAnswer(
-                code = entry.arguments?.getString(CODE).orEmpty(),
-                state = entry.arguments?.getString(STATE).orEmpty()
-            ),
+            install = { setup.finish(answer) },
             onBack = { navController.popBackStack() },
-            onReady = { setup ->
-                navController.navigate(nameCommunityRoute(setup)) {
-                    popUpTo(HOME_PATTERN) { inclusive = true }
-                }
-            }
+            onReady = { link -> navController.openName(link, HOME_PATTERN) }
+        )
+    }
+    composable(CLOUDFLARE_CODE) {
+        CloudflareCodeRoute(
+            onBack = { navController.popBackStack() },
+            onReady = { link -> navController.openName(link, CLOUDFLARE_CODE) }
         )
     }
 }

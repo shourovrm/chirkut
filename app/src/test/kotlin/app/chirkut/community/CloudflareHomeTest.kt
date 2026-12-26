@@ -21,6 +21,7 @@ private val oldPage =
 private class FakeCloudflare {
     val sent = mutableListOf<String>()
     val requests = mutableListOf<ApiRequest>()
+    val refusals = mutableMapOf<String, Int>()
     val answers = mutableMapOf(
         "GET $API/client/v4/accounts" to """{"result":[{"id":"acc1"}]}""",
         "GET $API$WORKERS/subdomain" to """{"result":{"subdomain":"lane14"}}""",
@@ -34,6 +35,7 @@ private class FakeCloudflare {
         val line = request.method + " " + origin + request.path
         sent += line
         requests += request
+        refusals[line]?.let { throw ServerException(it, "refused at $line") }
         val answer = answers[line]
             ?: if (request.method == "GET") throw ServerException(404, "nothing at $line") else "{}"
         return ApiResponse(200, answer.encodeToByteArray(), 0)
@@ -91,6 +93,24 @@ class CloudflareHomeTest {
         assertTrue(relayKey in cloudflare.sent)
         // The relay key's id and token, and the owner code.
         assertEquals(3, cloudflare.sent.count { it == secret })
+    }
+
+    @Test
+    fun aHomeIsStillMadeWhenTheCallRelayIsNotAllowed() = runBlocking {
+        cloudflare.refusals[relayKey] = 403
+
+        val ready = home.install(program)
+
+        assertFalse(ready.hasCallRelay)
+        assertEquals(setupCode, ready.setup.code)
+    }
+
+    @Test
+    fun theCodePageAsksForTheThreePermissions() {
+        val page = cloudflareCodePage()
+
+        assertTrue(page.startsWith("https://dash.cloudflare.com/profile/api-tokens?"))
+        assertTrue("%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22" in page)
     }
 
     @Test

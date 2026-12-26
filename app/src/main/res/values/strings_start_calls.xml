@@ -11,9 +11,8 @@
   <string name="join_link_title">Invite link</string>
   <string name="join_link_action">Join</string>
   <string name="start_guide_title">Set up a new home</string>
-  <string name="start_step_account">Open a free Cloudflare account</string>
-  <string name="start_step_home">Set up its home</string>
-  <string name="start_step_name">Come back and name it</string>
+  <string name="start_step_make_code">Make a code there and copy it</string>
+  <string name="start_step_paste_code">Come back and paste the code</string>
   <string name="start_step_invite">Invite people</string>
   <string name="start_step_sign_in">Sign in to Cloudflare. It is free.</string>
   <string name="start_step_wait">Wait while the app sets up its home</string>
@@ -84,4 +83,15 @@
   <string name="your_home_address">Home address</string>
   <string name="start_action_use_home">Use my existing home</string>
   <string name="home_error_exists">This Cloudflare account already has a home. Use another account.</string>
+  <string name="code_title">Paste the code</string>
+  <string name="code_step_sign_in">Sign in to Cloudflare. If it shows its home page, open it again from here.</string>
+  <string name="code_step_create">Scroll down on the page that opens. Tap Continue to summary, then the create button.</string>
+  <string name="code_step_copy">Copy the code. Cloudflare shows it only once.</string>
+  <string name="code_step_paste">Come back here and paste it</string>
+  <string name="code_field">Cloudflare code</string>
+  <string name="code_hint">The app uses the code once and does not keep it.</string>
+  <string name="code_open_cloudflare">Open Cloudflare</string>
+  <string name="home_error_cloudflare_code">Cloudflare did not accept the code. Go back and make a new one.</string>
+  <string name="home_no_call_relay">Cloudflare did not allow call support. Some calls may not connect.</string>
+  <string name="home_delete_code">Delete the Cloudflare code now. The app no longer needs it.</string>
 </resources>

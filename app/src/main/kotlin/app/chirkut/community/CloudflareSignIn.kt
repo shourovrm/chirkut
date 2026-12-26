@@ -2,7 +2,7 @@ package app.chirkut.community
 
 /**
  * The id Cloudflare gave this app when it was registered there (docs/server.md). It is not a
- * secret. While it is empty, Begin opens Cloudflare's sign-up page and the home is set up by hand.
+ * secret. While it is empty, the person makes a code at Cloudflare and pastes it in the app.
  */
 const val CLOUDFLARE_CLIENT_ID = ""
 

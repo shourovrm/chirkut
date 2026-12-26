@@ -11,9 +11,8 @@
   <string name="join_link_title">আমন্ত্রণের লিংক</string>
   <string name="join_link_action">যোগ দিন</string>
   <string name="start_guide_title">নতুন ঘর তৈরি করুন</string>
-  <string name="start_step_account">একটি বিনামূল্যের ক্লাউডফ্লেয়ার অ্যাকাউন্ট খুলুন</string>
-  <string name="start_step_home">এর নিজস্ব ঘর তৈরি করুন</string>
-  <string name="start_step_name">ফিরে এসে নাম দিন</string>
+  <string name="start_step_make_code">সেখানে একটি কোড তৈরি করে কপি করুন</string>
+  <string name="start_step_paste_code">ফিরে এসে কোডটি পেস্ট করুন</string>
   <string name="start_step_invite">মানুষকে আমন্ত্রণ জানান</string>
   <string name="start_step_sign_in">ক্লাউডফ্লেয়ারে সাইন ইন করুন। এটি বিনামূল্যে।</string>
   <string name="start_step_wait">অ্যাপ এর ঘর তৈরি করা পর্যন্ত অপেক্ষা করুন</string>
@@ -84,4 +83,15 @@
   <string name="your_home_address">ঘরের ঠিকানা</string>
   <string name="start_action_use_home">আগে থেকে থাকা ঘর ব্যবহার করুন</string>
   <string name="home_error_exists">এই ক্লাউডফ্লেয়ার অ্যাকাউন্টে আগে থেকেই একটি ঘর আছে। অন্য অ্যাকাউন্ট ব্যবহার করুন।</string>
+  <string name="code_title">কোড পেস্ট করুন</string>
+  <string name="code_step_sign_in">ক্লাউডফ্লেয়ারে সাইন ইন করুন। হোম পেজ দেখালে এখান থেকে আবার খুলুন।</string>
+  <string name="code_step_create">যে পাতা খুলবে তার নিচে যান। Continue to summary চাপুন, তারপর তৈরি করার বোতাম চাপুন।</string>
+  <string name="code_step_copy">কোডটি কপি করুন। ক্লাউডফ্লেয়ার এটি একবারই দেখায়।</string>
+  <string name="code_step_paste">এখানে ফিরে এসে পেস্ট করুন</string>
+  <string name="code_field">ক্লাউডফ্লেয়ার কোড</string>
+  <string name="code_hint">অ্যাপ কোডটি একবার ব্যবহার করে, রেখে দেয় না।</string>
+  <string name="code_open_cloudflare">ক্লাউডফ্লেয়ার খুলুন</string>
+  <string name="home_error_cloudflare_code">ক্লাউডফ্লেয়ার কোডটি নেয়নি। ফিরে গিয়ে নতুন কোড তৈরি করুন।</string>
+  <string name="home_no_call_relay">ক্লাউডফ্লেয়ার কলের সুবিধা দেয়নি। কিছু কল যুক্ত না-ও হতে পারে।</string>
+  <string name="home_delete_code">ক্লাউডফ্লেয়ারের কোডটি এখন মুছে ফেলুন। অ্যাপের আর এটি লাগবে না।</string>
 </resources>

@@ -109,6 +109,6 @@ internal fun NavGraphBuilder.placeScreens(navController: NavHostController) {
     }
 }
 
-private fun NavHostController.openName(setup: SetupLink, leaving: String) {
+internal fun NavHostController.openName(setup: SetupLink, leaving: String) {
     navigate(nameCommunityRoute(setup)) { popUpTo(leaving) { inclusive = true } }
 }

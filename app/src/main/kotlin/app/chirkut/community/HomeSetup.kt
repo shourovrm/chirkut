@@ -10,7 +10,12 @@ import org.json.JSONException
 
 private const val TAG = "HomeSetup"
 private const val PENDING_SIGN_IN = "cloudflareSignIn"
-private const val SIGN_UP = "$CLOUDFLARE_SIGN_IN/sign-up"
+private const val BAD_REQUEST = 400
+private const val UNAUTHORIZED = 401
+private const val FORBIDDEN = 403
+
+// Cloudflare answers with one of these to a code that is mistyped, deleted or allows too little.
+private val codeRefusals = setOf(BAD_REQUEST, UNAUTHORIZED, FORBIDDEN)
 
 /** What the browser came back with after the Cloudflare sign-in. Empty when it was stopped. */
 class SignInAnswer(val code: String, val state: String)
@@ -25,7 +30,7 @@ class HomeSetup(private val app: ChirkutApplication) {
 
     /** The page to open in the browser. */
     suspend fun begin(): String {
-        if (CLOUDFLARE_CLIENT_ID.isEmpty()) return SIGN_UP
+        if (CLOUDFLARE_CLIENT_ID.isEmpty()) return cloudflareCodePage()
         val signIn = CloudflareSignIn.create()
         // Kept on disk, because the phone may stop the app while the browser is open.
         settings.save(StoredSetting(PENDING_SIGN_IN, signIn.saved()))
@@ -38,16 +43,30 @@ class HomeSetup(private val app: ChirkutApplication) {
         val isOurs = answer.state.isNotEmpty() && answer.state == signIn.state
         if (!isOurs || answer.code.isEmpty()) throw CommunityException(Problem.SignInStopped)
         settings.save(StoredSetting(PENDING_SIGN_IN, ""))
-        val home = cloudflareGuarded { installWith(signIn.tokenRequest(answer.code)) }
+        return remembered { installWith(signIn.tokenRequest(answer.code)) }
+    }
+
+    /**
+     * Installs the home with the [code] the person made at Cloudflare. The code is not stored.
+     * Throws CommunityException.
+     */
+    suspend fun finishWithCode(code: String): NewHome = remembered { install(code) }
+
+    private suspend fun remembered(install: suspend () -> NewHome): NewHome {
+        val home = cloudflareGuarded(install)
         OwnedServers(settings).remember(OwnedServer(home.setup.origin, home.ownerCode))
         return home
+    }
+
+    private suspend fun install(token: String): NewHome {
+        val home = CloudflareHome(token) { origin, request -> HttpClient(origin).send(request) }
+        return home.install(shippedProgram())
     }
 
     private suspend fun installWith(tokenRequest: ApiRequest): NewHome {
         val token = cloudflare.send(tokenRequest).json().getString("access_token")
         try {
-            val home = CloudflareHome(token) { origin, request -> HttpClient(origin).send(request) }
-            return home.install(shippedProgram())
+            return install(token)
         } finally {
             withContext(NonCancellable) { giveBack(token) }
         }
@@ -73,8 +92,12 @@ private suspend fun <T> cloudflareGuarded(request: suspend () -> T): T {
     try {
         return request()
     } catch (refused: ServerException) {
-        val reached = refused.status != NOT_REACHED
-        throw CommunityException(if (reached) Problem.Failed else Problem.NotReached, refused)
+        val problem = when (refused.status) {
+            NOT_REACHED -> Problem.NotReached
+            in codeRefusals -> Problem.CloudflareRefused
+            else -> Problem.Failed
+        }
+        throw CommunityException(problem, refused)
     } catch (unexpected: JSONException) {
         throw CommunityException(Problem.Failed, unexpected)
     }

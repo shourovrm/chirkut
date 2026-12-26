@@ -51,8 +51,8 @@ These points are settled.
   person signs in to Cloudflare in the browser and allows it; the app installs
   the server in their account, gives the access back, and makes that person
   the first admin. This works once the app is registered with Cloudflare
-  (`docs/server.md`). Until then the server is installed by hand
-  (`server/README.md`), and it shows a one-time link and QR code for the app.
+  (`docs/server.md`). Until then the person makes a code at Cloudflare and pastes
+  it in the app, which installs the server with it.
   One server can hold many communities. It does not update itself yet. The
   server's owner, who holds the
   owner code, makes more communities, recovers a lost admin and resets a

@@ -2,7 +2,11 @@ package app.chirkut.ui.start
 
 import android.content.ClipData
 import android.content.ClipDescription
+import android.content.Intent
+import android.net.Uri
 import android.os.PersistableBundle
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,11 +35,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import app.chirkut.ChirkutApplication
 import app.chirkut.R
+import app.chirkut.community.CLOUDFLARE_CLIENT_ID
 import app.chirkut.community.HomeSetup
 import app.chirkut.community.NewHome
 import app.chirkut.community.Problem
 import app.chirkut.community.SetupLink
-import app.chirkut.community.SignInAnswer
 import app.chirkut.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -45,14 +49,31 @@ fun rememberHomeSetup(): HomeSetup {
     return remember { HomeSetup(app) }
 }
 
-/** Installs the community's home, shows its owner code, then goes on to name the community. */
+/** Opens the page of Cloudflare where setting up a home begins. */
 @Composable
-fun HomeSetupScreen(answer: SignInAnswer, onBack: () -> Unit, onReady: (SetupLink) -> Unit) {
+fun rememberOpenCloudflare(): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val setup = rememberHomeSetup()
+    return {
+        scope.launch {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(setup.begin())))
+        }
+    }
+}
+
+/** Runs [install], shows the home's owner code, then goes on to name the community. */
+@Composable
+fun HomeSetupScreen(
+    install: suspend () -> NewHome,
+    onBack: () -> Unit,
+    onReady: (SetupLink) -> Unit
+) {
+    BackHandler(onBack = onBack)
     var home by remember { mutableStateOf<NewHome?>(null) }
     var problem by remember { mutableStateOf<Problem?>(null) }
     LaunchedEffect(Unit) {
-        problem = attempt { home = setup.finish(answer) }
+        problem = attempt { home = install() }
     }
     StartScaffold(title = R.string.home_title, onBack = onBack) {
         val ready = home
@@ -72,17 +93,25 @@ private fun Working() {
 }
 
 @Composable
+private fun HomeNote(@StringRes text: Int) {
+    Text(
+        text = stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
 private fun ColumnScope.OwnerCode(home: NewHome, onReady: (SetupLink) -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var saved by rememberSaveable { mutableStateOf(false) }
     Text(stringResource(R.string.home_owner_code), style = MaterialTheme.typography.titleMedium)
     Text(home.ownerCode, style = MaterialTheme.typography.bodyLarge)
-    Text(
-        text = stringResource(R.string.home_owner_code_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+    HomeNote(R.string.home_owner_code_hint)
+    if (!home.hasCallRelay) HomeNote(R.string.home_no_call_relay)
+    // The app gives back the access of a sign-in, but it cannot delete a pasted code.
+    if (CLOUDFLARE_CLIENT_ID.isEmpty()) HomeNote(R.string.home_delete_code)
     Row(
         modifier = Modifier
             .fillMaxWidth()
