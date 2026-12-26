@@ -76,7 +76,7 @@ class RoomMessagingStore(
     }
 
     override suspend fun isBlocked(memberKey: ByteArray): Boolean =
-        people.byKey(memberKey.toBase64Url())?.blocked == true ||
+        people.byKey(memberKey.toBase64Url())?.marks?.blocked == true ||
             people.outsider(memberKey)?.removed == true
 }
 

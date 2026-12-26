@@ -37,22 +37,22 @@ class RealRoster(
 
     override val members: List<Int>
         get() = entries.idsWhere {
-            it.roleOf() != Standing.Waiting && !it.blocked && it.memberKey != ownKey
+            it.roleOf() != Standing.Waiting && !it.marks.blocked && it.memberKey != ownKey
         }
     override val waiting: List<Int> get() = entries.idsWhere { it.roleOf() == Standing.Waiting }
     override val admins: List<Int>
-        get() = entries.idsWhere { it.roleOf() == Standing.Admin && !it.blocked }
-    override val blocked: List<Int> get() = entries.idsWhere { it.blocked }
+        get() = entries.idsWhere { it.roleOf() == Standing.Admin && !it.marks.blocked }
+    override val blocked: List<Int> get() = entries.idsWhere { it.marks.blocked }
 
     override fun member(id: Int): Member {
         val record = entries.getOrNull(id) ?: return Member("", "", NO_COLOUR)
-        val name = record.profile.name
+        val name = record.name
         return Member(
             name = name,
             initials = name.trim().take(1).uppercase(),
             colorIndex = record.memberKey.hashCode() and Int.MAX_VALUE,
             admin = record.roleOf() == Standing.Admin,
-            verified = record.verifiedOn != null,
+            verified = record.marks.verifiedOn != null,
             photo = record.profile.photo,
             confirmed = record.roleOf() != Standing.Unconfirmed
         )
@@ -62,7 +62,7 @@ class RealRoster(
 
     // Kept as an ISO date, shown short: 12 Nov.
     override fun verifiedOn(id: Int): String? =
-        entries.getOrNull(id)?.verifiedOn?.let { LocalDate.parse(it).format(VerifiedDay) }
+        entries.getOrNull(id)?.marks?.verifiedOn?.let { LocalDate.parse(it).format(VerifiedDay) }
 
     override fun isAdmin(id: Int): Boolean = entries.getOrNull(id)?.roleOf() == Standing.Admin
 
@@ -70,13 +70,13 @@ class RealRoster(
 
     override fun decline(id: Int) = withKey(id) { remove(it) }
 
-    override fun unblock(id: Int) = withKey(id) { setBlocked(it, false) }
+    override fun unblock(id: Int) = setBlocked(id, false)
 
     override fun makeAdmin(id: Int) = withKey(id) { setRole(it, Role.Admin) }
 
     override fun apply(change: MemberChange, id: Int) {
         when (change) {
-            MemberChange.Block -> withKey(id) { setBlocked(it, true) }
+            MemberChange.Block -> setBlocked(id, true)
             MemberChange.MakeAdmin -> makeAdmin(id)
             MemberChange.RemoveAdmin -> withKey(id) { setRole(it, Role.Member) }
             MemberChange.RemoveFromCommunity -> decline(id)
@@ -84,6 +84,9 @@ class RealRoster(
             MemberChange.Report -> Unit
         }
     }
+
+    private fun setBlocked(id: Int, blocked: Boolean) =
+        withKey(id) { memberKey -> mark(memberKey) { it.copy(blocked = blocked) } }
 
     private fun withKey(id: Int, change: suspend CommunityMembers.(ByteArray) -> Unit) {
         val memberKey = entries.getOrNull(id)?.memberKey?.fromBase64Url() ?: return

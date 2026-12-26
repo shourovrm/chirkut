@@ -37,12 +37,6 @@ import app.chirkut.ui.components.MemberAvatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
-private data class RowContent(
-    @DrawableRes val icon: Int,
-    @StringRes val label: Int,
-    val supporting: String? = null
-)
-
 /** What the profile screen needs to know about the member and the person looking. */
 // No admin may remove or demote the founder, so their profile offers neither.
 private class MemberFacts(
@@ -72,6 +66,7 @@ fun MemberProfileScreen(memberId: Int, actions: MemberActions, onChange: (Member
         ) {
             ProfileHeader(member, roster.about(memberId))
             ProfileButtons(actions)
+            CustomNameRow(memberId)
             MemberRows(facts, actions.onSecurityCode, onAsk = { asking = it })
         }
     }
@@ -167,27 +162,6 @@ private fun NotificationsRow() {
     InfoRow(
         RowContent(R.drawable.ic_notifications, R.string.people_notifications, value),
         onClick = { on = !on }
-    )
-}
-
-@Composable
-private fun InfoRow(content: RowContent, onClick: () -> Unit) {
-    val supporting = content.supporting
-    ListItem(
-        headlineContent = { Text(stringResource(content.label)) },
-        modifier = Modifier.clickable(onClick = onClick),
-        supportingContent = if (supporting == null) {
-            null
-        } else {
-            { Text(supporting) }
-        },
-        leadingContent = {
-            Icon(
-                painter = painterResource(content.icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     )
 }
 

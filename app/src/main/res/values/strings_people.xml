@@ -4,6 +4,8 @@
   <string name="people_video">Video</string>
   <string name="people_scanned_on">Scanned %1$s</string>
   <string name="people_security_code">Security code</string>
+  <string name="people_custom_name">Your name for them</string>
+  <string name="people_custom_name_hint">Only you see it. Leave it empty to show their own name.</string>
   <string name="people_disappearing">Disappearing messages</string>
   <string name="people_notifications">Notifications</string>
   <string name="people_on">On</string>

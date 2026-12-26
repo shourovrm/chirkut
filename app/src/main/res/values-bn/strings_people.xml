@@ -4,6 +4,8 @@
   <string name="people_video">ভিডিও</string>
   <string name="people_scanned_on">%1$s তারিখে স্ক্যান করা হয়েছে</string>
   <string name="people_security_code">নিরাপত্তা কোড</string>
+  <string name="people_custom_name">আপনার দেওয়া নাম</string>
+  <string name="people_custom_name_hint">শুধু আপনি দেখবেন। খালি রাখলে ওনার নিজের নাম দেখাবে।</string>
   <string name="people_disappearing">অদৃশ্য হওয়া বার্তা</string>
   <string name="people_notifications">বিজ্ঞপ্তি</string>
   <string name="people_on">চালু</string>

@@ -1,9 +1,10 @@
 package app.chirkut.community
 
 import android.util.Log
+import app.chirkut.messaging.followMemberNames
 import app.chirkut.storage.CommunityRecord
+import app.chirkut.storage.MemberMarks
 import app.chirkut.storage.MemberRecord
-import java.time.LocalDate
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -69,12 +70,13 @@ class CommunityMembers(
         refresh()
     }
 
-    suspend fun setBlocked(memberKey: ByteArray, blocked: Boolean) {
-        context.members.setBlocked(memberKey.toBase64Url(), blocked)
-    }
-
-    suspend fun setVerified(memberKey: ByteArray) {
-        context.members.setVerifiedOn(memberKey.toBase64Url(), LocalDate.now().toString())
+    /** Changes what this phone notes about a member. */
+    suspend fun mark(memberKey: ByteArray, change: (MemberMarks) -> MemberMarks) {
+        val member = context.members.byKey(memberKey.toBase64Url()) ?: return
+        val marks = change(member.marks)
+        val marked = MemberRecord(member.memberKey, member.profile, member.role, marks)
+        context.members.saveAll(listOf(marked))
+        context.chats?.followMemberNames()
     }
 
     /** Forgets the community, after the server no longer lets this member in. */

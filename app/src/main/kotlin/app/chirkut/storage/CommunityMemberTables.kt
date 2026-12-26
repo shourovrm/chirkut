@@ -23,18 +23,29 @@ class MemberProfile(
 )
 
 /**
+ * What this phone notes about a member. It is never sent anywhere. [customName] is the name
+ * chosen here for them; without one they are shown by the name they gave themselves.
+ */
+data class MemberMarks(
+    val verifiedOn: String? = null,
+    val blocked: Boolean = false,
+    val customName: String? = null
+)
+
+/**
  * A member of the community, or a person waiting to be let in. [memberKey] is the member's
- * public key as base64url; [role] is a Standing name. [verifiedOn] and [blocked] are this
- * phone's own marks and are never sent anywhere.
+ * public key as base64url; [role] is a Standing name.
  */
 @Entity(tableName = "community_member")
 class MemberRecord(
     @PrimaryKey val memberKey: String,
     @Embedded val profile: MemberProfile,
     val role: String,
-    val verifiedOn: String?,
-    val blocked: Boolean
+    @Embedded val marks: MemberMarks = MemberMarks()
 ) {
+    /** The name to show for this member. */
+    val name: String get() = marks.customName ?: profile.name
+
     fun roleOf(): Standing = Standing.valueOf(role)
 }
 
@@ -77,12 +88,6 @@ interface CommunityMemberDao : GuestChatDao {
     @Query("DELETE FROM community_member")
     suspend fun deleteAll()
 
-    @Query("UPDATE community_member SET blocked = :blocked WHERE memberKey = :memberKey")
-    suspend fun setBlocked(memberKey: String, blocked: Boolean)
-
-    @Query("UPDATE community_member SET verifiedOn = :date WHERE memberKey = :memberKey")
-    suspend fun setVerifiedOn(memberKey: String, date: String?)
-
     // Removed contacts too.
     @Query("SELECT * FROM outside_contact ORDER BY name")
     suspend fun outsiders(): List<OutsideContact>
@@ -102,9 +107,9 @@ suspend fun CommunityMemberDao.outsider(memberKey: ByteArray): OutsideContact? {
  */
 class CommunityContacts(private val members: CommunityMemberDao) {
     suspend fun contact(memberKey: ByteArray): Contact? {
-        val profile = members.byKey(memberKey.toBase64Url())?.profile
-        val token = profile?.deliveryToken ?: return outsider(memberKey)
-        return Contact(memberKey, profile.name, token, profile.photo)
+        val member = members.byKey(memberKey.toBase64Url())
+        val token = member?.profile?.deliveryToken ?: return outsider(memberKey)
+        return Contact(memberKey, member.name, token, member.profile.photo)
     }
 
     private suspend fun outsider(memberKey: ByteArray): Contact? =

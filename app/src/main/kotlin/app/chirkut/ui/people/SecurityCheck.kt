@@ -7,6 +7,7 @@ import app.chirkut.community.CommunityService
 import app.chirkut.community.fromBase64Url
 import app.chirkut.community.securityNumber
 import app.chirkut.ui.start.rememberCommunityService
+import java.time.LocalDate
 
 /** Whom the security code check is with, and the number both phones show. */
 class SecurityCheck(
@@ -16,7 +17,10 @@ class SecurityCheck(
     private val service: CommunityService
 ) {
     /** Notes that the codes matched today, so the member shows as verified. */
-    fun confirm() = service.changeMembers { setVerified(memberKey) }
+    fun confirm() = service.changeMembers {
+        val today = LocalDate.now().toString()
+        mark(memberKey) { it.copy(verifiedOn = today) }
+    }
 }
 
 /** The check with member [memberId] of the roster; null while the members are being read. */
@@ -30,5 +34,5 @@ fun rememberSecurityCheck(memberId: Int): SecurityCheck? {
     if (viewer == null || record == null) return null
     val memberKey = record.memberKey.fromBase64Url()
     val number = securityNumber(viewer.keys.publicKey, memberKey)
-    return SecurityCheck(record.profile.name, number, memberKey, service)
+    return SecurityCheck(record.name, number, memberKey, service)
 }

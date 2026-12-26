@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private fun record(key: String, standing: Standing) =
-    MemberRecord(key, MemberProfile(key, "", null), standing.name, null, false)
+    MemberRecord(key, MemberProfile(key, "", null), standing.name)
 
 class DeparturesTest {
     private val own = record("own", Standing.Member)

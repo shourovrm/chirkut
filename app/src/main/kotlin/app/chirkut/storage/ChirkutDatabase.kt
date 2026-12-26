@@ -18,6 +18,7 @@ private const val VERSION_6 = 6
 private const val VERSION_7 = 7
 private const val VERSION_8 = 8
 private const val VERSION_9 = 9
+private const val VERSION_10 = 10
 
 @Database(
     entities = [
@@ -39,7 +40,7 @@ private const val VERSION_9 = 9
         OutsideContact::class,
         GuestChat::class
     ],
-    version = VERSION_9,
+    version = VERSION_10,
     exportSchema = true
 )
 @TypeConverters(SealedFileConverter::class)
@@ -138,6 +139,13 @@ private val MIGRATION_8_9 = object : Migration(VERSION_8, VERSION_9) {
     }
 }
 
+// Version 10: the name this phone's owner chose for a member.
+private val MIGRATION_9_10 = object : Migration(VERSION_9, VERSION_10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE community_member ADD COLUMN customName TEXT")
+    }
+}
+
 /**
  * Opens the database in [file], which SQLCipher keeps encrypted on disk as a whole. All files
  * have the same passphrase.
@@ -153,7 +161,8 @@ fun openChirkutDatabase(context: Context, file: String): ChirkutDatabase {
             MIGRATION_5_6,
             MIGRATION_6_7,
             MIGRATION_7_8,
-            MIGRATION_8_9
+            MIGRATION_8_9,
+            MIGRATION_9_10
         )
         // No fallback that wipes the data: a new version without its upgrade step stops
         // the app with Room's error instead of deleting the community, chats and profile.

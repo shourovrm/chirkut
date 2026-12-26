@@ -1,6 +1,7 @@
 package app.chirkut.community
 
 import android.util.Log
+import app.chirkut.storage.MemberMarks
 import app.chirkut.storage.MemberProfile
 import app.chirkut.storage.MemberRecord
 
@@ -14,14 +15,8 @@ class SealedMember(val key: ByteArray, val sealed: ByteArray, val standing: Stan
 class MemberMapper(private val secret: ByteArray, private val previous: Map<String, MemberRecord>) {
     fun map(member: SealedMember): MemberRecord {
         val memberKey = member.key.toBase64Url()
-        val before = previous[memberKey]
-        return MemberRecord(
-            memberKey,
-            profileOf(member),
-            member.standing.name,
-            before?.verifiedOn,
-            before?.blocked ?: false
-        )
+        val marks = previous[memberKey]?.marks ?: MemberMarks()
+        return MemberRecord(memberKey, profileOf(member), member.standing.name, marks)
     }
 
     // A profile that does not open under the secret still leaves the member on the list.
