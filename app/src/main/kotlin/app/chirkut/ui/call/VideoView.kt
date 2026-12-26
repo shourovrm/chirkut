@@ -46,6 +46,8 @@ private fun newRenderer(context: Context, feed: VideoFeed, overlay: Boolean): Su
     view.init(feed.egl, null)
     view.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
     view.setZOrderMediaOverlay(overlay)
+    // Nobody touches the screen while watching, so the phone would turn it off.
+    view.keepScreenOn = true
     return view
 }
 
