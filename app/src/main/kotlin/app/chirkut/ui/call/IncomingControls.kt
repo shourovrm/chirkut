@@ -74,7 +74,11 @@ private fun ReplyChoice(onReply: (String) -> Unit) {
 @Composable
 private fun QuietButton(look: ControlLook, onClick: () -> Unit) {
     Button(onClick = onClick, shape = MaterialTheme.shapes.medium, colors = quietCallColors()) {
-        Icon(painter = painterResource(look.icon), contentDescription = null)
+        Icon(
+            painter = painterResource(look.icon),
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize)
+        )
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
         Text(stringResource(look.label))
     }

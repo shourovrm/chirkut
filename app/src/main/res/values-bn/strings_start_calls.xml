@@ -38,8 +38,8 @@
   <string name="call_end">শেষ করুন</string>
   <string name="call_end_call">কল শেষ করুন</string>
   <string name="call_back_to_chats">চ্যাটে ফিরে যান</string>
-  <string name="call_turn_camera_off">ক্যামেরা বন্ধ করুন</string>
-  <string name="call_turn_camera_on">ক্যামেরা চালু করুন</string>
+  <string name="call_turn_camera_off">ক্যামেরা বন্ধ</string>
+  <string name="call_turn_camera_on">ক্যামেরা চালু</string>
   <string name="call_leave">কল ছেড়ে যান</string>
   <string name="call_end_for_everyone">সবার জন্য শেষ করুন</string>
   <string name="call_cancel">বাতিল</string>

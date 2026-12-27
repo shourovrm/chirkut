@@ -1,6 +1,7 @@
 package app.chirkut.ui.call
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -38,6 +39,7 @@ private const val SHADE_BOTTOM_ALPHA = 0.67f
 @Composable
 fun VideoCallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
     ChirkutTheme(darkTheme = true) {
+        LightStatusIcons()
         if (status.people.size > 1) {
             VideoGroupScreen(party, status, actions)
         } else {
@@ -70,20 +72,18 @@ private fun VideoPairScreen(party: CallParty, status: CallStatus, actions: CallA
     val big = pictures.big
     HidingControls(mayHide = connected && big != null) { shown ->
         PairGround(big, shaded = shown) {
+            if (big == null) {
+                LeaveScreenButton(actions.onLeaveScreen)
+            } else {
+                // The camera button stands on our own picture when that is the small one.
+                val switchCamera = actions.onSwitchCamera.takeIf { big.own }
+                Fading(shown) {
+                    CallHeader(party, status, actions.copy(onSwitchCamera = switchCamera))
+                }
+            }
+            if (status.weak) WeakConnectionStrip(actions.onVoiceOnly)
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 if (big == null) CallIdentity(party, skinLine(status))
-                Column {
-                    if (big == null) {
-                        LeaveScreenButton(actions.onLeaveScreen)
-                    } else {
-                        // The camera button stands on our own picture when that is the small one.
-                        val switchCamera = actions.onSwitchCamera.takeIf { big.own }
-                        Fading(shown) {
-                            CallHeader(party, status, actions.copy(onSwitchCamera = switchCamera))
-                        }
-                    }
-                    if (status.weak) WeakConnectionStrip(actions.onVoiceOnly)
-                }
                 pictures.small?.let { small ->
                     SmallPicture(
                         feed = small,
@@ -111,6 +111,7 @@ private fun PairGround(
         }
         Column(
             modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(Spacing.dp16),
+            verticalArrangement = Arrangement.spacedBy(Spacing.dp8),
             content = content
         )
     }

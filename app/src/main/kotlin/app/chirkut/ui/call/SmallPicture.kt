@@ -40,16 +40,18 @@ import kotlin.math.roundToInt
 private const val BUTTON_SCRIM_ALPHA = 0.5f
 
 /**
- * One picture of a call as a small window that can be dragged anywhere inside its place. It
- * starts at the bottom right. A tap calls [onSwap]; without it a tap does nothing. A drag is not
- * a tap. With [onSwitchCamera] the window carries the button for it.
+ * One picture of a call as a small window that can be dragged anywhere inside its place. A tap
+ * calls [onSwap], and the window starts at the bottom right. Without [onSwap] there is no other
+ * picture: the window starts at the top right, clear of the person's name. A drag is not a tap.
+ * With [onSwitchCamera] the window carries the button for it.
  */
 @Composable
 fun SmallPicture(feed: VideoFeed, onSwap: (() -> Unit)?, onSwitchCamera: (() -> Unit)?) {
     // Kept as a share of the free space, so that a picture at an edge stays there when the
     // space changes: on a rotation, and as the buttons come and go.
     var across by rememberSaveable { mutableFloatStateOf(1f) }
-    var down by rememberSaveable { mutableFloatStateOf(1f) }
+    val startDown = if (onSwap == null) 0f else 1f
+    var down by rememberSaveable(startDown) { mutableFloatStateOf(startDown) }
     val density = LocalDensity.current
     val width = with(density) { StartCallsSizes.selfViewWidth.roundToPx() }
     val height = with(density) { StartCallsSizes.selfViewHeight.roundToPx() }
