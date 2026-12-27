@@ -6,7 +6,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import app.chirkut.R
@@ -19,8 +18,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun rememberSaveToGallery(state: ConversationState): () -> Unit {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val save = { scope.launch { state.saveSelectedToGallery(context) } }
+    // The scope of the screen: saving clears the selection, and with it what called this.
+    val save = { state.scope.launch { state.saveSelectedToGallery(context) } }
     val askStorage = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->

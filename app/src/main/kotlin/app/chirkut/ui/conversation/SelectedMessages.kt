@@ -17,6 +17,12 @@ val ConversationState.canDeleteForEveryone: Boolean
         return link != null && ownSent && selected.any { it.delivery != Delivery.Read }
     }
 
+/** Selects a message, or lets go of it. The first one selected opens its list of actions. */
+fun ConversationState.longPress(id: String) {
+    toggle(id)
+    menuFor = id.takeIf { selectedIds == setOf(id) }
+}
+
 /** Removes the selected messages from this phone only. */
 fun ConversationState.deleteForMe() {
     val ids = selectedIds

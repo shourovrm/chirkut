@@ -24,6 +24,9 @@ class ConversationState(
     var calls by mutableStateOf(emptyList<CallHistoryEntry>())
     var selectedIds by mutableStateOf(emptySet<String>())
         private set
+
+    /** The message whose list of actions is open. */
+    var menuFor by mutableStateOf<String?>(null)
     var linkToOpen by mutableStateOf<String?>(null)
     var fileToOpen by mutableStateOf<FileContent?>(null)
     var confirmingDelete by mutableStateOf(false)
@@ -99,14 +102,6 @@ class ConversationState(
         .filter { it.id in selectedIds }
         .map { it.content }
         .filter { it is PhotoContent || it is VideoContent }
-
-    fun selectedText(): String {
-        val lines = mutableListOf<String>()
-        for (message in messages) {
-            if (message.id in selectedIds) lines += message.content.copyText()
-        }
-        return lines.filter { it.isNotEmpty() }.joinToString(separator = "\n")
-    }
 
     /** Stops a recording and a playing voice note, when the screen closes. */
     fun release() {

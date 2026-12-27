@@ -24,6 +24,7 @@
   <string name="chats_create_group">Create</string>
   <string name="media_unknown_message">This message cannot be shown</string>
   <string name="media_sending">Sending</string>
+  <string name="media_share_failed">Could not share the file. Try again.</string>
   <string name="media_failed">Not sent</string>
   <string name="media_send_failed">Could not send. Try again.</string>
   <string name="media_too_large">The file is too large. The limit is 30 MB.</string>

@@ -45,7 +45,7 @@ fun MessageItem(message: ChatMessage, state: ConversationState) {
             .background(band)
             .combinedClickable(
                 onClick = { state.tap(message) },
-                onLongClick = { state.toggle(message.id) }
+                onLongClick = { state.longPress(message.id) }
             )
             .padding(horizontal = Spacing.dp16, vertical = Spacing.dp4),
         horizontalArrangement = if (own) Arrangement.End else Arrangement.Start
@@ -54,6 +54,7 @@ fun MessageItem(message: ChatMessage, state: ConversationState) {
             ReactionPicker(message, state)
             Bubble(message, own, state)
             ReactionChips(message, state)
+            MessageMenu(message, state)
         }
     }
 }

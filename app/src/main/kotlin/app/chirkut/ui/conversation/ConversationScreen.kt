@@ -1,6 +1,5 @@
 package app.chirkut.ui.conversation
 
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -94,34 +93,15 @@ private fun ConversationTopBar(
         ChatTopBar(opened, actions)
         return
     }
-    val context = LocalContext.current
-    val saveToGallery = rememberSaveToGallery(state)
     SelectionTopBar(
         count = state.selectedIds.size,
-        actions = selectionActions(state, context),
-        optional = OptionalActions(
-            onSaveToGallery = saveToGallery.takeIf { state.selectedMedia().isNotEmpty() },
-            onInfo = state.selectedOwnMessage()?.takeIf { !opened.selfChat }?.let { id ->
-                {
-                    state.infoFor = id
-                    state.clearSelection()
-                }
-            },
-            onForward = state.forwardAction()
+        actions = SelectionActions(
+            onClose = state::clearSelection,
+            onForward = state.forwardAction(),
+            onDelete = { state.confirmingDelete = true }
         )
     )
 }
-
-private fun selectionActions(state: ConversationState, context: Context) = SelectionActions(
-    onClose = state::clearSelection,
-    onReply = state::replyToSelected,
-    onCopy = {
-        copyToClipboard(context, state.selectedText())
-        state.clearSelection()
-    },
-    onShare = { shareText(context, state.selectedText()) },
-    onDelete = { state.confirmingDelete = true }
-)
 
 @Composable
 private fun DisappearNotice(option: DisappearAfter) {

@@ -45,11 +45,10 @@ data class ChatBarActions(
     val onEndGuestChat: (() -> Unit)? = null
 )
 
+/** [onForward] is null in a sample chat, which has nothing to forward. */
 class SelectionActions(
     val onClose: () -> Unit,
-    val onReply: () -> Unit,
-    val onCopy: () -> Unit,
-    val onShare: () -> Unit,
+    val onForward: (() -> Unit)?,
     val onDelete: () -> Unit
 )
 
@@ -63,12 +62,12 @@ fun ChatTopBar(opened: OpenChat, actions: ChatBarActions) {
         },
         actions = {
             if (!opened.selfChat) {
+                BarIconButton(R.drawable.ic_call, R.string.action_call, actions.onCall)
                 BarIconButton(
                     R.drawable.ic_videocam,
                     R.string.action_video_call,
                     actions.onVideoCall
                 )
-                BarIconButton(R.drawable.ic_call, R.string.action_call, actions.onCall)
             }
             ChatMenu(actions)
         }
@@ -140,38 +139,19 @@ private fun ChatMenu(actions: ChatBarActions) {
     }
 }
 
-/**
- * The actions that only some selections have: Save to gallery for photos and videos, Info
- * for one own message, Forward in a real chat. Null hides the action.
- */
-class OptionalActions(
-    val onSaveToGallery: (() -> Unit)?,
-    val onInfo: (() -> Unit)?,
-    val onForward: (() -> Unit)?
-)
-
-/** Replaces the chat bar while messages are selected. */
+/** Replaces the chat bar while messages are selected: what can be done with several at once. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectionTopBar(count: Int, actions: SelectionActions, optional: OptionalActions) {
+fun SelectionTopBar(count: Int, actions: SelectionActions) {
     TopAppBar(
         title = { Text(count.toString()) },
         navigationIcon = {
             BarIconButton(R.drawable.ic_close, R.string.conversation_close, actions.onClose)
         },
         actions = {
-            BarIconButton(R.drawable.ic_reply, R.string.conversation_reply, actions.onReply)
-            BarIconButton(R.drawable.ic_content_copy, R.string.conversation_copy, actions.onCopy)
-            optional.onInfo?.let {
-                BarIconButton(R.drawable.ic_info, R.string.conversation_info, it)
-            }
-            optional.onSaveToGallery?.let {
-                BarIconButton(R.drawable.ic_download, R.string.conversation_save_to_gallery, it)
-            }
-            optional.onForward?.let {
+            actions.onForward?.let {
                 BarIconButton(R.drawable.ic_forward, R.string.conversation_forward, it)
             }
-            BarIconButton(R.drawable.ic_share, R.string.conversation_share, actions.onShare)
             IconButton(onClick = actions.onDelete) {
                 Icon(
                     painter = painterResource(R.drawable.ic_delete),

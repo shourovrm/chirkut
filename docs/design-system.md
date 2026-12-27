@@ -153,8 +153,12 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 
 - Chats, Calls and People are the three navigation bar destinations. Each has
   the community switcher in its app bar and one floating button.
-- Conversation: app bar with name, video and call; messages; a composer with
-  attach, a text field and a voice-note button.
+- Conversation: app bar with name, call and video; messages; a composer with one
+  text field, which holds attach and the camera, and beside it a pale voice-note
+  button. Once something is written, the solid Send takes its place and the camera
+  goes. A long press selects a message and opens a list of words beside it: Reply,
+  Copy, Save to gallery, Share, Info. The selection bar has the count, Forward and
+  Delete, which also work on several messages.
 - Announcements: notices in a list, newest first. Only an admin sees the
   New notice button.
 - Call and Incoming call: full-screen, no app bar. The photo sits in the
