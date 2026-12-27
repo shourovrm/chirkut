@@ -27,6 +27,11 @@
   <string name="how_line_private">Messages and calls are end-to-end encrypted.</string>
   <string name="call_mute">Mute</string>
   <string name="call_speaker">Speaker</string>
+  <string name="call_sound">Sound</string>
+  <string name="call_sound_wired">Headphones</string>
+  <string name="call_sound_bluetooth">Bluetooth headset</string>
+  <string name="call_sound_phone">Phone</string>
+  <string name="call_sound_chosen">In use</string>
   <string name="call_video">Video</string>
   <string name="call_end">End</string>
   <string name="call_end_call">End call</string>

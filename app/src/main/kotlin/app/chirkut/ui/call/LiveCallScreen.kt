@@ -52,7 +52,7 @@ private fun RunningCallScreen(call: CurrentCall.InCall, onLeaveScreen: () -> Uni
         onLeaveScreen = onLeaveScreen,
         onSwitchCamera = engine::switchCamera.takeIf { ownTrack != null },
         onMute = engine::setMuted,
-        onSpeaker = engine::setSpeaker,
+        onSound = engine::pickSound,
         onAdd = { adding = true },
         onEndForEveryone = { engine.hangUp(SignalMessage.EndForEveryone) }
             .takeIf { mayEndForEveryone }

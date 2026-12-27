@@ -15,10 +15,19 @@ enum class AudioRoute(val deviceTypes: Set<Int>) {
     Earpiece(setOf(AudioDeviceInfo.TYPE_BUILTIN_EARPIECE))
 }
 
-/** A headset that is connected takes the call; otherwise the person's Speaker choice decides. */
-fun chooseRoute(connected: Set<Int>, speakerRequested: Boolean): AudioRoute = when {
-    connected.any { it in AudioRoute.Wired.deviceTypes } -> AudioRoute.Wired
-    connected.any { it in AudioRoute.Bluetooth.deviceTypes } -> AudioRoute.Bluetooth
-    speakerRequested -> AudioRoute.Speaker
-    else -> AudioRoute.Earpiece
+/** Where the sound of a call goes now, and the headsets it could go to instead. */
+data class CallSound(val route: AudioRoute, val headsets: List<AudioRoute> = emptyList())
+
+fun headsetsAmong(connected: Set<Int>): List<AudioRoute> =
+    listOf(AudioRoute.Wired, AudioRoute.Bluetooth)
+        .filter { headset -> connected.any { it in headset.deviceTypes } }
+
+/**
+ * The place the person [picked], unless that is a headset that has gone. Before they pick, a
+ * headset takes the call, and without one it goes to [usual].
+ */
+fun chooseRoute(headsets: List<AudioRoute>, picked: AudioRoute?, usual: AudioRoute): AudioRoute {
+    val builtIn = picked == AudioRoute.Speaker || picked == AudioRoute.Earpiece
+    if (picked != null && (builtIn || picked in headsets)) return picked
+    return headsets.firstOrNull() ?: usual
 }

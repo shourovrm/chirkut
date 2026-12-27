@@ -75,11 +75,8 @@ class CallEngine(
         network.start()
         if (options.video) addVideo()
         addPeer(first)
-        // The speaker switch shows where the sound really goes: a headset keeps it off.
         scope.launch {
-            audio.route.collect { route ->
-                holder.change { it.copy(speaker = route == AudioRoute.Speaker) }
-            }
+            audio.sound.collect { sound -> holder.change { it.copy(sound = sound) } }
         }
         scope.launch {
             peers.ownPicture.collect { ours ->
@@ -152,7 +149,7 @@ class CallEngine(
         holder.change { it.copy(muted = muted) }
     }
 
-    fun setSpeaker(on: Boolean) = audio.setSpeaker(on)
+    fun pickSound(route: AudioRoute) = audio.pick(route)
 
     /** Sends our picture to everyone; without a camera the call goes on with sound only. */
     fun addVideo() {

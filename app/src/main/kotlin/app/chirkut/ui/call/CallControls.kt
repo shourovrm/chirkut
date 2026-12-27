@@ -94,21 +94,16 @@ private fun ControlDeck(videoOn: Boolean, status: CallStatus, actions: CallActio
     }
 }
 
-// The switches start from [switches] and follow them when they change, and answer a tap at once.
+// Mute starts from [switches] and follows them when they change, and answers a tap at once.
 @Composable
 private fun SwitchRow(videoOn: Boolean, switches: CallSwitches, actions: CallActions) {
     var muted by remember(switches.muted) { mutableStateOf(switches.muted) }
-    var speaker by remember(switches.speaker) { mutableStateOf(switches.speaker) }
     Row(modifier = Modifier.fillMaxWidth()) {
         ToggleControl(microphoneLook(muted), muted) {
             muted = it
             actions.onMute(it)
         }
-        val speakerLook = ControlLook(R.drawable.ic_volume_up, R.string.call_speaker)
-        ToggleControl(speakerLook, speaker) {
-            speaker = it
-            actions.onSpeaker(it)
-        }
+        SoundControl(switches.sound, actions.onSound)
         ToggleControl(videoLook(videoOn), videoOn) { actions.onVideo() }
         val addLook = ControlLook(R.drawable.ic_person_add, R.string.call_add)
         ActionControl(addLook, actions.onAdd)

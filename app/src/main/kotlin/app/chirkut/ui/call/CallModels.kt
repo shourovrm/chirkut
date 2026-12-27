@@ -1,7 +1,9 @@
 package app.chirkut.ui.call
 
+import app.chirkut.call.AudioRoute
 import app.chirkut.call.CallPerson
 import app.chirkut.call.CallPhase
+import app.chirkut.call.CallSound
 import org.webrtc.EglBase
 import org.webrtc.VideoTrack
 
@@ -38,12 +40,15 @@ class VideoFeed(
 /** One other person on a call screen: who, how the connection to them stands, their picture. */
 class OnCall(val party: CallParty, val phase: CallPhase, val feed: VideoFeed?)
 
-data class CallSwitches(val muted: Boolean = false, val speaker: Boolean = false)
+data class CallSwitches(
+    val muted: Boolean = false,
+    val sound: CallSound = CallSound(AudioRoute.Earpiece)
+)
 
 /**
  * What a call screen shows: the running time as text, whether low data is on, how the call
- * stands, the Mute and Speaker switches, the others in the call with their pictures, and our
- * own picture. The defaults are those of a voice call in progress.
+ * stands, the Mute switch and where the sound goes, the others in the call with their pictures,
+ * and our own picture. The defaults are those of a voice call in progress.
  */
 data class CallStatus(
     val elapsed: String,
@@ -62,7 +67,7 @@ data class CallActions(
     // Null while our camera is off.
     val onSwitchCamera: (() -> Unit)? = null,
     val onMute: (Boolean) -> Unit = {},
-    val onSpeaker: (Boolean) -> Unit = {},
+    val onSound: (AudioRoute) -> Unit = {},
     val onAdd: () -> Unit = {},
     // Null unless this person may end the call for everyone.
     val onEndForEveryone: (() -> Unit)? = null

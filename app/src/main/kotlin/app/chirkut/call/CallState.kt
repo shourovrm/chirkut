@@ -6,7 +6,7 @@ data class CallState(
     val people: List<CallParticipant> = emptyList(),
     val elapsedSeconds: Long = 0,
     val muted: Boolean = false,
-    val speaker: Boolean = false,
+    val sound: CallSound = CallSound(AudioRoute.Earpiece),
     val ownVideo: Boolean = false
 ) {
     val phase: CallPhase get() = connection.phase

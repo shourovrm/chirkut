@@ -17,8 +17,8 @@ private const val PROXIMITY_LOCK_TAG = "chirkut:proximity"
 
 /**
  * Where the sound of a call goes: the phone is put in call mode, the earpiece is used for
- * voice and the speaker for video, a headset takes over when connected, and the screen goes
- * dark at the ear. [stop] puts everything back as it was.
+ * voice and the speaker for video, a headset takes over when connected, the person can pick
+ * another place, and the screen goes dark at the ear. [stop] puts everything back as it was.
  */
 class CallAudio(context: Context) {
     private val audioManager = context.getSystemService(AudioManager::class.java)
@@ -38,29 +38,33 @@ class CallAudio(context: Context) {
         )
         .build()
     private val deviceCallback = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = updateRoute()
+        // Whoever connects a headset during a call wants to hear the call in it.
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) {
+            if (headsetsAmong(added.map { it.type }.toSet()).isNotEmpty()) picked = null
+            updateRoute()
+        }
 
         override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = updateRoute()
     }
 
     private var previousMode = AudioManager.MODE_NORMAL
-    private var speakerRequested = false
-    private val current = MutableStateFlow(AudioRoute.Earpiece)
+    private var usual = AudioRoute.Earpiece
+    private var picked: AudioRoute? = null
+    private val current = MutableStateFlow(CallSound(AudioRoute.Earpiece))
 
-    /** Where the sound goes now. */
-    val route: StateFlow<AudioRoute> = current.asStateFlow()
+    val sound: StateFlow<CallSound> = current.asStateFlow()
 
     fun start(video: Boolean) {
         previousMode = audioManager.mode
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         audioManager.requestAudioFocus(focusRequest)
         audioManager.registerAudioDeviceCallback(deviceCallback, null)
-        speakerRequested = video
+        usual = if (video) AudioRoute.Speaker else AudioRoute.Earpiece
         updateRoute()
     }
 
-    fun setSpeaker(on: Boolean) {
-        speakerRequested = on
+    fun pick(route: AudioRoute) {
+        picked = route
         updateRoute()
     }
 
@@ -76,14 +80,15 @@ class CallAudio(context: Context) {
         val connected = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             .map { it.type }
             .toSet()
-        val chosen = chooseRoute(connected, speakerRequested)
+        val headsets = headsetsAmong(connected)
+        val chosen = chooseRoute(headsets, picked, usual)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             useCommunicationDevice(chosen)
         } else {
             useLegacyRoute(chosen)
         }
         setProximity(atEar = chosen == AudioRoute.Earpiece)
-        current.value = chosen
+        current.value = CallSound(chosen, headsets)
     }
 
     @RequiresApi(Build.VERSION_CODES.S)

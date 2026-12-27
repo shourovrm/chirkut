@@ -44,13 +44,31 @@ class CallRulesTest {
     }
 
     @Test
-    fun aHeadsetTakesTheCallFromTheSpeaker() {
-        val wired = setOf(AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_BUILTIN_SPEAKER)
-        val bluetooth = setOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)
+    fun onlyHeadsetsCountAsHeadsets() {
+        val connected = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET,
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+        )
 
-        assertEquals(AudioRoute.Wired, chooseRoute(wired, speakerRequested = true))
-        assertEquals(AudioRoute.Bluetooth, chooseRoute(bluetooth, speakerRequested = true))
-        assertEquals(AudioRoute.Speaker, chooseRoute(emptySet(), speakerRequested = true))
-        assertEquals(AudioRoute.Earpiece, chooseRoute(emptySet(), speakerRequested = false))
+        assertEquals(listOf(AudioRoute.Wired, AudioRoute.Bluetooth), headsetsAmong(connected))
+    }
+
+    @Test
+    fun aHeadsetTakesTheCallUntilThePersonPicks() {
+        val headset = listOf(AudioRoute.Bluetooth)
+        val usual = AudioRoute.Speaker
+
+        assertEquals(AudioRoute.Bluetooth, chooseRoute(headset, picked = null, usual))
+        assertEquals(AudioRoute.Speaker, chooseRoute(headset, AudioRoute.Speaker, usual))
+        assertEquals(AudioRoute.Earpiece, chooseRoute(headset, AudioRoute.Earpiece, usual))
+    }
+
+    @Test
+    fun aHeadsetThatHasGoneLeavesTheUsualPlace() {
+        val usual = AudioRoute.Earpiece
+
+        assertEquals(usual, chooseRoute(emptyList(), AudioRoute.Bluetooth, usual))
+        assertEquals(usual, chooseRoute(emptyList(), picked = null, usual))
     }
 }

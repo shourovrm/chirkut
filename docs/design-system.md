@@ -159,7 +159,8 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 - Call and Incoming call: full-screen, no app bar. The photo sits in the
   centre of the watermark, the name and one state line below it. At the bottom,
   Mute, Speaker, Video and Add stand in one row, and End call has a wide button
-  of its own below them. A switch that is on is solid in the text colour. An
+  of its own below them. With a headset connected, Speaker becomes Sound and
+  opens a list of the places the sound can go. A switch that is on is solid in the text colour. An
   arrow at the top left goes back to the chats, on a locked phone only after
   unlocking. An incoming call has Decline and Answer side by side, each with its
   word inside. While more than two people are connected,
