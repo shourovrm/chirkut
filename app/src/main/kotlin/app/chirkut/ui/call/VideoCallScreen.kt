@@ -145,7 +145,7 @@ private fun VideoGroupScreen(party: CallParty, status: CallStatus, actions: Call
             if (status.weak) WeakConnectionStrip(actions.onVoiceOnly)
             VideoTiles(
                 people = status.people,
-                own = status.own,
+                own = OwnTile(status.own, status.switches.muted),
                 modifier = Modifier.weight(1f).padding(vertical = Spacing.dp8)
             )
             Fading(shown) { CallControls(status.own?.track != null, status, actions) }

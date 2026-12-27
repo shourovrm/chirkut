@@ -28,6 +28,8 @@ class CallPeers(media: CallMedia) {
 
     val all: Collection<CallPeer> get() = connections.values
 
+    val byKey: Map<String, CallPeer> get() = connections
+
     operator fun get(key: String): CallPeer? = connections[key]
 
     fun add(key: String, peer: CallPeer, serving: Job) {
@@ -96,7 +98,8 @@ class CallPeers(media: CallMedia) {
     }
 }
 
-private suspend fun CallPeer.sendOrLog(signal: SignalMessage) {
+/** Sends [signal] when it can; the call goes on without it. */
+internal suspend fun CallPeer.sendOrLog(signal: SignalMessage) {
     try {
         send(signal)
     } catch (e: CancellationException) {

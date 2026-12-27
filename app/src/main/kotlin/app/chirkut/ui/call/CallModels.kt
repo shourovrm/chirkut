@@ -37,8 +37,11 @@ class VideoFeed(
     val mirrored: Boolean = false
 )
 
+/** What a person in a call does with their microphone. */
+class Voice(val muted: Boolean, val speaking: Boolean)
+
 /** One other person on a call screen: who, how the connection to them stands, their picture. */
-class OnCall(val party: CallParty, val phase: CallPhase, val feed: VideoFeed?)
+class OnCall(val party: CallParty, val phase: CallPhase, val feed: VideoFeed?, val voice: Voice)
 
 data class CallSwitches(
     val muted: Boolean = false,

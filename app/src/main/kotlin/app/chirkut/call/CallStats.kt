@@ -58,6 +58,15 @@ class StatsSampler {
     }
 }
 
+/** The sound this connection has played so far. */
+fun RTCStatsReport.heardSound(): HeardSound {
+    val inbound = statsMap.values.firstOrNull { it.isAudio("inbound-rtp") }
+    return HeardSound(
+        energy = inbound.number("totalAudioEnergy") ?: 0.0,
+        seconds = inbound.number("totalSamplesDuration") ?: 0.0
+    )
+}
+
 private fun RTCStats.isAudio(type: String) = this.type == type && members["kind"] == "audio"
 
 private fun arrivalsIn(stats: Collection<RTCStats>): Arrivals {

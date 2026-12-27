@@ -13,6 +13,10 @@ private const val ID_BYTES = 16
 // The data of a hang-up that ends the call for everyone. A version that does not know it
 // reads a plain hang-up.
 private const val EVERYONE = "everyone"
+
+// The data of a microphone step.
+private const val MUTED = "muted"
+private const val UNMUTED = "on"
 private val random = SecureRandom()
 
 /** One step of a call as it travels inside a chat: the content of kind call. */
@@ -51,10 +55,10 @@ fun decodeCallContent(bytes: ByteArray): CallContent {
         "ringing" -> SignalMessage.Ringing
         "answer" -> SignalMessage.Answer(data)
         "candidate" -> candidateOf(data)
-        "hangup" -> hangUpOf(data)
+        "hangup" ->
+            if (data == EVERYONE) SignalMessage.EndForEveryone else SignalMessage.HangUp
         "decline" -> SignalMessage.Decline
-        "members" -> SignalMessage.Members(keysOf(JSONArray(data)))
-        else -> throw IllegalArgumentException("unknown call step $step")
+        else -> stepAmongConnected(step, data)
     }
     return CallContent(json.getString("call"), signal, json.getLong("at"))
 }
@@ -81,6 +85,7 @@ internal fun stepName(signal: SignalMessage) = when (signal) {
     SignalMessage.HangUp, SignalMessage.EndForEveryone -> "hangup"
     SignalMessage.Decline -> "decline"
     is SignalMessage.Members -> "members"
+    is SignalMessage.Microphone -> "microphone"
 }
 
 private fun stepData(signal: SignalMessage): String = when (signal) {
@@ -90,6 +95,7 @@ private fun stepData(signal: SignalMessage): String = when (signal) {
     SignalMessage.Ringing, SignalMessage.HangUp, SignalMessage.Decline -> ""
     SignalMessage.EndForEveryone -> EVERYONE
     is SignalMessage.Members -> JSONArray(signal.keys).toString()
+    is SignalMessage.Microphone -> if (signal.muted) MUTED else UNMUTED
 }
 
 private fun offerOf(json: JSONObject, sdp: String): SignalMessage.Offer {
@@ -97,8 +103,12 @@ private fun offerOf(json: JSONObject, sdp: String): SignalMessage.Offer {
     return SignalMessage.Offer(sdp, keysOf(json.optJSONArray("with")), starter)
 }
 
-private fun hangUpOf(data: String): SignalMessage =
-    if (data == EVERYONE) SignalMessage.EndForEveryone else SignalMessage.HangUp
+// The steps that only people already connected send each other.
+private fun stepAmongConnected(step: String, data: String): SignalMessage = when (step) {
+    "members" -> SignalMessage.Members(keysOf(JSONArray(data)))
+    "microphone" -> SignalMessage.Microphone(muted = data == MUTED)
+    else -> throw IllegalArgumentException("unknown call step $step")
+}
 
 private fun keysOf(array: JSONArray?): List<String> {
     if (array == null) return emptyList()

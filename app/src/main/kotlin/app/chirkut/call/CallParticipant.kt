@@ -2,11 +2,16 @@ package app.chirkut.call
 
 import org.webrtc.VideoTrack
 
-/** One other person in a call: how the connection to them stands and the picture they send. */
+/**
+ * One other person in a call: how the connection to them stands, the picture they send, and
+ * whether they are muted or speaking.
+ */
 data class CallParticipant(
     val person: CallPerson,
     val connection: CallConnection,
-    val video: VideoTrack? = null
+    val video: VideoTrack? = null,
+    val muted: Boolean = false,
+    val speaking: Boolean = false
 ) {
     val key: String get() = person.key.toHexString()
 }

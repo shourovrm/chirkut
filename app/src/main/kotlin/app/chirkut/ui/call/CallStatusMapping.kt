@@ -17,7 +17,8 @@ fun CallState.toStatus(lowData: Boolean, own: VideoFeed? = null) = CallStatus(
     switches = CallSwitches(muted, sound),
     people = others.map { person ->
         val feed = own?.let { VideoFeed(person.video, it.egl) }
-        OnCall(person.person.toParty(), person.connection.phase, feed)
+        val voice = Voice(person.muted, person.speaking)
+        OnCall(person.person.toParty(), person.connection.phase, feed, voice)
     },
     own = own,
     weak = weak

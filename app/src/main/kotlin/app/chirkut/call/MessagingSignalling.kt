@@ -75,6 +75,6 @@ private val SignalMessage.delivery: Delivery
         is SignalMessage.Offer, is SignalMessage.Answer -> Delivery.Urgent
         SignalMessage.HangUp, SignalMessage.EndForEveryone, SignalMessage.Decline ->
             Delivery.Urgent
-        SignalMessage.Ringing, is SignalMessage.Candidate, is SignalMessage.Members ->
-            Delivery.Quiet
+        SignalMessage.Ringing, is SignalMessage.Candidate, is SignalMessage.Members,
+        is SignalMessage.Microphone -> Delivery.Quiet
     }

@@ -60,6 +60,20 @@ class CallStateHolder(
         current.value = current.value.copy(people = people)
     }
 
+    /** Whether the person whose hex key is [key] turned their microphone off. */
+    @Synchronized
+    fun setMuted(key: String, muted: Boolean) {
+        val people = current.value.people.map { if (it.key == key) it.copy(muted = muted) else it }
+        current.value = current.value.copy(people = people)
+    }
+
+    /** Marks those whose hex keys are in [keys] as speaking, and nobody else. */
+    @Synchronized
+    fun setSpeaking(keys: Set<String>) {
+        val people = current.value.people.map { it.copy(speaking = it.key in keys) }
+        current.value = current.value.copy(people = people)
+    }
+
     /** Called every second: lets the grace time run out and moves the running time on. */
     fun tick() {
         dispatch(CallEvent.Tick)

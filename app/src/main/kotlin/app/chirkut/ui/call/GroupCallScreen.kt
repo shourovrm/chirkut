@@ -27,7 +27,7 @@ import app.chirkut.ui.theme.callColors
 private const val PER_ROW = 2
 
 /** One place in a voice call with several people: a photo, a name and how they stand. */
-private class Place(val party: CallParty, val name: String, val line: String)
+private class Place(val party: CallParty, val name: String, val line: String, val speaking: Boolean)
 
 /**
  * A voice call with several people: the person called first names the call at the top,
@@ -36,10 +36,10 @@ private class Place(val party: CallParty, val name: String, val line: String)
  */
 @Composable
 fun GroupCallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
-    val places = status.people.map { Place(it.party, it.party.name, personLine(it.phase)) }
+    val places = status.people.map { placeOf(it) }
     val own = rememberOwnParty()
     val ownLine = if (status.switches.muted) stringResource(R.string.call_muted) else ""
-    val ownPlace = own?.let { Place(it, stringResource(R.string.call_you), ownLine) }
+    val ownPlace = own?.let { Place(it, stringResource(R.string.call_you), ownLine, false) }
     val everyone = listOfNotNull(ownPlace).let { places + it }
     CallGround {
         CallHeader(party, status, actions)
@@ -61,6 +61,14 @@ fun GroupCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
     }
 }
 
+@Composable
+private fun placeOf(person: OnCall): Place {
+    val connection = personLine(person.phase)
+    val muted = connection.isEmpty() && person.voice.muted
+    val line = if (muted) stringResource(R.string.call_muted) else connection
+    return Place(person.party, person.party.name, line, person.voice.speaking)
+}
+
 /** The line under a person in a call: still being called, or their connection coming back. */
 @Composable
 fun personLine(phase: CallPhase): String = when (phase) {
@@ -78,8 +86,11 @@ private fun PlaceView(place: Place, modifier: Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.dp4)
     ) {
-        PersonAvatar(place.party.memberKey, Sizes.largeAvatar) {
-            Avatar(place.party.initials, place.party.colorIndex, Sizes.largeAvatar)
+        val outlined = Modifier.speakingOutline(place.speaking, MaterialTheme.shapes.medium)
+        Box(modifier = outlined) {
+            PersonAvatar(place.party.memberKey, Sizes.largeAvatar) {
+                Avatar(place.party.initials, place.party.colorIndex, Sizes.largeAvatar)
+            }
         }
         Text(
             text = place.name,

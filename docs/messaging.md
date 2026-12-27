@@ -108,7 +108,7 @@ milliseconds) and `"kind"`:
 | `skin` | `skin`: the id of the chat's skin. Any member may set it. In the announcements chat only an admin may, and it is the skin of the whole community |
 | `notice` | `title`, `details`, optional `event` or `poll` |
 | `contact` | `code`: the sender's own contact code, for a person in another community |
-| `call` | `call` (an id), `step` (offer, ringing, answer, candidate, hangup, decline, members), `data`; optional `with` and `starter` on an offer |
+| `call` | `call` (an id), `step` (offer, ringing, answer, candidate, hangup, decline, members, microphone), `data`; optional `with` and `starter` on an offer |
 
 A content of kind `call` is handed to the call engine and not stored. The phone
 that is called sends `ringing` when it starts to ring.
@@ -129,6 +129,9 @@ sends a `members` step to everyone it is connected with; its `data` is a
 JSON array of their hex keys. A phone that learns of someone it has not met
 connects to them if its own key is the lower of the two, and the other phone
 answers that offer without ringing, because the call id is the one it is in.
+A phone sends a `microphone` step with the `data` `muted` or `on` when its
+microphone is turned off or on, and to whoever connects while it is off. An
+older version leaves the step out.
 
 ## Files
 

@@ -83,8 +83,9 @@ class CallPeer(
             SignalMessage.Ringing -> onEvent(CallEvent.Rang)
             SignalMessage.HangUp, SignalMessage.EndForEveryone -> onEvent(CallEvent.HungUp)
             SignalMessage.Decline -> onEvent(CallEvent.Declined)
-            // The call center introduces the people a Members step names.
-            is SignalMessage.Members -> Unit
+            // The call center introduces the people a Members step names, and the engine notes
+            // who is muted.
+            is SignalMessage.Members, is SignalMessage.Microphone -> Unit
         }
     }
 

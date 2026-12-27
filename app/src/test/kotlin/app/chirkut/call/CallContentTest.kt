@@ -62,6 +62,15 @@ class CallContentTest {
     }
 
     @Test
+    fun theMicrophoneStepSaysWhetherItIsOff() {
+        val off = SignalMessage.Microphone(muted = true)
+        val on = SignalMessage.Microphone(muted = false)
+
+        assertEquals(off, roundTrip(off).signal)
+        assertEquals(on, roundTrip(on).signal)
+    }
+
+    @Test
     fun hangUpAndDeclineAreTheirOwnSteps() {
         assertEquals(SignalMessage.Ringing, roundTrip(SignalMessage.Ringing).signal)
         assertEquals(SignalMessage.HangUp, roundTrip(SignalMessage.HangUp).signal)

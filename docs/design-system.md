@@ -171,6 +171,8 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   own picture starts at the bottom right, with the switch camera button on it. With
   more than one other person, everyone has a tile, ours too. On a weak connection a
   strip (#FFF3C4 with #2E2500) offers Voice only, which stops the pictures both ways.
+- In a call with several people, an outline in `primary` marks who speaks, and a
+  crossed microphone, or Muted under the photo, who is muted.
 - During a call, a bar in the primary colour under the app bar of Chats, Calls
   and People names the call and its state. A tap on it returns to the call.
 - Without a call, a bar in `primaryContainer` in the same place offers a new

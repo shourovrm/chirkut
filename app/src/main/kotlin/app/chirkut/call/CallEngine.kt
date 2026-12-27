@@ -12,6 +12,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
@@ -78,6 +79,11 @@ class CallEngine(
                 holder.change { it.copy(ownVideo = ours != null) }
             }
         }
+        scope.launch {
+            state.map { it.muted }.distinctUntilChanged().drop(1).collect { muted ->
+                peers.sendToAll(SignalMessage.Microphone(muted))
+            }
+        }
         if (!isIncoming) {
             scope.launch {
                 state.map { it.phase }.distinctUntilChanged().collect { tones.play(it) }
@@ -101,7 +107,12 @@ class CallEngine(
         }
         holder.add(link.person, CallConnection(firstPhase))
         val serving = scope.launch(start = CoroutineStart.LAZY) {
-            launch { link.signalling.incoming.collect { peer.receive(it) } }
+            launch {
+                link.signalling.incoming.collect { step ->
+                    if (step is SignalMessage.Microphone) holder.setMuted(key, step.muted)
+                    peer.receive(step)
+                }
+            }
             launch { peer.remoteVideo.collect { holder.setVideo(key, it) } }
             peer.sent.limitAudio(audioBitrateLimit(options.lowData, network.isMetered))
             peer.start(voice.track(), peers.ownPicture.value, peers.pictureBitrate())
@@ -151,6 +162,10 @@ class CallEngine(
         if (after.phase == CallPhase.Connected && before.phase != CallPhase.Connected) {
             val connected = state.value.others.filter { it.connection.phase == CallPhase.Connected }
             scope.launch { peers.introduce(connected.map { it.key }) }
+            // Whoever connects later has not been told that this phone is muted.
+            if (state.value.muted) {
+                scope.launch { peers[key]?.sendOrLog(SignalMessage.Microphone(muted = true)) }
+            }
         }
         val left = after.phase == CallPhase.Ended && before.phase != CallPhase.Ended
         if (left && state.value.phase != CallPhase.Ended) scope.launch { peers.drop(key) }

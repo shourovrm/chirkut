@@ -35,6 +35,9 @@ sealed interface SignalMessage {
      * connects to anyone it has not met yet, so that everyone in the call meets everyone.
      */
     data class Members(val keys: List<String>) : SignalMessage
+
+    /** The sender turned their microphone off or on. An older version leaves it out. */
+    data class Microphone(val muted: Boolean) : SignalMessage
 }
 
 /** The way messages reach the other phone. Nothing implements it for real yet. */
