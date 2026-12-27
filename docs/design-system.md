@@ -30,6 +30,7 @@ Wallpaper-based dynamic colour is off: the palette below is the brand.
 |---|---|---|---|
 | surface | #FAF8F3 | #0F1A1A | screen ground, app bar |
 | surfaceContainerLowest | #FFFFFF | #182626 | other people's messages, text fields |
+| surfaceContainerLow | #FAF8F3 | #152222 | bottom sheets |
 | surfaceContainer | #F2EEE5 | #152222 | navigation bar |
 | surfaceContainerHigh | #EEEAE0 | #223333 | file icon, poll track |
 | onSurface | #162524 | #E3EEEC | text |
