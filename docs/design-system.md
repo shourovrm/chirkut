@@ -153,12 +153,19 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 
 - Chats, Calls and People are the three navigation bar destinations. Each has
   the community switcher in its app bar and one floating button.
+- Chats: a pale strip with the last notice of a community, only where one was posted,
+  then the chats. A call with a person counts as the latest event of their chat, and
+  missed calls not looked at yet count as unread. Announcements has a row in People.
+- Calls: a heading for each day. Calls in a row with one person and one result share a
+  row with their count. The pale button at the end calls back.
 - Conversation: app bar with name, call and video; messages; a composer with one
   text field, which holds attach and the camera, and beside it a pale voice-note
   button. Once something is written, the solid Send takes its place and the camera
   goes. A long press selects a message and opens a list of words beside it: Reply,
   Copy, Save to gallery, Share, Info. The selection bar has the count, Forward and
-  Delete, which also work on several messages.
+  Delete, which also work on several messages. Each day has a heading. Three or more
+  answered calls in a row fold into one line that a tap opens. Missed calls in a row
+  share a line that stands out and has Call back.
 - Announcements: notices in a list, newest first. Only an admin sees the
   New notice button.
 - Call and Incoming call: full-screen, no app bar. The photo sits in the

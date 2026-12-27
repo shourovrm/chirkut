@@ -9,9 +9,14 @@ import app.chirkut.messaging.PhotoBody
 import app.chirkut.messaging.VideoBody
 import app.chirkut.messaging.VoiceBody
 import app.chirkut.messaging.decodeContent
+import app.chirkut.sample.CallDirection
 import app.chirkut.sample.ChatSummary
+import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.ChatListRow
+import app.chirkut.ui.calls.direction
+import app.chirkut.ui.calls.kindLabel
+import app.chirkut.ui.calls.resultText
 import app.chirkut.ui.conversation.colorIndexOf
 import app.chirkut.ui.conversation.plainText
 import org.json.JSONException
@@ -29,6 +34,36 @@ fun ChatListRow.toSummary(context: Context): ChatSummary {
         lineIcon = content?.let { iconOf(it) },
         unread = facts.unread
     )
+}
+
+/**
+ * The row of a chat with [calls], those with its person, newest first. A call that came after
+ * the last message is what the row tells about.
+ */
+fun ChatListRow.toItem(context: Context, calls: List<CallHistoryEntry>): ChatListItem {
+    val lastMessageAt = last.lastAt ?: 0
+    val call = calls.firstOrNull()?.takeIf { it.timing.startedAtMillis > lastMessageAt }
+    if (call == null) return ChatListItem(id, toSummary(context), lastMessageAt)
+    val notSeen = calls.takeWhile { it.timing.missed && !it.seen }.size
+    val missed = notSeen.coerceAtLeast(1)
+    val summary = toSummary(context).copy(
+        lastLine = if (call.timing.missed) {
+            context.resources.getQuantityString(R.plurals.calls_missed, missed, missed)
+        } else {
+            call.resultText(context, call.kindLabel())
+        },
+        time = formatChatTime(context, call.timing.startedAtMillis),
+        lineIcon = iconOf(call),
+        unread = facts.unread + notSeen
+    )
+    return ChatListItem(id, summary, call.timing.startedAtMillis)
+}
+
+@DrawableRes
+private fun iconOf(call: CallHistoryEntry): Int = when (call.direction()) {
+    CallDirection.Missed -> R.drawable.ic_call_missed
+    CallDirection.Incoming -> R.drawable.ic_call_received
+    CallDirection.Outgoing -> R.drawable.ic_call_made
 }
 
 @DrawableRes

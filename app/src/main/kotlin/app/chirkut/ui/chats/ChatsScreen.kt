@@ -30,7 +30,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
 import app.chirkut.community.JoinedCommunity
 import app.chirkut.sample.ChatSummary
-import app.chirkut.ui.components.IconBlock
+import app.chirkut.ui.components.RowName
+import app.chirkut.ui.components.Strip
+import app.chirkut.ui.components.StripBar
 import app.chirkut.ui.start.rememberCommunities
 import app.chirkut.ui.start.rememberJoinedCommunities
 import app.chirkut.ui.theme.Sizes
@@ -62,7 +64,7 @@ fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
         LazyColumn {
             items(usable.filter { it.record.home.moveNotice }) { moved -> MovedRow(moved, several) }
             items(lists) { list ->
-                AnnouncementsRow(list, several) {
+                NoticeStrip(list, several) {
                     communities.show(list.community.service)
                     actions.onOpenAnnouncements()
                 }
@@ -124,17 +126,18 @@ private fun CommunityName(community: JoinedCommunity) {
     Text(community.record.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
+// The last notice of a community. It takes no room where nothing was posted.
 @Composable
-private fun AnnouncementsRow(list: CommunityChats, several: Boolean, onClick: () -> Unit) {
-    val line = list.content.announcements
-    ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
-        overlineContent = if (several) ({ CommunityName(list.community) }) else null,
-        headlineContent = { Text(stringResource(R.string.announcements)) },
-        supportingContent = { Text(line.lastLine, maxLines = 1) },
-        leadingContent = { IconBlock(R.drawable.ic_campaign) },
-        trailingContent = { TimeAndUnread(line.time, line.unread) }
-    )
+private fun NoticeStrip(list: CommunityChats, several: Boolean, onClick: () -> Unit) {
+    val notice = list.content.notice ?: return
+    val source = if (several) {
+        list.community.record.name
+    } else {
+        stringResource(R.string.announcements)
+    }
+    StripBar(Strip(R.drawable.ic_campaign, notice.title, source), onClick) {
+        UnreadBadge(notice.unread)
+    }
 }
 
 @Composable
@@ -143,7 +146,7 @@ internal fun ChatRow(row: CommunityChat, several: Boolean, onClick: () -> Unit) 
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
         overlineContent = if (several) ({ CommunityName(row.community) }) else null,
-        headlineContent = { Text(chat.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { RowName(chat.name) },
         supportingContent = { LastLine(chat) },
         leadingContent = { ChatAvatar(chat, row.item.openId, row.community.service) },
         trailingContent = { TimeAndUnread(chat.time, chat.unread) }
@@ -180,13 +183,17 @@ private fun TimeAndUnread(time: String, unread: Int) {
         verticalArrangement = Arrangement.spacedBy(Spacing.dp4)
     ) {
         Text(time, style = MaterialTheme.typography.labelSmall)
-        if (unread > 0) {
-            Badge(
-                containerColor = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary
-            ) {
-                Text(unread.toString())
-            }
-        }
+        UnreadBadge(unread)
+    }
+}
+
+@Composable
+private fun UnreadBadge(count: Int) {
+    if (count == 0) return
+    Badge(
+        containerColor = MaterialTheme.colorScheme.tertiary,
+        contentColor = MaterialTheme.colorScheme.onTertiary
+    ) {
+        Text(count.toString())
     }
 }

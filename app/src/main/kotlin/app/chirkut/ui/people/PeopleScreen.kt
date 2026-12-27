@@ -14,11 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
 import app.chirkut.sample.Member
 import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.components.MemberAvatar
+import app.chirkut.ui.components.RowName
 import app.chirkut.ui.theme.Spacing
 
 @Composable
@@ -28,6 +28,7 @@ fun PeopleScreen(modifier: Modifier = Modifier, actions: PeopleActions = PeopleA
     val (admins, others) = roster.members.partition { roster.isAdmin(it) }
     LazyColumn(modifier) {
         if (waiting > 0) item { WaitingRow(waiting, actions.onOpenApprovals) }
+        item { AnnouncementsRow(actions.onOpenAnnouncements) }
         item { SectionHeader(stringResource(R.string.section_admins)) }
         items(admins) { id ->
             MemberRow(roster.member(id), roster.supportingLine(id)) { actions.onOpenMember(id) }
@@ -56,6 +57,16 @@ private fun WaitingRow(count: Int, onClick: () -> Unit) {
     )
 }
 
+// Chats shows a community's last notice only, so the way to post the first one is here.
+@Composable
+private fun AnnouncementsRow(onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.announcements)) },
+        modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = { IconBlock(R.drawable.ic_campaign) }
+    )
+}
+
 @Composable
 internal fun SectionHeader(title: String) {
     Text(
@@ -78,7 +89,7 @@ private fun Roster.supportingLine(id: Int): Int? = when {
 @Composable
 private fun MemberRow(member: Member, @StringRes line: Int?, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(member.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { RowName(member.name) },
         modifier = Modifier.clickable(onClick = onClick),
         supportingContent = line?.let { { Text(stringResource(it)) } },
         leadingContent = { MemberAvatar(member) },

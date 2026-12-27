@@ -33,8 +33,16 @@ class StoredChat(
 
 class LastMessage(val lastContent: String?, val lastAt: Long?)
 
-/** [unread] counts the messages of others that come after the last one this member read. */
-class RowFacts(val disappearAfterMillis: Long, val memberCount: Int, val unread: Int)
+/**
+ * [unread] counts the messages of others that come after the last one this member read.
+ * [personKey] is whom a chat with one person is with.
+ */
+class RowFacts(
+    val disappearAfterMillis: Long,
+    val memberCount: Int,
+    val unread: Int,
+    val personKey: String?
+)
 
 /** What the chat list shows of one chat. */
 class ChatListRow(
@@ -50,6 +58,8 @@ interface ChatDao {
     @Query(
         "SELECT c.id AS id, c.title AS title, c.kind AS kind, " +
             "c.disappearAfterMillis AS disappearAfterMillis, " +
+            "(SELECT memberKey FROM chat_member WHERE chatId = c.id AND c.kind = 'Person' " +
+            "AND memberKey != :ownKey LIMIT 1) AS personKey, " +
             "(SELECT COUNT(*) FROM chat_member WHERE chatId = c.id) AS memberCount, " +
             "(SELECT contentJson FROM message WHERE chatId = c.id " +
             "ORDER BY sentAt DESC LIMIT 1) AS lastContent, " +

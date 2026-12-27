@@ -233,5 +233,6 @@ private fun chatsActions(navController: NavHostController) = ChatsActions(
 
 private fun peopleActions(navController: NavHostController) = PeopleActions(
     onOpenMember = { navController.navigate(memberRoute(it)) },
-    onOpenApprovals = { navController.navigate(ROUTE_APPROVALS) }
+    onOpenApprovals = { navController.navigate(ROUTE_APPROVALS) },
+    onOpenAnnouncements = { navController.navigate(ANNOUNCEMENTS_ROUTE) }
 )

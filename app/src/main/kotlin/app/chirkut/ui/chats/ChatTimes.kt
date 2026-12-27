@@ -2,7 +2,10 @@ package app.chirkut.ui.chats
 
 import android.content.Context
 import android.text.format.DateUtils
+import app.chirkut.R
+import app.chirkut.ui.calls.formatCallTime
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -12,11 +15,10 @@ private val ClockFormat = DateTimeFormatter.ofPattern("H:mm")
 fun formatClock(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(ClockFormat)
 
-/** The time on a chat row: the clock for today, otherwise a short date such as 12 Nov. */
+/** The time on a chat row, in the same words as the time of a call. */
 fun formatChatTime(context: Context, millis: Long): String {
-    if (DateUtils.isToday(millis)) return formatClock(millis)
-    val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_ALL
-    return DateUtils.formatDateTime(context, millis, flags)
+    val at = LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault())
+    return formatCallTime(at, LocalDateTime.now(), context.getString(R.string.calls_yesterday))
 }
 
 /** The date and time of a notice, for example Today, 9:12. */
