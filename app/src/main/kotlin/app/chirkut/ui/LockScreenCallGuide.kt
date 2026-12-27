@@ -13,9 +13,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.chirkut.R
 import app.chirkut.media.startIfPossible
 import app.chirkut.settings.AppSettings
@@ -45,33 +49,37 @@ private fun blocksLockScreenCalls(context: Context): Boolean {
 }
 
 /**
- * Asks once, on a phone that keeps calls off the lock screen, to allow them there. It waits for
- * the Autostart guide, so only one shows at a time, and for the end of a call.
+ * Asks, on a phone that keeps calls off the lock screen, to allow them there, until they are
+ * allowed or the person says not now. It waits for the Autostart guide, so only one shows at a
+ * time, and for the end of a call.
  */
 @Composable
 fun LockScreenCallGuide(settings: AppSettings, repository: SettingsRepository) {
     val context = LocalContext.current
     val community by rememberCommunity()
+    var blocked by remember { mutableStateOf(blocksLockScreenCalls(context)) }
+    // The person may come back from the phone's settings with the switch on, or still off.
+    LifecycleResumeEffect(Unit) {
+        blocked = blocksLockScreenCalls(context)
+        onPauseOrDispose {}
+    }
     val autostartFirst = phoneNeedsAutostart && !settings.autostartGuideShown
     if (settings.lockScreenCallGuideShown || autostartFirst || community == null) return
-    if (isInCall() || !blocksLockScreenCalls(context)) return
+    if (isInCall() || !blocked) return
     val scope = rememberCoroutineScope()
-    val done: () -> Unit = {
+    val notNow: () -> Unit = {
         scope.launch { repository.update { it.copy(lockScreenCallGuideShown = true) } }
     }
     AlertDialog(
-        onDismissRequest = done,
+        onDismissRequest = notNow,
         title = { Text(stringResource(R.string.phone_lock_screen_calls)) },
         text = { Text(stringResource(R.string.phone_lock_screen_calls_text)) },
         dismissButton = {
-            TextButton(onClick = done) { Text(stringResource(R.string.phone_autostart_later)) }
+            TextButton(onClick = notNow) { Text(stringResource(R.string.phone_autostart_later)) }
         },
         confirmButton = {
             Button(
-                onClick = {
-                    openLockScreenCallSettings(context)
-                    done()
-                },
+                onClick = { openLockScreenCallSettings(context) },
                 shape = MaterialTheme.shapes.medium
             ) { Text(stringResource(R.string.phone_autostart_open)) }
         }

@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -16,14 +17,23 @@ private const val TAG = "CallRinger"
 private const val BUZZ_MILLIS = 800L
 private const val PAUSE_MILLIS = 800L
 private const val REPEAT_FROM_START = 0
+private const val SCREEN_LOCK_TAG = "chirkut:ringing"
 
-/** The sound and the vibration of an incoming call, following the saved settings. */
+/** The sound, the vibration and the lit screen of an incoming call, following the settings. */
 class CallRinger(private val context: Context) {
     private val vibrator = context.getSystemService(Vibrator::class.java)
     private var player: MediaPlayer? = null
 
+    // Where the phone does not let the app open over the lock screen, the notification alone
+    // leaves the screen dark, and a call to a phone that lies there is not seen.
+    private val screen = context.getSystemService(PowerManager::class.java).newWakeLock(
+        PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP,
+        SCREEN_LOCK_TAG
+    )
+
     fun start(settings: AppSettings, now: LocalTime, callerKnown: Boolean) {
         if (ringMode(settings, now, callerKnown) == RingMode.Silent) return
+        screen.acquire(RING_MILLIS)
         playTone(settings.ringtone)
         if (settings.vibrate) {
             val pattern = longArrayOf(0L, BUZZ_MILLIS, PAUSE_MILLIS)
@@ -35,6 +45,7 @@ class CallRinger(private val context: Context) {
         player?.release()
         player = null
         vibrator.cancel()
+        if (screen.isHeld) screen.release()
     }
 
     // An empty setting is the app's own tone, which is the phone's default ringtone.
