@@ -3,8 +3,6 @@ package app.chirkut.ui.conversation
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,6 +10,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.ui.components.ActionButton
+import app.chirkut.ui.components.LossButton
 
 /** The attach sheets, and the questions and sheets about messages, when one is showing. */
 @Composable
@@ -47,20 +47,16 @@ private fun LinkDialog(address: String, state: ConversationState) {
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    if (!openLink(context, address)) state.notice = R.string.media_no_app
-                    onDismiss()
-                },
-                shape = MaterialTheme.shapes.medium
-            ) {
-                Text(stringResource(R.string.conversation_open))
+            ActionButton(R.string.conversation_open) {
+                if (!openLink(context, address)) state.notice = R.string.media_no_app
+                onDismiss()
             }
         }
     )
 }
 
-// Delete for everyone shows only when it can still reach someone who has not seen it.
+// Delete for everyone shows only when it can still reach someone who has not seen it. It is
+// then the action, and Delete for me the lesser choice.
 @Composable
 private fun DeleteDialog(state: ConversationState) {
     val forEveryone = state.canDeleteForEveryone
@@ -75,16 +71,21 @@ private fun DeleteDialog(state: ConversationState) {
         },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                if (forEveryone) {
-                    TextButton(onClick = {
-                        state.deleteForEveryone()
-                        close()
-                    }) { Text(stringResource(R.string.conversation_delete_for_everyone)) }
-                }
-                TextButton(onClick = {
+                val deleteForMe = {
                     state.deleteForMe()
                     close()
-                }) { Text(stringResource(R.string.conversation_delete_for_me)) }
+                }
+                if (forEveryone) {
+                    LossButton(R.string.conversation_delete_for_everyone) {
+                        state.deleteForEveryone()
+                        close()
+                    }
+                    TextButton(onClick = deleteForMe) {
+                        Text(stringResource(R.string.conversation_delete_for_me))
+                    }
+                } else {
+                    LossButton(R.string.conversation_delete_for_me, deleteForMe)
+                }
                 TextButton(onClick = close) { Text(stringResource(R.string.conversation_cancel)) }
             }
         }

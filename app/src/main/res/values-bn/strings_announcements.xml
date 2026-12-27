@@ -3,7 +3,7 @@
   <string name="notice_new">নতুন নোটিশ</string>
   <string name="notice_post">পোস্ট করুন</string>
   <string name="notice_close">বন্ধ করুন</string>
-  <string name="notice_ok">ঠিক আছে</string>
+  <string name="notice_set_date">তারিখ দিন</string>
   <string name="notice_cancel">বাতিল</string>
   <string name="notice_field_title">শিরোনাম</string>
   <string name="notice_field_details">বিবরণ</string>

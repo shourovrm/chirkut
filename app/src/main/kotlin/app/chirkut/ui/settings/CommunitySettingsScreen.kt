@@ -42,12 +42,7 @@ fun CommunitySettingsScreen(communityName: String, nav: SettingsNav, actions: Co
         if (community?.standingOf() == Standing.Admin) AdminRows(nav)
     }
     if (leaving) {
-        val request = ConfirmRequest(
-            title = stringResource(R.string.settings_leave_title, name),
-            confirmLabel = R.string.settings_leave,
-            onConfirm = { actions.onLeave(name) }
-        )
-        ConfirmDialog(request, onDismiss = { leaving = false })
+        LeaveDialog(name, onLeave = { actions.onLeave(name) }, onDismiss = { leaving = false })
     }
 }
 

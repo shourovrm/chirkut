@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.messaging.Contact
 import app.chirkut.messaging.otherPersonOf
+import app.chirkut.ui.components.LossButton
 import kotlinx.coroutines.launch
 
 /**
@@ -52,9 +53,7 @@ private fun RemoveContactDialog(name: String, onRemove: () -> Unit, onDismiss: (
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.contact_remove_title, name)) },
         text = { Text(stringResource(R.string.people_block_body)) },
-        confirmButton = {
-            TextButton(onClick = onRemove) { Text(stringResource(R.string.contact_remove)) }
-        },
+        confirmButton = { LossButton(R.string.contact_remove, onRemove) },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.people_cancel)) }
         }

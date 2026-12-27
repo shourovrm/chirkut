@@ -8,8 +8,6 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +19,7 @@ import app.chirkut.R
 import app.chirkut.media.startIfPossible
 import app.chirkut.settings.AppSettings
 import app.chirkut.settings.SettingsRepository
+import app.chirkut.ui.components.ActionButton
 import app.chirkut.ui.start.rememberCommunity
 import kotlinx.coroutines.launch
 
@@ -107,13 +106,10 @@ fun AutostartGuide(settings: AppSettings, repository: SettingsRepository) {
             TextButton(onClick = done) { Text(stringResource(R.string.phone_autostart_later)) }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    openAutostartSettings(context)
-                    done()
-                },
-                shape = MaterialTheme.shapes.medium
-            ) { Text(stringResource(R.string.phone_autostart_open)) }
+            ActionButton(R.string.phone_autostart_open) {
+                openAutostartSettings(context)
+                done()
+            }
         }
     )
 }

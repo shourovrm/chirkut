@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.community.fromBase64Url
+import app.chirkut.ui.components.ActionButton
 import app.chirkut.ui.start.rememberCommunityService
 
 /** Shows the name chosen on this phone for a member, and changes it. */
@@ -57,9 +58,7 @@ private fun CustomNameDialog(shown: String, ownName: String, answer: (String?) -
                 singleLine = true
             )
         },
-        confirmButton = {
-            TextButton(onClick = { answer(name) }) { Text(stringResource(R.string.people_save)) }
-        },
+        confirmButton = { ActionButton(R.string.people_save) { answer(name) } },
         dismissButton = {
             TextButton(onClick = { answer(null) }) { Text(stringResource(R.string.people_cancel)) }
         }

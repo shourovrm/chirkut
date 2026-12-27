@@ -5,8 +5,6 @@ import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +16,7 @@ import app.chirkut.media.StoredAttachment
 import app.chirkut.media.mimeType
 import app.chirkut.media.preparePhoto
 import app.chirkut.media.prepareVideo
+import app.chirkut.ui.components.ActionButton
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -52,11 +51,8 @@ fun SendFileQuestion(state: ConversationState) {
             }
         },
         confirmButton = {
-            Button(
-                onClick = { scope.launch { state.sendCleaned(context, checked) } },
-                shape = MaterialTheme.shapes.medium
-            ) {
-                Text(stringResource(R.string.media_clean_and_send))
+            ActionButton(R.string.media_clean_and_send) {
+                scope.launch { state.sendCleaned(context, checked) }
             }
         }
     )

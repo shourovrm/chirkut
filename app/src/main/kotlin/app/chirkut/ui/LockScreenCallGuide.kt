@@ -7,8 +7,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +22,7 @@ import app.chirkut.R
 import app.chirkut.media.startIfPossible
 import app.chirkut.settings.AppSettings
 import app.chirkut.settings.SettingsRepository
+import app.chirkut.ui.components.ActionButton
 import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.update.isInCall
 import kotlinx.coroutines.launch
@@ -78,10 +77,7 @@ fun LockScreenCallGuide(settings: AppSettings, repository: SettingsRepository) {
             TextButton(onClick = notNow) { Text(stringResource(R.string.phone_autostart_later)) }
         },
         confirmButton = {
-            Button(
-                onClick = { openLockScreenCallSettings(context) },
-                shape = MaterialTheme.shapes.medium
-            ) { Text(stringResource(R.string.phone_autostart_open)) }
+            ActionButton(R.string.phone_autostart_open) { openLockScreenCallSettings(context) }
         }
     )
 }

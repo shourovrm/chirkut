@@ -5,11 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,7 +47,10 @@ private fun BlockedRow(id: Int, roster: Roster) {
         headlineContent = { Text(member.name) },
         leadingContent = { MemberAvatar(member) },
         trailingContent = {
-            TextButton(onClick = { roster.unblock(id) }) {
+            FilledTonalButton(
+                onClick = { roster.unblock(id) },
+                shape = MaterialTheme.shapes.medium
+            ) {
                 Text(stringResource(R.string.phone_unblock))
             }
         }

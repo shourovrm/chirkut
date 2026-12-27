@@ -26,21 +26,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
 import app.chirkut.R
+import app.chirkut.ui.components.ActionButton
+import app.chirkut.ui.components.LossButton
 import app.chirkut.ui.theme.Spacing
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun ConfirmDialog(request: ConfirmRequest, onDismiss: () -> Unit) {
+fun LeaveDialog(communityName: String, onLeave: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(request.title) },
-        confirmButton = {
-            TextButton(onClick = request.onConfirm) {
-                Text(stringResource(request.confirmLabel))
-            }
-        },
+        title = { Text(stringResource(R.string.settings_leave_title, communityName)) },
+        confirmButton = { LossButton(R.string.settings_leave, onLeave) },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }
         }
@@ -90,8 +88,8 @@ private fun TimeDialog(initial: LocalTime, onPick: (LocalTime) -> Unit, onDismis
                     TextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.settings_cancel))
                     }
-                    TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) {
-                        Text(stringResource(R.string.settings_ok))
+                    ActionButton(R.string.set_time) {
+                        onPick(LocalTime.of(state.hour, state.minute))
                     }
                 }
             }

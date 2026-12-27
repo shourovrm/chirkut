@@ -33,6 +33,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.sample.Member
+import app.chirkut.ui.components.ActionButton
+import app.chirkut.ui.components.LossButton
 import app.chirkut.ui.components.MemberAvatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
@@ -186,7 +188,11 @@ private fun ChangeDialog(change: MemberChange, name: String, answer: (Boolean) -
     AlertDialog(
         onDismissRequest = { answer(false) },
         confirmButton = {
-            TextButton(onClick = { answer(true) }) { Text(stringResource(change.label)) }
+            if (change.destructive) {
+                LossButton(change.label) { answer(true) }
+            } else {
+                ActionButton(change.label) { answer(true) }
+            }
         },
         dismissButton = {
             TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.people_cancel)) }

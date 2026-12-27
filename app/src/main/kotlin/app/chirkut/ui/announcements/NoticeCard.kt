@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.ui.components.ActionButton
 import app.chirkut.ui.theme.AvatarColors
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
@@ -129,9 +130,7 @@ private fun ReportDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.notice_report_title)) },
         text = { Text(stringResource(R.string.notice_report_text)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(R.string.notice_report_confirm))
-            }
+            ActionButton(R.string.notice_report_confirm, onClick = onConfirm)
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.notice_cancel)) }

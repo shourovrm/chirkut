@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,12 +18,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -175,26 +175,29 @@ private fun InviteButtons(invite: InviteState.Ready) {
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
         Text(stringResource(R.string.people_share_link_and_app))
     }
-    OutlinedButton(
-        onClick = { context.startActivity(shareIntent(linkText)) },
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Text(stringResource(R.string.people_share_link))
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
+        FilledTonalButton(
+            onClick = { context.startActivity(shareIntent(linkText)) },
+            modifier = Modifier.weight(1f),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Text(stringResource(R.string.people_share_link))
+        }
+        CopyLinkButton(invite.link, Modifier.weight(1f))
     }
-    CopyLinkButton(invite.link)
 }
 
 @Composable
-private fun CopyLinkButton(link: String) {
+private fun CopyLinkButton(link: String, modifier: Modifier) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    TextButton(
+    FilledTonalButton(
         onClick = {
             val copied = ClipData.newPlainText(null, link)
             scope.launch { clipboard.setClipEntry(ClipEntry(copied)) }
         },
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium
     ) {
         Text(stringResource(R.string.people_copy_link))
     }

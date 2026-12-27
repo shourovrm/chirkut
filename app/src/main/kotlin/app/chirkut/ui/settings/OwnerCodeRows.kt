@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.appearance.rememberUnlock
 import app.chirkut.community.OwnedServer
+import app.chirkut.ui.components.ActionButton
 import app.chirkut.ui.start.rememberCopyOwnerCode
 import app.chirkut.ui.start.rememberOwnedServers
 import app.chirkut.ui.theme.Spacing
@@ -55,9 +56,7 @@ private fun OwnerCodeDialog(ownerCode: String, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = { copyOwnerCode(ownerCode) }) {
-                Text(stringResource(R.string.home_copy_code))
-            }
+            ActionButton(R.string.home_copy_code) { copyOwnerCode(ownerCode) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_close)) }

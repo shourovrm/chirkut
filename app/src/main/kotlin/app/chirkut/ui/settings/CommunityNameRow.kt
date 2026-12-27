@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.community.Problem
+import app.chirkut.ui.components.ActionButton
 import app.chirkut.ui.start.attempt
 import app.chirkut.ui.start.rememberCommunityService
 import kotlinx.coroutines.launch
@@ -57,9 +58,7 @@ private fun CommunityNameDialog(current: String, onDismiss: () -> Unit) {
             )
         },
         confirmButton = {
-            TextButton(onClick = save, enabled = !busy && name.isNotBlank()) {
-                Text(stringResource(R.string.people_save))
-            }
+            ActionButton(R.string.people_save, enabled = !busy && name.isNotBlank(), save)
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }

@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.ui.components.ActionButton
 import java.time.LocalTime
 
 /** Shows the chosen date; the calendar button opens the date picker. */
@@ -74,11 +75,8 @@ private fun DateDialog(onPicked: (String) -> Unit, onDismiss: () -> Unit) {
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(
-                onClick = { state.selectedDateMillis?.let { onPicked(formatDate(it)) } },
-                enabled = state.selectedDateMillis != null
-            ) {
-                Text(stringResource(R.string.notice_ok))
+            ActionButton(R.string.notice_set_date, enabled = state.selectedDateMillis != null) {
+                state.selectedDateMillis?.let { onPicked(formatDate(it)) }
             }
         },
         dismissButton = {
@@ -97,9 +95,7 @@ private fun TimeDialog(onPicked: (String) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { onPicked(formatTime(state.hour, state.minute)) }) {
-                Text(stringResource(R.string.notice_ok))
-            }
+            ActionButton(R.string.set_time) { onPicked(formatTime(state.hour, state.minute)) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.notice_cancel)) }

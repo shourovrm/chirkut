@@ -20,6 +20,7 @@ import app.chirkut.community.endGuestChat
 import app.chirkut.community.toBase64Url
 import app.chirkut.messaging.otherPersonOf
 import app.chirkut.storage.GuestChat
+import app.chirkut.ui.components.LossButton
 import app.chirkut.ui.start.rememberCommunityService
 import java.time.Instant
 import java.time.ZoneId
@@ -70,7 +71,7 @@ fun rememberEndGuestChat(guest: GuestChat?, name: String): (() -> Unit)? {
             title = { Text(stringResource(R.string.guest_end_title, name)) },
             text = { Text(stringResource(R.string.guest_end_body)) },
             confirmButton = {
-                TextButton(onClick = {
+                LossButton(R.string.guest_end) {
                     asking = false
                     scope.launch {
                         try {
@@ -83,7 +84,7 @@ fun rememberEndGuestChat(guest: GuestChat?, name: String): (() -> Unit)? {
                             ).show()
                         }
                     }
-                }) { Text(stringResource(R.string.guest_end)) }
+                }
             },
             dismissButton = {
                 TextButton(onClick = { asking = false }) {

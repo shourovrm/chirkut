@@ -138,6 +138,12 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 ## Controls
 
 - Buttons are 40dp high, text fields 56dp, the navigation bar 80dp.
+- A filled button is the one thing a screen or a question is for. A pale button is an
+  action in a row or beside the filled one. A text button is the way out or a lesser
+  choice. A red one stands only in the question asked before something is lost.
+- The action of a question names what it does, never OK.
+- A button shows an icon alone only for a sign everyone knows: call, video, back, search,
+  send. Any other action has a word.
 - A text field is filled with `surfaceContainerLowest` and has a 1dp line in
   `outlineVariant`. The line becomes 2dp in `primary` while the field has
   focus. No field uses a dark outline at rest.
