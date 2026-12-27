@@ -59,7 +59,13 @@ private fun AddAdminButton(onClick: () -> Unit) {
         shape = MaterialTheme.shapes.large,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
-        icon = { Icon(painterResource(R.drawable.ic_person_add), contentDescription = null) },
+        icon = {
+            // Material hides the text of this button from screen readers.
+            Icon(
+                painter = painterResource(R.drawable.ic_person_add),
+                contentDescription = stringResource(R.string.people_add_admin)
+            )
+        },
         text = { Text(stringResource(R.string.people_add_admin)) }
     )
 }

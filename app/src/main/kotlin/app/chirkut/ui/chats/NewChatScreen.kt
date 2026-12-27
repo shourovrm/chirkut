@@ -117,7 +117,7 @@ private fun RowScope.Shortcut(@DrawableRes icon: Int, @StringRes label: Int, onC
             .weight(1f)
             .clip(MaterialTheme.shapes.medium)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = Spacing.dp8),
+            .padding(horizontal = Spacing.dp4, vertical = Spacing.dp8),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.dp4)
     ) {

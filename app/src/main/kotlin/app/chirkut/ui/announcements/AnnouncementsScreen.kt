@@ -78,7 +78,8 @@ private fun NewNoticeButton(onClick: () -> Unit) {
         icon = {
             Icon(
                 painter = painterResource(R.drawable.ic_edit),
-                contentDescription = null
+                // Material hides the text of this button from screen readers.
+                contentDescription = stringResource(R.string.notice_new)
             )
         },
         text = { Text(stringResource(R.string.notice_new)) },
