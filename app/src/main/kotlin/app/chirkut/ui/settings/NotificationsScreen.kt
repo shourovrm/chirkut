@@ -2,8 +2,10 @@ package app.chirkut.ui.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.settings.NotificationContent
+import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.openAutostartSettings
 import app.chirkut.ui.openLockScreenCallSettings
 import app.chirkut.ui.phoneHasLockScreenCallSwitch
@@ -66,7 +68,7 @@ private fun KindRows(access: SettingsAccess) {
 @Composable
 private fun QuietHoursRows(access: SettingsAccess) {
     val settings = access.current
-    SectionHeader(R.string.settings_quiet_hours)
+    SectionHeader(stringResource(R.string.settings_quiet_hours))
     SwitchRow(R.string.settings_quiet_hours, settings.quietHours) { on ->
         access.change { it.copy(quietHours = on) }
     }

@@ -21,8 +21,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.conversation.InputField
-import app.chirkut.ui.people.SectionHeader
 import app.chirkut.ui.people.rememberRoster
 import app.chirkut.ui.start.rememberCommunities
 import app.chirkut.ui.start.rememberJoinedCommunities

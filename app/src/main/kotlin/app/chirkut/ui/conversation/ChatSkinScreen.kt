@@ -28,8 +28,8 @@ import app.chirkut.messaging.setSharedSkin
 import app.chirkut.messaging.skins
 import app.chirkut.storage.ChatKind
 import app.chirkut.ui.components.NoSkinRow
+import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.components.SkinPicker
-import app.chirkut.ui.settings.SectionHeader
 import app.chirkut.ui.settings.SettingsPage
 import app.chirkut.ui.theme.Spacing
 import kotlinx.coroutines.NonCancellable
@@ -55,12 +55,12 @@ class EveryoneSkin(
 @Composable
 fun ChatSkinScreen(own: OwnSkin, everyone: EveryoneSkin?, onBack: () -> Unit) {
     SettingsPage(R.string.skin_chat_title, onBack) {
-        SectionHeader(R.string.skin_section_only_me)
+        SectionHeader(stringResource(R.string.skin_section_only_me))
         SkinPicker(own.selected, onSelect = own.onSelect) {
             NoSkinRow(R.string.skin_same_as_chat, own.selected == null) { own.onSelect(null) }
         }
         everyone?.let {
-            SectionHeader(it.title)
+            SectionHeader(stringResource(it.title))
             SkinPicker(it.selected, it.onSelect)
         }
         Text(

@@ -19,6 +19,7 @@ import app.chirkut.messaging.communitySkin
 import app.chirkut.messaging.setCommunitySkin
 import app.chirkut.settings.NewMembers
 import app.chirkut.settings.WhoCan
+import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.components.SkinPicker
 import app.chirkut.ui.components.label
 import app.chirkut.ui.conversation.changeForOthers
@@ -63,7 +64,7 @@ private fun AdminRows(nav: SettingsNav) {
     var newMembers by rememberSaveable { mutableStateOf(NewMembers.AdminApproves) }
     var startGroup by rememberSaveable { mutableStateOf(WhoCan.Everyone) }
     var callEveryone by rememberSaveable { mutableStateOf(WhoCan.Admins) }
-    SectionHeader(R.string.settings_section_admin)
+    SectionHeader(stringResource(R.string.settings_section_admin))
     ChoiceRow(
         R.string.settings_new_members,
         Choice(NewMembers.entries, newMembers) { newMembers = it }

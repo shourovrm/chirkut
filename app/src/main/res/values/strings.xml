@@ -29,7 +29,9 @@
   <string name="action_settings">Settings</string>
   <string name="share_title">Share to</string>
   <string name="chat_self">You</string>
-  <string name="chats_message_yourself">Message yourself</string>
+  <string name="chats_notes_to_yourself">Notes to yourself</string>
+  <string name="chats_other_communities">Other communities</string>
+  <string name="admin">Admin</string>
   <string name="forward_title">Forward to</string>
   <string name="chats_all">All</string>
 </resources>

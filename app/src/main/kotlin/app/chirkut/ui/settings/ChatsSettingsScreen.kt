@@ -1,9 +1,11 @@
 package app.chirkut.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.settings.DownloadWhen
 import app.chirkut.settings.PhotoQuality
+import app.chirkut.ui.components.SectionHeader
 
 @Composable
 fun ChatsSettingsScreen(access: SettingsAccess, nav: SettingsNav) {
@@ -16,7 +18,7 @@ fun ChatsSettingsScreen(access: SettingsAccess, nav: SettingsNav) {
 @Composable
 private fun MessageRows(access: SettingsAccess, nav: SettingsNav) {
     val settings = access.current
-    SectionHeader(R.string.settings_messages)
+    SectionHeader(stringResource(R.string.settings_messages))
     ValueRow(
         label = R.string.settings_disappearing,
         value = disappearLabel(settings),
@@ -39,7 +41,7 @@ private fun MessageRows(access: SettingsAccess, nav: SettingsNav) {
 @Composable
 private fun FileRows(access: SettingsAccess) {
     val settings = access.current
-    SectionHeader(R.string.settings_section_photos_files)
+    SectionHeader(stringResource(R.string.settings_section_photos_files))
     val photoOptions = listOf(DownloadWhen.Always, DownloadWhen.OnWifi, DownloadWhen.Never)
     ChoiceRow(
         R.string.settings_download_photos,

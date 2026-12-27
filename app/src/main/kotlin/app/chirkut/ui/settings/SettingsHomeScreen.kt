@@ -10,15 +10,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import app.chirkut.ChirkutApplication
 import app.chirkut.R
 import app.chirkut.settings.LowData
 import app.chirkut.ui.profile.PhotoAvatar
+import app.chirkut.ui.profile.rememberOwnName
 import app.chirkut.ui.profile.rememberOwnPhoto
 import app.chirkut.ui.theme.SettingsSizes
 import app.chirkut.ui.theme.Sizes
@@ -75,9 +73,7 @@ private fun homeRows(nav: SettingsNav, actions: SettingsActions) = listOf(
 
 @Composable
 private fun ProfileRow(onClick: () -> Unit) {
-    val profiles = (LocalContext.current.applicationContext as ChirkutApplication)
-        .database.ownProfile()
-    val name by produceState(initialValue = "") { value = profiles.get()?.name.orEmpty() }
+    val name = rememberOwnName()
     val photo = rememberOwnPhoto()
     ListItem(
         headlineContent = { Text(name) },

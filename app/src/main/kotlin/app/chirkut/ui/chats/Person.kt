@@ -15,7 +15,7 @@ class Person(val member: Member, val contact: Contact?)
 @Composable
 fun rememberPeople(service: ChatService?): List<Person> {
     val people = produceState(emptyList<Person>(), service) {
-        if (service != null) value = service.members.everyone().map { person(it) }
+        if (service != null) value = membersOf(service)
     }
     return people.value
 }
@@ -24,16 +24,20 @@ fun rememberPeople(service: ChatService?): List<Person> {
 @Composable
 fun rememberOutsiders(service: ChatService?): List<Person> {
     val people = produceState(emptyList<Person>(), service) {
-        if (service != null) value = service.members.outsiders().map { person(it) }
+        if (service != null) value = service.members.outsiders().map { person(it, admin = false) }
     }
     return people.value
 }
 
-private fun person(contact: Contact): Person {
+private suspend fun membersOf(service: ChatService): List<Person> =
+    service.members.everyone().map { person(it, service.members.isAdmin(it.key)) }
+
+private fun person(contact: Contact, admin: Boolean): Person {
     val member = Member(
         name = contact.name,
         initials = contact.name.take(1).uppercase(),
         colorIndex = colorIndexOf(contact.key.toHex()),
+        admin = admin,
         photo = contact.photo
     )
     return Person(member, contact)

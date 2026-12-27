@@ -1,6 +1,7 @@
 package app.chirkut.ui.chats
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
@@ -22,8 +23,7 @@ fun NavGraphBuilder.chatsScreens(navController: NavHostController) {
     composable(NEW_CHAT_ROUTE) {
         val starter = rememberStarter(navController)
         NewChatScreen(
-            people = rememberPeople(ChatServices.current) +
-                rememberOutsiders(ChatServices.current),
+            people = rememberNewChatPeople(),
             actions = NewChatActions(
                 onBack = { navController.popBackStack() },
                 onOpen = starter::openPerson,

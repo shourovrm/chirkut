@@ -28,9 +28,9 @@ import app.chirkut.ui.chats.formatClock
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.PersonAvatar
 import app.chirkut.ui.components.RowName
+import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.components.dayLabel
 import app.chirkut.ui.components.dayOf
-import app.chirkut.ui.people.SectionHeader
 import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.theme.Sizes
 

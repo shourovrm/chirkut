@@ -162,6 +162,8 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 - Chats: a pale strip with the last notice of a community, only where one was posted,
   then the chats. A call with a person counts as the latest event of their chat, and
   missed calls not looked at yet count as unread. Announcements has a row in People.
+- New chat: a search field, four quiet shortcuts in one row, then the people of the
+  community, the person themselves first as You.
 - Calls: a heading for each day. Calls in a row with one person and one result share a
   row with their count. The pale button at the end calls back.
 - Conversation: app bar with name, call and video; messages; a composer with one

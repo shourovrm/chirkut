@@ -29,7 +29,9 @@
   <string name="action_settings">সেটিংস</string>
   <string name="share_title">যেখানে পাঠাবেন</string>
   <string name="chat_self">আপনি</string>
-  <string name="chats_message_yourself">নিজেকে মেসেজ করুন</string>
+  <string name="chats_notes_to_yourself">নিজের জন্য লেখা</string>
+  <string name="chats_other_communities">অন্য কমিউনিটি</string>
+  <string name="admin">অ্যাডমিন</string>
   <string name="forward_title">যাকে ফরোয়ার্ড করবেন</string>
   <string name="chats_all">সব</string>
 </resources>

@@ -2,7 +2,6 @@ package app.chirkut.ui.people
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Badge
@@ -19,7 +18,7 @@ import app.chirkut.sample.Member
 import app.chirkut.ui.components.IconBlock
 import app.chirkut.ui.components.MemberAvatar
 import app.chirkut.ui.components.RowName
-import app.chirkut.ui.theme.Spacing
+import app.chirkut.ui.components.SectionHeader
 
 @Composable
 fun PeopleScreen(modifier: Modifier = Modifier, actions: PeopleActions = PeopleActions()) {
@@ -64,16 +63,6 @@ private fun AnnouncementsRow(onClick: () -> Unit) {
         headlineContent = { Text(stringResource(R.string.announcements)) },
         modifier = Modifier.clickable(onClick = onClick),
         leadingContent = { IconBlock(R.drawable.ic_campaign) }
-    )
-}
-
-@Composable
-internal fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        modifier = Modifier.padding(horizontal = Spacing.dp16, vertical = Spacing.dp8),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary
     )
 }
 

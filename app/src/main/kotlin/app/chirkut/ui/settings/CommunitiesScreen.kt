@@ -13,6 +13,7 @@ import app.chirkut.R
 import app.chirkut.community.JoinedCommunity
 import app.chirkut.community.Standing
 import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.start.rememberCommunities
 import app.chirkut.ui.start.rememberJoinedCommunities
 import app.chirkut.ui.start.rememberMembers
@@ -32,7 +33,7 @@ fun CommunitiesScreen(nav: SettingsNav, actions: CommunityActions) {
             }
         }
         OwnerCodeRows()
-        SectionHeader(R.string.settings_section_add)
+        SectionHeader(stringResource(R.string.settings_section_add))
         ValueRow(R.string.action_join_community, value = null, onClick = actions.onJoin)
         ValueRow(R.string.settings_start_community, value = null, onClick = actions.onStart)
     }

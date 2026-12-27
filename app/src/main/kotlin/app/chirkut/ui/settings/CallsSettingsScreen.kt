@@ -1,8 +1,10 @@
 package app.chirkut.ui.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.settings.UnknownCallers
+import app.chirkut.ui.components.SectionHeader
 
 @Composable
 fun CallsSettingsScreen(access: SettingsAccess, nav: SettingsNav, actions: PhoneActions) {
@@ -23,7 +25,7 @@ fun CallsSettingsScreen(access: SettingsAccess, nav: SettingsNav, actions: Phone
 @Composable
 private fun RingingRows(access: SettingsAccess, actions: PhoneActions) {
     val settings = access.current
-    SectionHeader(R.string.settings_section_ringing)
+    SectionHeader(stringResource(R.string.settings_section_ringing))
     ValueRow(R.string.settings_ringtone, toneLabel(settings.ringtone), actions.onPickRingtone)
     SwitchRow(R.string.settings_vibrate, settings.vibrate) { on ->
         access.change { it.copy(vibrate = on) }
