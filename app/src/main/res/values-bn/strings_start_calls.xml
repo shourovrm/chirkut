@@ -46,6 +46,11 @@
   <string name="call_return">ফিরে যান</string>
   <string name="call_decline">প্রত্যাখ্যান</string>
   <string name="call_answer">ধরুন</string>
+  <string name="call_reply">বার্তা</string>
+  <string name="call_reply_title">কেটে দিয়ে বার্তা পাঠান</string>
+  <string name="call_reply_later">আমি একটু পরে কল করছি।</string>
+  <string name="call_reply_busy">এখন কথা বলতে পারছি না।</string>
+  <string name="call_reply_write">এখানে লিখে জানান।</string>
   <string name="call_voice">ভয়েস কল</string>
   <string name="call_state_low_data">%1$s · কম ডেটা</string>
   <string name="call_switch_camera">ক্যামেরা বদলান</string>

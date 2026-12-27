@@ -13,6 +13,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -20,7 +24,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.ui.theme.Spacing
 
-/** Decline and Answer side by side, with the camera choice of a video call above them. */
+/** Decline and Answer side by side, with the reply and the camera choice above them. */
 @Composable
 fun IncomingControls(actions: IncomingActions) {
     val camera = actions.camera
@@ -29,7 +33,10 @@ fun IncomingControls(actions: IncomingActions) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.dp24)
     ) {
-        if (camera != null) CameraChoice(camera)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
+            actions.onReply?.let { ReplyChoice(it) }
+            if (camera != null) CameraChoice(camera)
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Spacing.dp16)
@@ -54,6 +61,14 @@ private fun CameraChoice(camera: IncomingCamera) {
         ControlLook(R.drawable.ic_videocam, R.string.call_turn_camera_on)
     }
     QuietButton(look, onClick = { camera.onChange(!camera.on) })
+}
+
+@Composable
+private fun ReplyChoice(onReply: (String) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    val look = ControlLook(R.drawable.ic_chat, R.string.call_reply)
+    QuietButton(look, onClick = { choosing = true })
+    if (choosing) ReplySheet(onReply, onDismiss = { choosing = false })
 }
 
 @Composable

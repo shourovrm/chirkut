@@ -23,6 +23,9 @@ interface CallServices {
 
     suspend fun nameOf(memberKey: ByteArray): String
 
+    /** Writes [text] in the one-to-one chat with this member. */
+    suspend fun sendText(memberKey: ByteArray, text: String)
+
     /** The person's own key, or null when the person has not joined. */
     fun ownKey(): ByteArray?
 

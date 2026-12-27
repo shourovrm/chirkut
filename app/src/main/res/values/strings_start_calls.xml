@@ -46,6 +46,11 @@
   <string name="call_return">Return</string>
   <string name="call_decline">Decline</string>
   <string name="call_answer">Answer</string>
+  <string name="call_reply">Message</string>
+  <string name="call_reply_title">Decline and send</string>
+  <string name="call_reply_later">I will call you back.</string>
+  <string name="call_reply_busy">I cannot talk now.</string>
+  <string name="call_reply_write">Write to me here.</string>
   <string name="call_voice">Voice call</string>
   <string name="call_state_low_data">%1$s · Low data</string>
   <string name="call_switch_camera">Switch camera</string>

@@ -12,6 +12,8 @@ import app.chirkut.community.toOutsideContact
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.CommunityMembers
 import app.chirkut.messaging.Contact
+import app.chirkut.messaging.TextBody
+import app.chirkut.messaging.newId
 import app.chirkut.messaging.startPerson
 import app.chirkut.messaging.toHex
 import app.chirkut.settings.AppSettings
@@ -70,6 +72,11 @@ internal class AppCallServices(
     override suspend fun nameOf(memberKey: ByteArray): String =
         community.chats?.members?.contact(memberKey)?.name
             ?: memberKey.toBase64Url().take(SHORT_KEY_LENGTH)
+
+    override suspend fun sendText(memberKey: ByteArray, text: String) {
+        val chats = checkNotNull(community.chats) { "no community session" }
+        chats.send(chatWith(memberKey), TextBody(newId(), System.currentTimeMillis(), text))
+    }
 
     override fun ownKey(): ByteArray? = community.session?.self?.publicKey
 

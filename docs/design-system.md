@@ -163,7 +163,8 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   opens a list of the places the sound can go. A switch that is on is solid in the text colour. An
   arrow at the top left goes back to the chats, on a locked phone only after
   unlocking. An incoming call has Decline and Answer side by side, each with its
-  word inside. While more than two people are connected,
+  word inside, and above them Message, which declines with a short message, and
+  the camera choice of a video call. While more than two people are connected,
   End on the phone of the person who started the call puts Leave call, End for
   everyone and Cancel in the place of the controls.
 - Video call: dark in both themes. The name and the controls go four seconds after

@@ -130,6 +130,20 @@ class CallCenter(
         }
     }
 
+    /** Declines the ringing call and writes the caller [reply] in the chat with them. */
+    fun declineWith(reply: String) {
+        scope.launch {
+            deciding.withLock {
+                val ringing = run
+                if (ringing != null && active.value is CurrentCall.Ringing) {
+                    ringing.declined = true
+                    endRinging(ringing)
+                    ringing.services.sendText(ringing.party.key, reply)
+                }
+            }
+        }
+    }
+
     private suspend fun dial(services: CallServices, memberKeys: List<ByteArray>, video: Boolean) {
         val session = checkNotNull(services.session()) { "no community session" }
         val memberKey = memberKeys.first()

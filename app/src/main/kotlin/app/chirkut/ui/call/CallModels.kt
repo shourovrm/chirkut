@@ -82,9 +82,13 @@ data class CallActions(
 /** The camera switch of an incoming video call: on, unless turned off before answering. */
 class IncomingCamera(val on: Boolean, val onChange: (Boolean) -> Unit)
 
-/** Decline and Answer; [camera] is there only where the camera can be chosen before answering. */
+/**
+ * Decline and Answer. [camera] is there only where the camera can be chosen before answering,
+ * and [onReply], which declines with a message, only where one can be sent.
+ */
 data class IncomingActions(
     val onDecline: () -> Unit,
     val onAnswer: () -> Unit,
-    val camera: IncomingCamera? = null
+    val camera: IncomingCamera? = null,
+    val onReply: ((String) -> Unit)? = null
 )

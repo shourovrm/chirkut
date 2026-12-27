@@ -107,10 +107,12 @@ private fun RingingScreen(center: CallCenter, ringing: CurrentCall.Ringing) {
     val askPermissions = rememberCallPermissions { granted ->
         if (granted.microphone) center.answer(cameraAllowed = granted.camera && cameraOn.value)
     }
+    val camera = IncomingCamera(cameraOn.value) { cameraOn.value = it }
     val actions = IncomingActions(
         onDecline = center::decline,
         onAnswer = { askPermissions(ringing.video && cameraOn.value) },
-        camera = if (ringing.video) IncomingCamera(cameraOn.value) { cameraOn.value = it } else null
+        camera = camera.takeIf { ringing.video },
+        onReply = center::declineWith
     )
     AnswerFromNotification(ringing.callId) { askPermissions(ringing.video) }
     // Back would leave the phone ringing on a screen without Answer and Decline.
