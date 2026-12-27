@@ -179,6 +179,9 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   strip (#FFF3C4 with #2E2500) offers Voice only, which stops the pictures both ways.
 - In a call with several people, an outline in `primary` marks who speaks, and a
   crossed microphone, or Muted under the photo, who is muted.
+- A call from this phone that nobody took ends on a screen with the reason, Message and
+  Call again: No answer when the other phone rang, Did not reach the phone when it never
+  did. A call the person gives up while it rings just closes.
 - During a call, a bar in the primary colour under the app bar of Chats, Calls
   and People names the call and its state. A tap on it returns to the call.
 - Without a call, a bar in `primaryContainer` in the same place offers a new

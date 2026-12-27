@@ -2,6 +2,7 @@ package app.chirkut.call
 
 import app.chirkut.community.Session
 import app.chirkut.settings.AppSettings
+import app.chirkut.storage.CallFailure
 import app.chirkut.storage.CallHistoryDao
 
 /** A member of the community, as a call shows them. */
@@ -37,6 +38,14 @@ interface CallServices {
     /** Whether the app is on screen: its own ringing screen then stands in for the notification. */
     fun appOnScreen(): Boolean
 }
+
+/** A call from this phone that nobody took, and the chat with the person it was made to. */
+class UntakenCall(
+    val party: CallPerson,
+    val chatId: String,
+    val video: Boolean,
+    val failure: CallFailure
+)
 
 /** The call the phone is busy with, as the screens see it. */
 sealed interface CurrentCall {

@@ -36,14 +36,16 @@ class CallLauncher(
         val first = PeerLink(run.party, run.signalling, role)
         return CallEngine(media, first, options) { report ->
             media.release()
-            scope.launch { run.services.history.add(historyEntry(run, report)) }
+            run.end(report.outcome)
+            val entry = historyEntry(run)
+            scope.launch { run.services.history.add(entry) }
             onEnded(run)
             onReport(report)
         }
     }
 
     /** Writes a call that ended before any engine ran: it rang and was declined or missed. */
-    suspend fun record(run: CallRun) = run.services.history.add(historyEntry(run, null))
+    suspend fun record(run: CallRun) = run.services.history.add(historyEntry(run))
 
     /** Answers a call that came while another was running, and notes it as missed. */
     suspend fun replyBusy(services: CallServices, senderKey: ByteArray, callId: String) {

@@ -7,6 +7,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import app.chirkut.call.CallCenter
+import app.chirkut.ui.conversation.conversationRoute
 
 const val TEST_CALL_ROUTE = "settings/test-call"
 const val LIVE_CALL_ROUTE = "live_call"
@@ -31,8 +32,15 @@ fun NavGraphBuilder.callEngineScreens(
     composable(LIVE_CALL_ROUTE) {
         CallHost(
             center = center,
-            onLeaveScreen = { navController.popBackStack(LIVE_CALL_ROUTE, inclusive = true) },
-            onFinished = { finished -> navController.leaveCall(finished) }
+            exits = CallExits(
+                onLeave = { navController.popBackStack(LIVE_CALL_ROUTE, inclusive = true) },
+                onFinished = { finished -> navController.leaveCall(finished) },
+                onOpenChat = { chatId ->
+                    navController.navigate(conversationRoute(chatId)) {
+                        popUpTo(LIVE_CALL_ROUTE) { inclusive = true }
+                    }
+                }
+            )
         )
     }
     val arguments = listOf(navArgument(SECONDS) { type = NavType.LongType })

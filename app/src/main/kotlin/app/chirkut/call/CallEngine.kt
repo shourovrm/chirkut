@@ -123,7 +123,7 @@ class CallEngine(
             val phase = person?.connection?.phase
             if (phase == CallPhase.Calling || phase == CallPhase.Ringing) {
                 peer.send(SignalMessage.HangUp)
-                holder.dispatchFor(key, CallEvent.HungUp)
+                holder.dispatchFor(key, CallEvent.NotAnswered)
             }
         }
         peers.add(key, peer, serving)

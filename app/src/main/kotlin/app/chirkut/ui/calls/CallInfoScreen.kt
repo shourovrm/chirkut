@@ -37,6 +37,7 @@ import app.chirkut.messaging.startPerson
 import app.chirkut.sample.CallRecord
 import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.ui.call.LocalCallCenter
+import app.chirkut.ui.call.failureLabel
 import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.PersonAvatar
@@ -172,7 +173,8 @@ private fun kindIcon(call: CallRecord) =
 @Composable
 internal fun lengthOf(entry: CallHistoryEntry): String = when {
     entry.timing.missed -> stringResource(R.string.call_info_missed)
-    // Declined, not answered, or answered without the phones reaching each other.
+    entry.failure != null -> stringResource(failureLabel(entry.failure))
+    // Answered without the phones reaching each other, or a call from an older version.
     entry.timing.durationSeconds == 0L -> stringResource(R.string.call_info_not_connected)
     else -> formatCallLength(entry.timing.durationSeconds)
 }

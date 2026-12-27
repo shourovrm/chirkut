@@ -60,6 +60,9 @@ class CallCenter(
     /** True after a call could not be started, until the next one is tried. */
     val couldNotStart: StateFlow<Boolean> = failed.asStateFlow()
 
+    /** The last call, when nobody took it, until the screen that says so is closed. */
+    val untaken = MutableStateFlow<UntakenCall?>(null)
+
     /** The services of the community the running call is in, otherwise of the one on screen. */
     val services: CallServices get() = run?.services ?: shownServices()
 
@@ -156,6 +159,7 @@ class CallCenter(
         val engine = launcher.engineFor(outgoing, session, ::ended)
         outgoing.engine = engine
         active.value = CurrentCall.InCall(party, engine, startedHere = true)
+        untaken.value = null
         engine.start()
         for (other in memberKeys.drop(1)) joins.connect(outgoing, other, CallRole.Caller)
     }
@@ -167,6 +171,7 @@ class CallCenter(
         // Not the sender's time: the clocks of two phones can be minutes apart.
         val fresh = System.currentTimeMillis() - item.receivedAtMillis < RING_MILLIS
         if (held != null && held.callId == step.callId) {
+            held.note(step.signal)
             joins.welcome(held, senderKey, step.signal)
             held.signallingFor(senderKey.toHexString())?.onCallContent(senderKey, item.content)
             val leaves = setOf(SignalMessage.HangUp, SignalMessage.EndForEveryone)
@@ -198,6 +203,7 @@ class CallCenter(
         run = incoming
         val ringing = CurrentCall.Ringing(step.callId, party, video, others)
         active.value = ringing
+        untaken.value = null
         CallService.onHangUpRequested = ::decline
         // On screen, the app's own ringing screen shows; a notification would cover it.
         if (!services.appOnScreen()) notification.show(ringing)
@@ -224,6 +230,7 @@ class CallCenter(
         scope.launch {
             deciding.withLock {
                 if (run === finished) {
+                    untaken.value = untakenCall(finished)
                     run = null
                     active.value = null
                 }

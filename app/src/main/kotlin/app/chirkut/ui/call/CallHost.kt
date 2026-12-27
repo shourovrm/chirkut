@@ -46,23 +46,41 @@ fun rememberOwnParty(): CallParty? {
 class FinishedCall(val partyName: String, val seconds: Long)
 
 /**
- * The screen of the call the center holds: Incoming call while it rings, then the call. When
- * the call is over, [onFinished] gets it, or null when it never connected. [onLeaveScreen] goes
- * back to the chats while the call goes on.
+ * The ways out of the call screen. [onLeave] goes back to the chats while the call goes on.
+ * When the call is over, [onFinished] gets it, or null when it never connected.
+ */
+class CallExits(
+    val onLeave: () -> Unit,
+    val onFinished: (FinishedCall?) -> Unit,
+    val onOpenChat: (chatId: String) -> Unit
+)
+
+/**
+ * The screen of the call the center holds: Incoming call while it rings, then the call, and
+ * after a call nobody took, why.
  */
 @Composable
-fun CallHost(center: CallCenter, onLeaveScreen: () -> Unit, onFinished: (FinishedCall?) -> Unit) {
+fun CallHost(center: CallCenter, exits: CallExits) {
     val call by center.current.collectAsState()
     var lastInCall by remember { mutableStateOf<CurrentCall.InCall?>(null) }
     when (val shown = call) {
-        null -> LaunchedEffect(Unit) { onFinished(lastInCall?.finished()) }
+        null -> AfterCall(center, exits, lastInCall?.finished())
         is CurrentCall.Ringing -> RingingScreen(center, shown)
         is CurrentCall.InCall -> {
             SideEffect { lastInCall = shown }
-            val leave = unlockFirst(onLeaveScreen)
+            val leave = unlockFirst(exits.onLeave)
             BackHandler(onBack = leave)
             LiveCallScreen(shown, leave)
         }
+    }
+}
+
+@Composable
+private fun AfterCall(center: CallCenter, exits: CallExits, finished: FinishedCall?) {
+    val untaken by center.untaken.collectAsState()
+    when (val shown = untaken) {
+        null -> LaunchedEffect(Unit) { exits.onFinished(finished) }
+        else -> UntakenCallScreen(center, shown, exits.onOpenChat)
     }
 }
 

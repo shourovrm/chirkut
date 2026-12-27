@@ -3,7 +3,7 @@ package app.chirkut.call
 /** Calling until the other phone says it rings. An incoming call starts as Ringing. */
 enum class CallPhase { Calling, Ringing, Connecting, Connected, Reconnecting, Ended }
 
-enum class EndReason { HungUp, ConnectionLost, Declined, Failed }
+enum class EndReason { HungUp, ConnectionLost, Declined, NotAnswered, Failed }
 
 /** [endReason] is set for the events that end the call. */
 enum class CallEvent(val endReason: EndReason? = null) {
@@ -14,6 +14,9 @@ enum class CallEvent(val endReason: EndReason? = null) {
     Tick,
     HungUp(EndReason.HungUp),
     Declined(EndReason.Declined),
+
+    /** The time a call may ring ran out. */
+    NotAnswered(EndReason.NotAnswered),
     Failed(EndReason.Failed)
 }
 
@@ -29,7 +32,8 @@ data class CallConnection(
     fun on(event: CallEvent, nowMillis: Long): CallConnection {
         if (phase == CallPhase.Ended) return this
         return when (event) {
-            CallEvent.HungUp, CallEvent.Declined, CallEvent.Failed -> ended(event.endReason)
+            CallEvent.HungUp, CallEvent.Declined, CallEvent.NotAnswered, CallEvent.Failed ->
+                ended(event.endReason)
             CallEvent.Rang -> rang()
             CallEvent.Answered -> answered()
             CallEvent.MediaConnected -> mediaConnected()
