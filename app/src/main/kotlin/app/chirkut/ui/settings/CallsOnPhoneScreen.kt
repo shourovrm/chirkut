@@ -1,5 +1,7 @@
 package app.chirkut.ui.settings
 
+import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +15,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,7 +23,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.call.CallCenter
-import app.chirkut.call.TIME_TO_LOCK_MILLIS
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.openAppPage
 import app.chirkut.ui.openAutostartSettings
@@ -33,7 +31,6 @@ import app.chirkut.ui.openNotificationSettings
 import app.chirkut.ui.phoneNeedsAutostart
 import app.chirkut.ui.rememberCallReadiness
 import app.chirkut.ui.theme.Spacing
-import kotlinx.coroutines.delay
 
 /** Every setting that can keep a call from ringing here, what each is now, and a test ring. */
 @Composable
@@ -131,28 +128,27 @@ private fun RingRow(@StringRes label: Int, rings: Boolean, onTurnOn: () -> Unit)
 
 @Composable
 private fun RingThisPhone(center: CallCenter) {
-    var waiting by remember { mutableStateOf(false) }
-    LaunchedEffect(waiting) {
-        delay(TIME_TO_LOCK_MILLIS)
-        waiting = false
-    }
+    val activity = LocalActivity.current ?: return
+    val hint = stringResource(R.string.calls_ring_phone_hint)
     Column(
         modifier = Modifier.padding(Spacing.dp16),
         verticalArrangement = Arrangement.spacedBy(Spacing.dp8)
     ) {
         Button(
             onClick = {
-                waiting = true
                 center.ringThisPhone()
+                Toast.makeText(activity, hint, Toast.LENGTH_LONG).show()
+                // An app that was open when the phone was locked shows over the lock even where
+                // the phone hides calls. The test must not look better than a real call.
+                activity.moveTaskToBack(true)
             },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !waiting,
             shape = MaterialTheme.shapes.medium
         ) {
             Text(stringResource(R.string.calls_ring_phone))
         }
         Text(
-            text = stringResource(R.string.calls_ring_phone_hint),
+            text = hint,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

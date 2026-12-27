@@ -6,8 +6,8 @@ import app.chirkut.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** The time a person has to lock the phone before the test rings. */
-const val TIME_TO_LOCK_MILLIS = 10_000L
+// The time a person has to lock the phone before the test rings.
+private const val TIME_TO_LOCK_MILLIS = 10_000L
 
 private const val TEST_CALL_ID = "ring-test"
 private const val WAKE_LOCK_TAG = "chirkut:ring-test"

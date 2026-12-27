@@ -17,7 +17,8 @@ setting wherever a person could reasonably want a choice.
 The rows say what keeps a call from ringing here, and change it: Notifications, Show on
 lock screen, Autostart (its state cannot be read), Microphone and Ring in quiet hours.
 Ring for calls shows only while the Calls notifications are off. Ring this phone rings
-after ten seconds, so the person can lock the phone and see whether the call shows.
+after ten seconds, so the person can lock the phone and see whether the call shows. It
+puts Chirkut in the background first, as it is when a real call comes.
 Call settings opens the choices under Calls below.
 
 ## Chats
