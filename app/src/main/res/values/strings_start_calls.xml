@@ -79,6 +79,16 @@
   <string name="call_info_title">Call info</string>
   <string name="call_info_missed">Missed</string>
   <string name="call_info_not_connected">Not connected</string>
+  <string name="call_result">%1$s, %2$s</string>
+  <string name="calls_repeated">%1$s (%2$d)</string>
+  <string name="call_voice_short">Voice</string>
+  <string name="calls_today">Today</string>
+  <string name="call_back">Call back</string>
+  <string name="calls_folded">%1$d calls, %2$s to %3$s</string>
+  <plurals name="calls_missed">
+    <item quantity="one">Missed call</item>
+    <item quantity="other">%1$d missed calls</item>
+  </plurals>
   <string name="call_no_answer">No answer</string>
   <string name="call_not_reached">Did not reach the phone</string>
   <string name="call_again">Call again</string>

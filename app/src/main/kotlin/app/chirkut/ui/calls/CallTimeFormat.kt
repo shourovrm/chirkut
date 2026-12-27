@@ -1,10 +1,8 @@
 package app.chirkut.ui.calls
 
 import app.chirkut.call.CallPerson
-import app.chirkut.sample.CallDirection
 import app.chirkut.sample.CallRecord
 import app.chirkut.storage.CallHistoryEntry
-import app.chirkut.storage.CallWay
 import app.chirkut.ui.call.toParty
 import java.time.Duration
 import java.time.Instant
@@ -47,11 +45,6 @@ fun formatCallLength(seconds: Long): String {
 /** A call of the history as the Calls tab lists it. */
 fun CallHistoryEntry.toRecord(now: LocalDateTime, yesterday: String): CallRecord {
     val party = CallPerson(who.memberKey.hexToByteArray(), who.name).toParty()
-    val direction = when {
-        timing.missed -> CallDirection.Missed
-        kind.way == CallWay.Incoming -> CallDirection.Incoming
-        else -> CallDirection.Outgoing
-    }
     val started = LocalDateTime.ofInstant(
         Instant.ofEpochMilli(timing.startedAtMillis),
         ZoneId.systemDefault()
@@ -60,7 +53,7 @@ fun CallHistoryEntry.toRecord(now: LocalDateTime, yesterday: String): CallRecord
         name = party.name,
         initials = party.initials,
         colorIndex = party.colorIndex,
-        direction = direction,
+        direction = direction(),
         time = formatCallTime(started, now, yesterday),
         video = kind.video,
         memberKey = party.memberKey

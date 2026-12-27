@@ -21,8 +21,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -133,8 +137,11 @@ private fun DisappearNotice(option: DisappearAfter) {
 @Composable
 private fun MessageList(state: ConversationState, modifier: Modifier) {
     val listState = rememberLazyListState()
-    val rows = chatRows(state.messages, state.calls)
-    LaunchedEffect(rows.size) {
+    var opened by remember { mutableStateOf(emptySet<String>()) }
+    val rows by remember(state) {
+        derivedStateOf { chatRows(state.messages, state.calls, opened) }
+    }
+    LaunchedEffect(rows.lastOrNull()?.key) {
         if (rows.isNotEmpty()) listState.animateScrollToItem(0)
     }
     LazyColumn(
@@ -145,11 +152,22 @@ private fun MessageList(state: ConversationState, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(Spacing.dp4, Alignment.Bottom)
     ) {
         items(rows.asReversed(), key = { it.key }) { row ->
-            when (row) {
-                is MessageRow -> MessageItem(row.message, state)
-                is CallRow -> CallItem(row.call)
+            ChatRowItem(row, state) {
+                opened = if (row.key in opened) opened - row.key else opened + row.key
             }
         }
+    }
+}
+
+@Composable
+private fun ChatRowItem(row: ChatRow, state: ConversationState, onToggleCalls: () -> Unit) {
+    when (row) {
+        is DayRow -> DayItem(row)
+        is MessageRow -> MessageItem(row.message, state)
+        is CallRow -> CallItem(row.call)
+        is FoldedCallsRow -> FoldedCallsItem(row, onToggleCalls)
+        // Only a real chat has calls.
+        is MissedCallsRow -> state.link?.let { MissedCallsItem(row, it) }
     }
 }
 

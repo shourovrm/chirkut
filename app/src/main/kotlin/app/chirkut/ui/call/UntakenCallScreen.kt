@@ -1,7 +1,6 @@
 package app.chirkut.ui.call
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.call.CallCenter
 import app.chirkut.call.UntakenCall
-import app.chirkut.storage.CallFailure
+import app.chirkut.ui.calls.failureLabel
 import app.chirkut.ui.theme.Spacing
 
 /** Says why nobody took the call, and offers to write to the person or to call again. */
@@ -58,10 +57,4 @@ private fun UntakenCallControls(onMessage: () -> Unit, onCallAgain: () -> Unit) 
             WideCallButton(look, ButtonDefaults.buttonColors(), onCallAgain)
         }
     }
-}
-
-@StringRes
-internal fun failureLabel(failure: CallFailure): Int = when (failure) {
-    CallFailure.NoAnswer -> R.string.call_no_answer
-    CallFailure.NotReached -> R.string.call_not_reached
 }

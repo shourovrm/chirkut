@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
@@ -37,7 +38,6 @@ import app.chirkut.messaging.startPerson
 import app.chirkut.sample.CallRecord
 import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.ui.call.LocalCallCenter
-import app.chirkut.ui.call.failureLabel
 import app.chirkut.ui.call.rememberCallPermissions
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.PersonAvatar
@@ -145,36 +145,24 @@ private fun InfoAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: (
 
 @Composable
 private fun CallList(entries: List<CallHistoryEntry>) {
+    val context = LocalContext.current
     val now = LocalDateTime.now()
     val yesterday = stringResource(R.string.calls_yesterday)
     LazyColumn {
         items(entries, key = { it.id }) { entry ->
             val record = entry.toRecord(now, yesterday)
             ListItem(
-                headlineContent = { Text(stringResource(kindLabel(record))) },
-                supportingContent = { DirectionAndTime(record) },
+                headlineContent = { Text(stringResource(entry.kindLabel())) },
+                supportingContent = { CallLine(record.direction, record.time) },
                 leadingContent = {
                     Icon(painter = painterResource(kindIcon(record)), contentDescription = null)
                 },
-                trailingContent = { Text(lengthOf(entry)) }
+                trailingContent = { Text(entry.lengthOrReason(context)) }
             )
         }
     }
 }
 
-@StringRes
-internal fun kindLabel(call: CallRecord) =
-    if (call.video) R.string.action_video_call else R.string.call_voice
-
 @DrawableRes
 private fun kindIcon(call: CallRecord) =
     if (call.video) R.drawable.ic_videocam else R.drawable.ic_call
-
-@Composable
-internal fun lengthOf(entry: CallHistoryEntry): String = when {
-    entry.timing.missed -> stringResource(R.string.call_info_missed)
-    entry.failure != null -> stringResource(failureLabel(entry.failure))
-    // Answered without the phones reaching each other, or a call from an older version.
-    entry.timing.durationSeconds == 0L -> stringResource(R.string.call_info_not_connected)
-    else -> formatCallLength(entry.timing.durationSeconds)
-}

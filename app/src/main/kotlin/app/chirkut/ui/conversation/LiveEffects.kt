@@ -36,7 +36,10 @@ fun LiveEffects(state: ConversationState) {
     val history = rememberCommunityService().database.callHistory()
     LaunchedEffect(link, history) {
         val person = link.service.personOfChat(link.chatId) ?: return@LaunchedEffect
-        history.observeWith(person).collect { state.calls = it }
+        history.observeWith(person).collect { calls ->
+            state.calls = calls
+            history.markSeen(person)
+        }
     }
     LaunchedEffect(state.messages.size, marksOn) {
         val newest = link.service.markSeen(link.chatId)
