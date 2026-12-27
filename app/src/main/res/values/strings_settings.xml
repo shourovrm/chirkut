@@ -7,7 +7,7 @@
   <string name="settings_privacy">Privacy and security</string>
   <string name="settings_appearance">Appearance</string>
   <string name="settings_communities">Communities</string>
-  <string name="settings_storage">Storage</string>
+  <string name="settings_storage">Data and storage</string>
   <string name="settings_move_phone">Move to a new phone</string>
   <string name="settings_about">About</string>
   <string name="settings_cancel">Cancel</string>
@@ -133,4 +133,12 @@
   <string name="settings_update_home">Update home</string>
   <string name="settings_update_home_hint">Brings new features. Chats and members stay.</string>
   <string name="settings_home_updated">The home is up to date.</string>
+  <string name="settings_your_profile">Your profile</string>
+  <string name="settings_section_phone">This phone</string>
+  <string name="settings_two_values">%1$s, %2$s</string>
+  <string name="settings_lock_on">App lock on</string>
+  <string name="settings_lock_off">App lock off</string>
+  <string name="settings_low_data_off">Low data off</string>
+  <string name="settings_low_data_always">Low data always</string>
+  <string name="settings_low_data_mobile">Low data on mobile data</string>
 </resources>

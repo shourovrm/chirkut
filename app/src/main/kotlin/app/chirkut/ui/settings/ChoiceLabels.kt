@@ -52,7 +52,7 @@ private val chatLabels = mapOf<Enum<*>, Int>(
 private val callLabels = mapOf<Enum<*>, Int>(
     LowData.Always to R.string.settings_choice_always,
     LowData.OnMobileData to R.string.settings_choice_on_mobile_data,
-    LowData.Never to R.string.settings_choice_never,
+    LowData.Never to R.string.settings_choice_off,
     UnknownCallers.Ring to R.string.settings_choice_ring,
     UnknownCallers.Silent to R.string.settings_choice_silent,
     NotificationContent.NameAndMessage to R.string.settings_choice_name_and_message,

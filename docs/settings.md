@@ -12,11 +12,13 @@ setting wherever a person could reasonably want a choice.
 | Name | text | asked on joining |
 | About | text, optional | empty |
 
-## Main page
+## Calls on this phone
 
-| Setting | Choices | Default |
-|---|---|---|
-| Low data | Always, On mobile data only, Never | Never |
+The rows say what keeps a call from ringing here, and change it: Notifications, Show on
+lock screen, Autostart (its state cannot be read), Microphone and Ring in quiet hours.
+Ring for calls shows only while the Calls notifications are off. Ring this phone rings
+after ten seconds, so the person can lock the phone and see whether the call shows.
+Call settings opens the choices under Calls below.
 
 ## Chats
 
@@ -102,10 +104,11 @@ Only in test builds, and removed with the feature.
 | What is sent | shows the last report in full | |
 | Send a report now | an action | |
 
-## Storage, phone and about
+## Data and storage, phone and about
 
 | Setting | Choices | Default |
 |---|---|---|
+| Low data | Always, On mobile data only, Off | Off |
 | Remove media after | 1 week, 1 month, 3 months, Never | Never |
 
 The app removes downloaded photos and files older than the chosen age each

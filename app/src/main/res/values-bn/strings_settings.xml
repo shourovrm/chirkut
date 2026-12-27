@@ -7,7 +7,7 @@
   <string name="settings_privacy">গোপনীয়তা ও নিরাপত্তা</string>
   <string name="settings_appearance">চেহারা</string>
   <string name="settings_communities">কমিউনিটি</string>
-  <string name="settings_storage">স্টোরেজ</string>
+  <string name="settings_storage">ডেটা ও স্টোরেজ</string>
   <string name="settings_move_phone">নতুন ফোনে সরান</string>
   <string name="settings_about">পরিচিতি</string>
   <string name="settings_cancel">বাতিল</string>
@@ -133,4 +133,12 @@
   <string name="settings_update_home">ঘর আপডেট করুন</string>
   <string name="settings_update_home_hint">নতুন সুবিধা আসে। চ্যাট ও সদস্যরা থেকে যায়।</string>
   <string name="settings_home_updated">ঘরটি এখন হালনাগাদ।</string>
+  <string name="settings_your_profile">আপনার প্রোফাইল</string>
+  <string name="settings_section_phone">এই ফোন</string>
+  <string name="settings_two_values">%1$s, %2$s</string>
+  <string name="settings_lock_on">অ্যাপ লক চালু</string>
+  <string name="settings_lock_off">অ্যাপ লক বন্ধ</string>
+  <string name="settings_low_data_off">লো ডেটা বন্ধ</string>
+  <string name="settings_low_data_always">সবসময় লো ডেটা</string>
+  <string name="settings_low_data_mobile">মোবাইল ডেটায় লো ডেটা</string>
 </resources>
