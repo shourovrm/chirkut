@@ -24,7 +24,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.ui.theme.Spacing
 
-/** The area under the messages: reply and photo previews, then attach, the field and send. */
+/** The area under the messages: reply and photo previews, then the field and one button. */
 @Composable
 fun Composer(state: ConversationState, modifier: Modifier = Modifier) {
     var text by rememberSaveable { mutableStateOf(NO_TEXT) }
@@ -42,10 +42,7 @@ fun Composer(state: ConversationState, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
         ) {
-            BarIconButton(R.drawable.ic_add, R.string.conversation_attach) {
-                state.attaching = true
-            }
-            MessageField(text, state.draftPhoto != null, onChange = { text = it })
+            MessageField(text, state, onChange = { text = it })
             if (text.isBlank() && state.draftPhoto == null) {
                 VoiceNoteButton(state)
             } else {
@@ -62,14 +59,31 @@ private fun send(state: ConversationState, text: String) {
     if (state.draftPhoto == null) state.send(text) else state.sendPhoto(text)
 }
 
+// Attach stands inside the field, and the camera with it until something is written.
 @Composable
-private fun RowScope.MessageField(value: String, captioning: Boolean, onChange: (String) -> Unit) {
+private fun RowScope.MessageField(
+    value: String,
+    state: ConversationState,
+    onChange: (String) -> Unit
+) {
+    val captioning = state.draftPhoto != null
     val hint = if (captioning) R.string.media_caption_hint else R.string.conversation_message_hint
+    val openCamera = rememberCamera(state)
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         modifier = Modifier.weight(1f),
         placeholder = { Text(stringResource(hint)) },
+        leadingIcon = {
+            BarIconButton(R.drawable.ic_add, R.string.conversation_attach) {
+                state.attaching = true
+            }
+        },
+        trailingIcon = if (value.isEmpty() && !captioning) {
+            { BarIconButton(R.drawable.ic_photo_camera, R.string.media_camera, openCamera) }
+        } else {
+            null
+        },
         maxLines = MAX_FIELD_LINES,
         colors = inputColors()
     )

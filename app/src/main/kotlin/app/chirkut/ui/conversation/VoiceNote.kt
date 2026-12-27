@@ -7,8 +7,9 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -38,7 +39,7 @@ fun VoiceNoteButton(state: ConversationState) {
                 R.string.media_microphone_off
         }
     }
-    FilledIconButton(
+    FilledTonalIconButton(
         onClick = {
             val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
             if (granted == PackageManager.PERMISSION_GRANTED) {
@@ -48,7 +49,11 @@ fun VoiceNoteButton(state: ConversationState) {
             }
         },
         modifier = Modifier.size(Spacing.dp56),
-        shape = MaterialTheme.shapes.large
+        shape = MaterialTheme.shapes.large,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_mic),
