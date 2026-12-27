@@ -57,7 +57,7 @@ private fun WaitingRow(count: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionHeader(title: String) {
+internal fun SectionHeader(title: String) {
     Text(
         text = title,
         modifier = Modifier.padding(horizontal = Spacing.dp16, vertical = Spacing.dp8),

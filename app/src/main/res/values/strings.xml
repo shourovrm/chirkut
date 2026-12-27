@@ -8,6 +8,7 @@
   <string name="action_join_community">Join a community</string>
   <string name="action_switch_community">Switch community</string>
   <string name="action_search">Search</string>
+  <string name="search_nothing_found">Nothing found.</string>
   <string name="action_more">More</string>
   <string name="action_new_chat">New chat</string>
   <string name="action_new_call">New call</string>

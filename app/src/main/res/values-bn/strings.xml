@@ -8,6 +8,7 @@
   <string name="action_join_community">কমিউনিটিতে যোগ দিন</string>
   <string name="action_switch_community">কমিউনিটি বদলান</string>
   <string name="action_search">খুঁজুন</string>
+  <string name="search_nothing_found">কিছু পাওয়া যায়নি।</string>
   <string name="action_more">আরও</string>
   <string name="action_new_chat">নতুন চ্যাট</string>
   <string name="action_new_call">নতুন কল</string>

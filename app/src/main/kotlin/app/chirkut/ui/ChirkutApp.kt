@@ -32,7 +32,9 @@ import app.chirkut.ui.calls.CallsScreen
 import app.chirkut.ui.calls.callInfoRoute
 import app.chirkut.ui.chats.ChatsActions
 import app.chirkut.ui.chats.ChatsScreen
+import app.chirkut.ui.chats.SEARCH_ROUTE
 import app.chirkut.ui.components.CommunityTopBar
+import app.chirkut.ui.components.CommunityTopBarActions
 import app.chirkut.ui.conversation.conversationRoute
 import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.PeopleScreen
@@ -195,8 +197,11 @@ private fun CommunityTab(communityName: String, tab: Tab, navController: NavHost
             Column {
                 CommunityTopBar(
                     name = communityName,
-                    onOpenCommunities = { navController.navigate(COMMUNITIES_ROUTE) },
-                    onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }
+                    actions = CommunityTopBarActions(
+                        onOpenCommunities = { navController.navigate(COMMUNITIES_ROUTE) },
+                        onOpenSearch = { navController.navigate(SEARCH_ROUTE) },
+                        onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }
+                    )
                 )
                 CallBar(
                     onReturn = {

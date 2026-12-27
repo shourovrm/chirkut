@@ -138,7 +138,7 @@ private fun AnnouncementsRow(list: CommunityChats, several: Boolean, onClick: ()
 }
 
 @Composable
-private fun ChatRow(row: CommunityChat, several: Boolean, onClick: () -> Unit) {
+internal fun ChatRow(row: CommunityChat, several: Boolean, onClick: () -> Unit) {
     val chat = row.item.summary
     ListItem(
         modifier = Modifier.clickable(onClick = onClick),
