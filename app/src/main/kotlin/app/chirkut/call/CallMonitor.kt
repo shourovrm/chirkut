@@ -14,6 +14,7 @@ private const val ONE_SECOND_MILLIS = 1000L
 class CallMonitor(private val peers: CallPeers, private val state: CallStateHolder) {
     private val sampler = StatsSampler()
     private val recorder = QualityRecorder()
+    private val connection = WeakConnection()
     private val current = MutableStateFlow(LiveStats())
 
     val live: StateFlow<LiveStats> = current.asStateFlow()
@@ -25,6 +26,8 @@ class CallMonitor(private val peers: CallPeers, private val state: CallStateHold
             val report = peers.all.firstOrNull()?.stats() ?: continue
             val stats = sampler.sample(report)
             current.value = stats
+            val weak = connection.isWeakAfter(stats)
+            state.change { it.copy(weak = weak) }
             if (state.state.value.phase == CallPhase.Connected) recorder.add(stats)
         }
     }

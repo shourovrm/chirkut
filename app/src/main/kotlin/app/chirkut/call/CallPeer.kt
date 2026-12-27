@@ -40,6 +40,8 @@ class CallPeer(
     /** What this connection sends. */
     val sent = SentMedia(peer)
 
+    val theirPicture = TheirPicture(peer)
+
     /** The other person's picture, while they send one. */
     val remoteVideo: StateFlow<VideoTrack?> = remote.asStateFlow()
 

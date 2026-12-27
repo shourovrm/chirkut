@@ -7,7 +7,8 @@ data class CallState(
     val elapsedSeconds: Long = 0,
     val muted: Boolean = false,
     val sound: CallSound = CallSound(AudioRoute.Earpiece),
-    val ownVideo: Boolean = false
+    val ownVideo: Boolean = false,
+    val weak: Boolean = false
 ) {
     val phase: CallPhase get() = connection.phase
     val reconnecting: Boolean get() = phase == CallPhase.Reconnecting

@@ -53,7 +53,10 @@ class CallPeers(media: CallMedia) {
     fun startPicture(quality: VideoQuality) {
         val picture = camera.start(quality)
         pictureQuality = quality
-        for (peer in connections.values) peer.sent.sendVideo(picture, pictureBitrate())
+        for (peer in connections.values) {
+            peer.theirPicture.take()
+            peer.sent.sendVideo(picture, pictureBitrate())
+        }
     }
 
     fun stopPicture() {

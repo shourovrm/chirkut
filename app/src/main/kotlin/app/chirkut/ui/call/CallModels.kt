@@ -48,7 +48,8 @@ data class CallSwitches(
 /**
  * What a call screen shows: the running time as text, whether low data is on, how the call
  * stands, the Mute switch and where the sound goes, the others in the call with their pictures,
- * and our own picture. The defaults are those of a voice call in progress.
+ * our own picture, and whether the connection is weak. The defaults are those of a voice call
+ * in progress.
  */
 data class CallStatus(
     val elapsed: String,
@@ -56,7 +57,8 @@ data class CallStatus(
     val phase: CallPhase = CallPhase.Connected,
     val switches: CallSwitches = CallSwitches(),
     val people: List<OnCall> = emptyList(),
-    val own: VideoFeed? = null
+    val own: VideoFeed? = null,
+    val weak: Boolean = false
 )
 
 data class CallActions(
@@ -68,6 +70,7 @@ data class CallActions(
     val onSwitchCamera: (() -> Unit)? = null,
     val onMute: (Boolean) -> Unit = {},
     val onSound: (AudioRoute) -> Unit = {},
+    val onVoiceOnly: () -> Unit = {},
     val onAdd: () -> Unit = {},
     // Null unless this person may end the call for everyone.
     val onEndForEveryone: (() -> Unit)? = null

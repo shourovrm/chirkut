@@ -52,6 +52,8 @@ private const val CALL_GROUND_DARK = 0xFF0B4F4C
 private const val CALL_WATERMARK_DARK = 0xFF12615D
 private const val CALL_SOFT_DARK = 0xFFBFE0DD
 private const val END_CALL_RED = 0xFFC62828
+private const val CALL_NOTICE = 0xFFFFF3C4
+private const val CALL_NOTICE_INK = 0xFF2E2500
 
 /** The call screens have their own ground, with the logo's petals as a watermark. */
 data class CallColors(
@@ -77,6 +79,10 @@ internal val DarkCallColors = CallColors(
 
 /** End and Decline, in both themes, with a white icon. */
 val EndCallColor = Color(END_CALL_RED)
+
+/** The strip that says the connection is weak, over the picture of a video call. */
+val CallNoticeColor = Color(CALL_NOTICE)
+val OnCallNoticeColor = Color(CALL_NOTICE_INK)
 
 // The secondary roles repeat the primary ones so that no Material default colour shows.
 

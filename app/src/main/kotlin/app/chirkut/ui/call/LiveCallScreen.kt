@@ -40,8 +40,8 @@ fun LiveCallScreen(call: CurrentCall.InCall, onLeaveScreen: () -> Unit) {
 private fun RunningCallScreen(call: CurrentCall.InCall, onLeaveScreen: () -> Unit) {
     val engine = call.engine
     val state by engine.state.collectAsState()
-    val ownTrack by engine.localVideo.collectAsState()
-    val fromFrontCamera by engine.fromFrontCamera.collectAsState()
+    val ownTrack by engine.pictures.own.collectAsState()
+    val fromFrontCamera by engine.pictures.fromFrontCamera.collectAsState()
     val own = VideoFeed(ownTrack, engine.eglContext, own = true, mirrored = fromFrontCamera)
     val status = state.toStatus(engine.lowData, own)
     val mayEndForEveryone = call.startedHere && state.connectedCount > MOST_WITHOUT_CHOICE
@@ -50,9 +50,10 @@ private fun RunningCallScreen(call: CurrentCall.InCall, onLeaveScreen: () -> Uni
         onEnd = { engine.hangUp() },
         onVideo = rememberVideoToggle(engine, ownCamera = ownTrack != null),
         onLeaveScreen = onLeaveScreen,
-        onSwitchCamera = engine::switchCamera.takeIf { ownTrack != null },
+        onSwitchCamera = engine.pictures::switchCamera.takeIf { ownTrack != null },
         onMute = engine::setMuted,
         onSound = engine::pickSound,
+        onVoiceOnly = engine.pictures::voiceOnly,
         onAdd = { adding = true },
         onEndForEveryone = { engine.hangUp(SignalMessage.EndForEveryone) }
             .takeIf { mayEndForEveryone }
@@ -77,8 +78,8 @@ private fun RunningCallScreen(call: CurrentCall.InCall, onLeaveScreen: () -> Uni
 @Composable
 private fun rememberVideoToggle(engine: CallEngine, ownCamera: Boolean): () -> Unit {
     val askPermissions = rememberCallPermissions { granted ->
-        if (granted.camera) engine.addVideo()
+        if (granted.camera) engine.pictures.start()
     }
-    if (ownCamera) return engine::stopVideo
+    if (ownCamera) return engine.pictures::stop
     return { askPermissions(true) }
 }

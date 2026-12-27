@@ -32,6 +32,8 @@
   <string name="call_sound_bluetooth">Bluetooth headset</string>
   <string name="call_sound_phone">Phone</string>
   <string name="call_sound_chosen">In use</string>
+  <string name="call_weak">Weak connection</string>
+  <string name="call_voice_only">Voice only</string>
   <string name="call_video">Video</string>
   <string name="call_end">End</string>
   <string name="call_end_call">End call</string>

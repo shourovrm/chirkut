@@ -15,7 +15,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.webrtc.EglBase
-import org.webrtc.VideoTrack
 
 private const val TAG = "CallEngine"
 
@@ -50,11 +49,7 @@ class CallEngine(
 
     val state: StateFlow<CallState> = holder.state
 
-    /** Our own picture, while we send one. */
-    val localVideo: StateFlow<VideoTrack?> get() = peers.ownPicture
-
-    /** Whether our own picture comes from the front camera. */
-    val fromFrontCamera: StateFlow<Boolean> get() = peers.fromFrontCamera
+    val pictures = CallPictures(peers, media.context) { videoQuality(lowData) }
 
     /** What a picture on screen needs to draw video. */
     val eglContext: EglBase.Context get() = media.eglBase.eglBaseContext
@@ -73,7 +68,7 @@ class CallEngine(
         CallService.start(media.context)
         audio.start(video = options.video)
         network.start()
-        if (options.video) addVideo()
+        if (options.video) pictures.start()
         addPeer(first)
         scope.launch {
             audio.sound.collect { sound -> holder.change { it.copy(sound = sound) } }
@@ -150,22 +145,6 @@ class CallEngine(
     }
 
     fun pickSound(route: AudioRoute) = audio.pick(route)
-
-    /** Sends our picture to everyone; without a camera the call goes on with sound only. */
-    fun addVideo() {
-        try {
-            peers.startPicture(videoQuality(lowData))
-            // The camera may have been allowed only now, and the service has to say it uses it.
-            CallService.update(media.context)
-        } catch (failure: CameraUnavailableException) {
-            Log.w(TAG, "The call goes on with sound only", failure)
-        }
-    }
-
-    /** Stops sending our picture; the call goes on with sound only if nobody else sends one. */
-    fun stopVideo() = peers.stopPicture()
-
-    fun switchCamera() = peers.switchCamera()
 
     // The holder calls this inside its lock, so the work is handed to the scope.
     private fun peerChanged(key: String, before: CallConnection, after: CallConnection) {

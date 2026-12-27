@@ -169,7 +169,8 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 - Video call: dark in both themes. The name and the controls go four seconds after
   the last touch, and a tap brings them back; they stay for a screen reader. Our
   own picture starts at the bottom right, with the switch camera button on it. With
-  more than one other person, everyone has a tile, ours too.
+  more than one other person, everyone has a tile, ours too. On a weak connection a
+  strip (#FFF3C4 with #2E2500) offers Voice only, which stops the pictures both ways.
 - During a call, a bar in the primary colour under the app bar of Chats, Calls
   and People names the call and its state. A tap on it returns to the call.
 - Without a call, a bar in `primaryContainer` in the same place offers a new

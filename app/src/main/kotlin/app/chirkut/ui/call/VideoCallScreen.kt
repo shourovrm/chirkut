@@ -71,15 +71,18 @@ private fun VideoPairScreen(party: CallParty, status: CallStatus, actions: CallA
     HidingControls(mayHide = connected && big != null) { shown ->
         PairGround(big, shaded = shown) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                if (big == null) {
-                    CallIdentity(party, skinLine(status))
-                    LeaveScreenButton(actions.onLeaveScreen)
-                } else {
-                    // The camera button stands on our own picture when that is the small one.
-                    val switchCamera = actions.onSwitchCamera.takeIf { big.own }
-                    Fading(shown) {
-                        CallHeader(party, status, actions.copy(onSwitchCamera = switchCamera))
+                if (big == null) CallIdentity(party, skinLine(status))
+                Column {
+                    if (big == null) {
+                        LeaveScreenButton(actions.onLeaveScreen)
+                    } else {
+                        // The camera button stands on our own picture when that is the small one.
+                        val switchCamera = actions.onSwitchCamera.takeIf { big.own }
+                        Fading(shown) {
+                            CallHeader(party, status, actions.copy(onSwitchCamera = switchCamera))
+                        }
                     }
+                    if (status.weak) WeakConnectionStrip(actions.onVoiceOnly)
                 }
                 pictures.small?.let { small ->
                     SmallPicture(
@@ -139,6 +142,7 @@ private fun VideoGroupScreen(party: CallParty, status: CallStatus, actions: Call
     HidingControls(mayHide = hasConnected(status.phase)) { shown ->
         CallGround {
             Fading(shown) { CallHeader(party, status, actions) }
+            if (status.weak) WeakConnectionStrip(actions.onVoiceOnly)
             VideoTiles(
                 people = status.people,
                 own = status.own,

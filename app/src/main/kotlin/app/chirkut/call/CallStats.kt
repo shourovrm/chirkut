@@ -16,8 +16,12 @@ data class LiveStats(
     val jitterMillis: Double = 0.0,
     val roundTripMillis: Double = 0.0,
     val bitrateKbps: Double = 0.0,
-    val route: ConnectionRoute = ConnectionRoute.Unknown
+    val route: ConnectionRoute = ConnectionRoute.Unknown,
+    val arrivals: Arrivals = Arrivals()
 )
+
+/** The packets of sound and pictures since the call began: those that came and those lost. */
+data class Arrivals(val received: Long = 0, val lost: Long = 0)
 
 /** Turns each report into LiveStats; the bitrate is the bytes sent since the last report. */
 class StatsSampler {
@@ -34,7 +38,8 @@ class StatsSampler {
             jitterMillis = (inbound.number("jitter") ?: 0.0) * MILLIS_PER_SECOND,
             roundTripMillis = (pair.number("currentRoundTripTime") ?: 0.0) * MILLIS_PER_SECOND,
             bitrateKbps = bitrate(outbound, report.timestampUs),
-            route = routeOf(pair, stats)
+            route = routeOf(pair, stats),
+            arrivals = arrivalsIn(stats.values)
         )
     }
 
@@ -54,6 +59,14 @@ class StatsSampler {
 }
 
 private fun RTCStats.isAudio(type: String) = this.type == type && members["kind"] == "audio"
+
+private fun arrivalsIn(stats: Collection<RTCStats>): Arrivals {
+    val inbound = stats.filter { it.type == "inbound-rtp" }
+    return Arrivals(
+        received = inbound.sumOf { it.number("packetsReceived")?.toLong() ?: 0L },
+        lost = inbound.sumOf { it.number("packetsLost")?.toLong() ?: 0L }
+    )
+}
 
 private fun RTCStats.isSelectedPair() =
     type == "candidate-pair" && members["nominated"] == true && members["state"] == "succeeded"
