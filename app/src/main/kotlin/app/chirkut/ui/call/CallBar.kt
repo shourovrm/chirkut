@@ -51,7 +51,7 @@ private fun RingingBar(center: CallCenter, ringing: CurrentCall.Ringing, onRetur
         onReturn()
     }
     BarContent(BarText(ringing.party.name, incomingLine(ringing.video)), onReturn) {
-        BarButton(R.string.call_decline, onClick = center::decline)
+        BarButton(R.string.call_decline, onClick = { center.decline() })
         BarButton(R.string.call_answer, onClick = { askPermissions(ringing.video) })
     }
 }

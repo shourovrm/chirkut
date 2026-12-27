@@ -62,6 +62,7 @@ fun ChatsScreen(actions: ChatsActions, modifier: Modifier = Modifier) {
             }
         }
         LazyColumn {
+            item { CallsHiddenStrip(actions.onFixCalls) }
             items(usable.filter { it.record.home.moveNotice }) { moved -> MovedRow(moved, several) }
             items(lists) { list ->
                 NoticeStrip(list, several) {

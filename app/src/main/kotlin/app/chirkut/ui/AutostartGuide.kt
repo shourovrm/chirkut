@@ -3,9 +3,7 @@ package app.chirkut.ui
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.util.Log
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -76,8 +74,7 @@ val phoneNeedsAutostart: Boolean =
 /** Opens the Autostart list, or the app's own page where no such list can be opened. */
 fun openAutostartSettings(context: Context) {
     if (autostartLists.any { opens(context, it) }) return
-    val page = Uri.fromParts("package", context.packageName, null)
-    startIfPossible(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, page))
+    openAppPage(context)
 }
 
 // Some makers have the list but let no other app open it.

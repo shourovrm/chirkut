@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 const val SETTINGS_ROUTE = "settings"
 const val CHATS_ROUTE = "settings/chats"
 const val DISAPPEARING_ROUTE = "settings/chats/disappearing"
+const val CALLS_ON_PHONE_ROUTE = "settings/calls-on-phone"
 const val CALLS_ROUTE = "settings/calls"
 const val NOTIFICATIONS_ROUTE = "settings/notifications"
 const val PRIVACY_ROUTE = "settings/privacy"
@@ -53,6 +54,7 @@ fun NavGraphBuilder.settingsScreens(
 private fun NavGraphBuilder.chatsAndCallsScreens(nav: SettingsNav, actions: SettingsActions) {
     composable(CHATS_ROUTE) { WithSettings { ChatsSettingsScreen(it, nav) } }
     composable(DISAPPEARING_ROUTE) { WithSettings { DisappearingScreen(it, nav) } }
+    composable(CALLS_ON_PHONE_ROUTE) { WithSettings { CallsOnPhoneScreen(it, nav) } }
     composable(CALLS_ROUTE) { WithSettings { CallsSettingsScreen(it, nav, actions.phone) } }
     composable(NOTIFICATIONS_ROUTE) {
         WithSettings { NotificationsScreen(it, nav, actions.phone) }

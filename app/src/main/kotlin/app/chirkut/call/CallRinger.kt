@@ -32,6 +32,8 @@ class CallRinger(private val context: Context) {
     )
 
     fun start(settings: AppSettings, now: LocalTime, callerKnown: Boolean) {
+        // A real call can arrive while the ring test still rings.
+        stop()
         if (ringMode(settings, now, callerKnown) == RingMode.Silent) return
         screen.acquire(RING_MILLIS)
         playTone(settings.ringtone)

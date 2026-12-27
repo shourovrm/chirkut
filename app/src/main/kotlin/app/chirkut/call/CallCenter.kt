@@ -5,7 +5,6 @@ import android.util.Log
 import app.chirkut.messaging.ChatItem
 import app.chirkut.storage.CallWay
 import app.chirkut.testreports.traceCall
-import java.time.LocalTime
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,11 +33,11 @@ class CallCenter(
     private val appContext = context.applicationContext
     private val launcher = CallLauncher(appContext, onReport)
     private val joins = CallJoins()
-    private val ringer = CallRinger(appContext)
-    private val notification = IncomingCallNotification(appContext)
+    private val alert = CallAlert(appContext)
     private val deciding = Mutex()
     private val active = MutableStateFlow<CurrentCall?>(null)
     private val failed = MutableStateFlow(false)
+    private val ringTest = RingTest(appContext, alert, active)
 
     // The screens read it through [services], from another thread.
     @Volatile
@@ -106,10 +105,10 @@ class CallCenter(
         scope.launch {
             deciding.withLock {
                 val ringing = run
+                if (ringing == null) ringTest.stop()
                 val session = ringing?.services?.session()
                 if (ringing != null && session != null && active.value is CurrentCall.Ringing) {
-                    ringer.stop()
-                    notification.cancel()
+                    alert.stop()
                     ringing.answered = true
                     ringing.video = ringing.video && cameraAllowed
                     val engine = launcher.engineFor(ringing, session, ::ended)
@@ -123,28 +122,25 @@ class CallCenter(
         }
     }
 
-    /** Declines the ringing call. */
-    fun decline() {
+    /** Declines the ringing call, and writes the caller [reply] in the chat with them. */
+    fun decline(reply: String? = null) {
         scope.launch {
             deciding.withLock {
-                run?.declined = true
-                run?.let { endRinging(it) }
+                val ringing = run
+                if (ringing == null) {
+                    ringTest.stop()
+                } else if (active.value is CurrentCall.Ringing) {
+                    ringing.declined = true
+                    endRinging(ringing)
+                    if (reply != null) ringing.services.sendText(ringing.party.key, reply)
+                }
             }
         }
     }
 
-    /** Declines the ringing call and writes the caller [reply] in the chat with them. */
-    fun declineWith(reply: String) {
-        scope.launch {
-            deciding.withLock {
-                val ringing = run
-                if (ringing != null && active.value is CurrentCall.Ringing) {
-                    ringing.declined = true
-                    endRinging(ringing)
-                    ringing.services.sendText(ringing.party.key, reply)
-                }
-            }
-        }
+    /** Rings this phone in ten seconds, so its owner sees whether calls show while it is locked. */
+    fun ringThisPhone() {
+        scope.launch { ringTest.run(shownServices(), onDecline = { decline() }) }
     }
 
     private suspend fun dial(services: CallServices, memberKeys: List<ByteArray>, video: Boolean) {
@@ -204,10 +200,8 @@ class CallCenter(
         val ringing = CurrentCall.Ringing(step.callId, party, video, others)
         active.value = ringing
         untaken.value = null
-        CallService.onHangUpRequested = ::decline
-        // On screen, the app's own ringing screen shows; a notification would cover it.
-        if (!services.appOnScreen()) notification.show(ringing)
-        ringer.start(services.settings(), LocalTime.now(), callerKnown)
+        CallService.onHangUpRequested = { decline() }
+        alert.start(ringing, services, callerKnown)
         scope.launch { signalling.send(SignalMessage.Ringing) }
         scope.launch {
             delay(RING_MILLIS)
@@ -217,8 +211,7 @@ class CallCenter(
 
     private suspend fun endRinging(ringing: CallRun) {
         if (run !== ringing || active.value !is CurrentCall.Ringing) return
-        ringer.stop()
-        notification.cancel()
+        alert.stop()
         CallService.onHangUpRequested = null
         run = null
         active.value = null

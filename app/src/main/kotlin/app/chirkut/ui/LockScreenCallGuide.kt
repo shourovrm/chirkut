@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,18 +30,14 @@ import kotlinx.coroutines.launch
 private const val LOCK_SCREEN_CALL_SWITCH =
     "android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT"
 
-/** Whether this Android has a switch that can keep calls off the lock screen. */
-val phoneHasLockScreenCallSwitch: Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-
 /** Opens the switch for calls over the lock screen, or else the app's own page. */
 fun openLockScreenCallSettings(context: Context) {
     val page = Uri.fromParts("package", context.packageName, null)
-    if (startIfPossible(context, Intent(LOCK_SCREEN_CALL_SWITCH, page))) return
-    startIfPossible(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, page))
+    if (!startIfPossible(context, Intent(LOCK_SCREEN_CALL_SWITCH, page))) openAppPage(context)
 }
 
-private fun blocksLockScreenCalls(context: Context): Boolean {
+/** Whether this phone keeps calls off the lock screen. Before Android 14 none did. */
+fun blocksLockScreenCalls(context: Context): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
     return !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 }
