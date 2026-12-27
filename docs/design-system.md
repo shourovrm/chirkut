@@ -157,8 +157,12 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 - Announcements: notices in a list, newest first. Only an admin sees the
   New notice button.
 - Call and Incoming call: full-screen, no app bar. The photo sits in the
-  centre of the watermark, the name and one state line below it, and the
-  controls in one row at the bottom. While more than two people are connected,
+  centre of the watermark, the name and one state line below it. At the bottom,
+  Mute, Speaker, Video and Add stand in one row, and End call has a wide button
+  of its own below them. A switch that is on is solid in the text colour. An
+  arrow at the top left goes back to the chats, on a locked phone only after
+  unlocking. An incoming call has Decline and Answer side by side, each with its
+  word inside. While more than two people are connected,
   End on the phone of the person who started the call puts Leave call, End for
   everyone and Cancel in the place of the controls.
 - During a call, a bar in the primary colour under the app bar of Chats, Calls

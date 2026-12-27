@@ -1,39 +1,28 @@
 package app.chirkut.ui.call
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.call.CallPhase
 import app.chirkut.ui.theme.ChirkutTheme
 import app.chirkut.ui.theme.Spacing
-import app.chirkut.ui.theme.StartCallsSizes
 import app.chirkut.ui.theme.callColors
-
-// From this many others on, our own picture takes a place in the grid instead of the corner.
-private const val GRID_FROM = 3
 
 // The shade behind the header and the controls of a picture, as in the approved mock.
 private const val SHADE_TOP_ALPHA = 0.6f
@@ -109,10 +98,7 @@ private fun PictureGround(picture: VideoFeed, content: @Composable ColumnScope.(
 @Composable
 private fun ColumnScope.PictureCall(party: CallParty, status: CallStatus, actions: CallActions) {
     val ownCamera = status.own?.track != null
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
-        CallTitle(party, status, Modifier.weight(1f))
-        if (ownCamera) SwitchCameraButton(actions.onSwitchCamera)
-    }
+    CallHeader(party, status, actions)
     Spacer(Modifier.weight(1f))
     CallControls(videoOn = ownCamera, status = status, actions = actions)
 }
@@ -127,8 +113,10 @@ private fun SkinScreen(party: CallParty, status: CallStatus, actions: CallAction
         line
     }
     CallGround {
-        CallIdentity(party, stateLine)
-        Spacer(Modifier.weight(1f))
+        Box(modifier = Modifier.weight(1f)) {
+            CallIdentity(party, stateLine)
+            LeaveScreenButton(actions.onLeaveScreen)
+        }
         CallControls(videoOn = status.own?.track != null, status = status, actions = actions)
     }
 }
@@ -145,75 +133,19 @@ private fun shade(): Brush {
     )
 }
 
+// Our own picture has a tile of its own among the others. The ground is dark in both themes,
+// so that the pictures stand out.
 @Composable
 private fun VideoGroupScreen(party: CallParty, status: CallStatus, actions: CallActions) {
-    val grid = status.people.size >= GRID_FROM
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(Spacing.dp16)
-        ) {
-            VideoHeader(party, status, actions)
+    ChirkutTheme(darkTheme = true) {
+        CallGround {
+            CallHeader(party, status, actions)
             VideoTiles(
                 people = status.people,
-                own = status.own?.takeIf { grid },
+                own = status.own,
                 modifier = Modifier.weight(1f).padding(vertical = Spacing.dp8)
             )
-            val ownCamera = status.own?.track != null
-            CallControls(videoOn = ownCamera, status = status, actions = actions)
+            CallControls(videoOn = status.own?.track != null, status = status, actions = actions)
         }
-    }
-}
-
-@Composable
-private fun VideoHeader(party: CallParty, status: CallStatus, actions: CallActions) {
-    // Our own picture shows in the corner while our camera sends one, unless it has a tile.
-    val corner = status.own?.takeIf { it.track != null && status.people.size < GRID_FROM }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
-        CallTitle(party, status, Modifier.weight(1f))
-        SwitchCameraButton(actions.onSwitchCamera)
-        if (corner != null) {
-            Box(
-                modifier = Modifier
-                    .size(StartCallsSizes.selfViewWidth, StartCallsSizes.selfViewHeight)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            ) {
-                VideoView(corner, Modifier.fillMaxSize())
-            }
-        }
-    }
-}
-
-@Composable
-private fun CallTitle(party: CallParty, status: CallStatus, modifier: Modifier) {
-    Column(modifier = modifier) {
-        Text(
-            text = party.name,
-            style = MaterialTheme.typography.titleLarge,
-            color = callColors().content
-        )
-        Text(
-            text = callStateLine(status),
-            style = MaterialTheme.typography.bodyLarge,
-            color = callColors().contentVariant
-        )
-    }
-}
-
-@Composable
-private fun SwitchCameraButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
-            painter = painterResource(R.drawable.ic_cameraswitch),
-            contentDescription = stringResource(R.string.call_switch_camera),
-            tint = callColors().content
-        )
     }
 }

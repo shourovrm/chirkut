@@ -29,6 +29,10 @@
   <string name="call_speaker">Speaker</string>
   <string name="call_video">Video</string>
   <string name="call_end">End</string>
+  <string name="call_end_call">End call</string>
+  <string name="call_back_to_chats">Back to chats</string>
+  <string name="call_turn_camera_off">Turn camera off</string>
+  <string name="call_turn_camera_on">Turn camera on</string>
   <string name="call_leave">Leave call</string>
   <string name="call_end_for_everyone">End for everyone</string>
   <string name="call_cancel">Cancel</string>

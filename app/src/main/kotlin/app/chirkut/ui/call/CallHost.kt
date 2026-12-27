@@ -47,10 +47,11 @@ class FinishedCall(val partyName: String, val seconds: Long)
 
 /**
  * The screen of the call the center holds: Incoming call while it rings, then the call. When
- * the call is over, [onFinished] gets it, or null when it never connected.
+ * the call is over, [onFinished] gets it, or null when it never connected. [onLeaveScreen] goes
+ * back to the chats while the call goes on.
  */
 @Composable
-fun CallHost(center: CallCenter, onFinished: (FinishedCall?) -> Unit) {
+fun CallHost(center: CallCenter, onLeaveScreen: () -> Unit, onFinished: (FinishedCall?) -> Unit) {
     val call by center.current.collectAsState()
     var lastInCall by remember { mutableStateOf<CurrentCall.InCall?>(null) }
     when (val shown = call) {
@@ -58,7 +59,9 @@ fun CallHost(center: CallCenter, onFinished: (FinishedCall?) -> Unit) {
         is CurrentCall.Ringing -> RingingScreen(center, shown)
         is CurrentCall.InCall -> {
             SideEffect { lastInCall = shown }
-            LiveCallScreen(shown.party.toParty(), shown.engine, shown.startedHere)
+            val leave = unlockFirst(onLeaveScreen)
+            BackHandler(onBack = leave)
+            LiveCallScreen(shown, leave)
         }
     }
 }

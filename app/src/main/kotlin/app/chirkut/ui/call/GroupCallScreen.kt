@@ -42,16 +42,7 @@ fun GroupCallScreen(party: CallParty, status: CallStatus, actions: CallActions) 
     val ownPlace = own?.let { Place(it, stringResource(R.string.call_you), ownLine) }
     val everyone = listOfNotNull(ownPlace).let { places + it }
     CallGround {
-        Text(
-            text = party.name,
-            style = MaterialTheme.typography.headlineMedium,
-            color = callColors().content
-        )
-        Text(
-            text = callStateLine(status),
-            style = MaterialTheme.typography.bodyLarge,
-            color = callColors().contentVariant
-        )
+        CallHeader(party, status, actions)
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             Watermark(modifier = Modifier.fillMaxWidth())
             Column(

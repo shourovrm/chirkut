@@ -2,9 +2,9 @@ package app.chirkut.ui.call
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -35,8 +35,10 @@ fun CallScreen(party: CallParty, status: CallStatus, actions: CallActions) {
         return
     }
     CallGround {
-        CallIdentity(party, stateLine = callStateLine(status))
-        Spacer(Modifier.weight(1f))
+        Box(modifier = Modifier.weight(1f)) {
+            CallIdentity(party, stateLine = callStateLine(status))
+            LeaveScreenButton(actions.onLeaveScreen)
+        }
         CallControls(videoOn = false, status = status, actions = actions)
     }
 }
@@ -79,8 +81,7 @@ fun incomingLine(video: Boolean, others: List<String> = emptyList()): String {
 @Composable
 fun IncomingCallScreen(party: CallParty, line: String, actions: IncomingActions) {
     CallGround {
-        CallIdentity(party, stateLine = line)
-        Spacer(Modifier.weight(1f))
+        CallIdentity(party, stateLine = line, Modifier.weight(1f))
         IncomingControls(actions)
     }
 }
@@ -98,17 +99,19 @@ internal fun CallGround(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+/** The photo in the watermark, which gives way on a low screen, with the name and line below. */
 @Composable
-internal fun CallIdentity(party: CallParty, stateLine: String) {
-    Watermark(modifier = Modifier.fillMaxWidth()) {
-        PersonAvatar(party.memberKey, Sizes.largeAvatar) {
-            Avatar(party.initials, party.colorIndex, Sizes.largeAvatar)
-        }
-    }
+internal fun CallIdentity(party: CallParty, stateLine: String, modifier: Modifier = Modifier) {
     Column(
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Spacing.dp8),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Watermark(modifier = Modifier.weight(1f, fill = false)) {
+            PersonAvatar(party.memberKey, Sizes.largeAvatar) {
+                Avatar(party.initials, party.colorIndex, Sizes.largeAvatar)
+            }
+        }
         Text(
             text = party.name,
             style = MaterialTheme.typography.headlineMedium,

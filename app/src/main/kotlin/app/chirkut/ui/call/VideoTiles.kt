@@ -22,6 +22,7 @@ import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.PersonAvatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
+import app.chirkut.ui.theme.callColors
 
 // Up to this many tiles stand one above the other, and up to this many in two columns.
 private const val MOST_IN_ONE_COLUMN = 2
@@ -78,7 +79,7 @@ private fun TileView(tile: Tile, modifier: Modifier) {
         modifier = modifier
             .fillMaxSize()
             .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(callColors().watermark)
     ) {
         val feed = tile.feed
         if (feed?.track != null) {

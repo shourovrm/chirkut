@@ -57,7 +57,10 @@ data class CallStatus(
 data class CallActions(
     val onEnd: () -> Unit,
     val onVideo: () -> Unit,
-    val onSwitchCamera: () -> Unit = {},
+    // Goes back to the chats while the call goes on.
+    val onLeaveScreen: () -> Unit,
+    // Null while our camera is off.
+    val onSwitchCamera: (() -> Unit)? = null,
     val onMute: (Boolean) -> Unit = {},
     val onSpeaker: (Boolean) -> Unit = {},
     val onAdd: () -> Unit = {},

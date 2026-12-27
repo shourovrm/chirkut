@@ -29,7 +29,11 @@ fun NavGraphBuilder.callEngineScreens(
     composable(TEST_CALL_ROUTE) { TestCallScreen(onBack = { navController.popBackStack() }) }
     if (center == null) return
     composable(LIVE_CALL_ROUTE) {
-        CallHost(center) { finished -> navController.leaveCall(finished) }
+        CallHost(
+            center = center,
+            onLeaveScreen = { navController.popBackStack(LIVE_CALL_ROUTE, inclusive = true) },
+            onFinished = { finished -> navController.leaveCall(finished) }
+        )
     }
     val arguments = listOf(navArgument(SECONDS) { type = NavType.LongType })
     composable(CALL_RATING, arguments) { entry ->
