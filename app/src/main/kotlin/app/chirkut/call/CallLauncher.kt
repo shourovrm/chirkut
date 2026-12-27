@@ -17,6 +17,7 @@ class CallLauncher(
     private val context: Context,
     private val onReport: (CallQualityReport) -> Unit
 ) {
+    private val missed = MissedCallNotification(context)
     private val scope = CoroutineScope(
         SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, failure ->
             Log.e(TAG, "A finished call could not be recorded", failure)
@@ -45,7 +46,13 @@ class CallLauncher(
     }
 
     /** Writes a call that ended before any engine ran: it rang and was declined or missed. */
-    suspend fun record(run: CallRun) = run.services.history.add(historyEntry(run))
+    suspend fun record(run: CallRun) {
+        val entry = historyEntry(run)
+        run.services.history.add(entry)
+        if (entry.timing.missed) {
+            missed.show(run.party, run.signalling.link.chatId, run.services.settings())
+        }
+    }
 
     /** Answers a call that came while another was running, and notes it as missed. */
     suspend fun replyBusy(services: CallServices, senderKey: ByteArray, callId: String) {
@@ -54,5 +61,6 @@ class CallLauncher(
         MessagingSignalling(session.messenger, link).send(SignalMessage.Decline)
         val party = CallPerson(senderKey, services.nameOf(senderKey))
         services.history.add(missedCall(party, System.currentTimeMillis()))
+        missed.show(party, link.chatId, services.settings())
     }
 }
