@@ -10,6 +10,7 @@ import app.chirkut.settings.AppSettings
 import app.chirkut.settings.NotificationContent
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.StoredChat
+import app.chirkut.ui.conversation.plainText
 import app.chirkut.ui.openChatIntent
 import java.time.LocalTime
 import org.json.JSONException
@@ -122,13 +123,9 @@ class MessageNotifier(
         chats.members.contact(senderKey)?.name?.let { "$it: " }.orEmpty()
 
     // Only what is shown in a chat as a message makes a notification.
-    private fun previewOf(content: Content): String? = when (content) {
-        is TextBody -> content.text
-        is PhotoBody -> content.caption ?: context.getString(R.string.media_photo)
-        is FileBody -> content.file.name
-        is VoiceBody -> context.getString(R.string.conversation_voice_note)
-        is PollBody -> content.question
-        is NoticeBody -> content.title
-        else -> null
+    private fun previewOf(content: Content): String? = when {
+        !content.isShown -> null
+        content is VoiceBody -> context.getString(R.string.conversation_voice_note)
+        else -> content.plainText(context)
     }
 }
