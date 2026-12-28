@@ -10,6 +10,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -33,7 +34,7 @@ class StandbyCommunity(
     /** Runs until cancelled. Each of [wakes] asks for a check, or for a new try at once. */
     suspend fun keepConnected(wakes: Flow<Unit>): Unit = coroutineScope {
         launch { wakes.collect { woken.trySend(Unit) } }
-        launch { for (item in news) wakeLock.during { service.visit() } }
+        launch { news.receiveAsFlow().collect { wakeLock.during { service.visit() } } }
         var pause = FIRST_PAUSE_MILLIS
         while (true) {
             val live = liveNow()
@@ -86,7 +87,7 @@ class StandbyCommunity(
         // Something may have come before the line was open.
         askForVisit()
         val line = StandbyLine(open.frames, plain::close)
-        val checking = launch { for (wake in woken) checkLine(line) }
+        val checking = launch { woken.receiveAsFlow().collect { checkLine(line) } }
         withContext(Dispatchers.IO) { line.read(::askForVisit) }
         checking.cancel()
         closer.cancel()

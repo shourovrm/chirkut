@@ -50,8 +50,7 @@ class StandbyAlarm : BroadcastReceiver() {
             }
         }
 
-        private fun alarmsOf(context: Context) =
-            context.getSystemService(AlarmManager::class.java)
+        private fun alarmsOf(context: Context) = context.getSystemService(AlarmManager::class.java)
 
         private fun tickIntent(context: Context) = PendingIntent.getBroadcast(
             context,
