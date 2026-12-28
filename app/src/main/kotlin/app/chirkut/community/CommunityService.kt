@@ -88,6 +88,9 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
         loop.upkeep()
     }
 
+    /** Collects the mailbox once, or asks once whether an admin has let this member in. */
+    suspend fun visit() = loop.visit()
+
     /** Runs the loop; cancel it when the app is neither on screen nor in a call. */
     suspend fun run() = loop.run()
 
