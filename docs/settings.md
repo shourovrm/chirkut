@@ -21,6 +21,14 @@ after ten seconds, so the person can lock the phone and see whether the call sho
 puts Chirkut in the background first, as it is when a real call comes.
 Call settings opens the choices under Calls below.
 
+| Setting | Choices | Default |
+|---|---|---|
+| Battery use | Unrestricted, or Limited by this phone with a button to allow it | as the phone has it |
+| Stay connected | on, off; keeps Chirkut running, with a notification | off |
+
+Limited battery use is advice, not a fault: it is not counted among the settings to
+change. Turning Stay connected on while battery use is limited also asks to allow it.
+
 ## Chats
 
 | Setting | Choices | Default |

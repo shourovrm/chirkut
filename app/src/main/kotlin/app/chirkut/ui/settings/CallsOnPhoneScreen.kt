@@ -26,6 +26,7 @@ import app.chirkut.call.CallCenter
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.openAppPage
 import app.chirkut.ui.openAutostartSettings
+import app.chirkut.ui.openBatteryRequest
 import app.chirkut.ui.openLockScreenCallSettings
 import app.chirkut.ui.openNotificationSettings
 import app.chirkut.ui.phoneNeedsAutostart
@@ -47,6 +48,7 @@ fun CallsOnPhoneScreen(access: SettingsAccess, nav: SettingsNav) {
         if (phoneNeedsAutostart) AutostartRow()
         PermissionRow(R.string.calls_microphone, readiness.microphone) { openAppPage(context) }
         SilenceRows(access)
+        BatteryRows(access, readiness.batteryUnrestricted)
         ValueRow(R.string.calls_more, value = null, onClick = { nav.open(CALLS_ROUTE) })
         LocalCallCenter.current?.let { RingThisPhone(it) }
     }
@@ -124,6 +126,28 @@ private fun RingRow(@StringRes label: Int, rings: Boolean, onTurnOn: () -> Unit)
         Standing(R.string.people_off, R.drawable.ic_error_filled, R.string.calls_turn_on)
     }
     StandingRow(label, standing, onTurnOn)
+}
+
+// What helps a call arrive on a phone that saves battery by closing apps.
+@Composable
+private fun BatteryRows(access: SettingsAccess, unrestricted: Boolean) {
+    val context = LocalContext.current
+    val standing = if (unrestricted) {
+        Standing(R.string.calls_battery_unrestricted, R.drawable.ic_check_circle_filled)
+    } else {
+        Standing(R.string.calls_battery_limited, R.drawable.ic_help, R.string.calls_allow)
+    }
+    StandingRow(R.string.calls_battery, standing) { openBatteryRequest(context) }
+    SwitchRow(R.string.calls_stay_connected, access.current.stayConnected) { on ->
+        access.change { it.copy(stayConnected = on) }
+        if (on && !unrestricted) openBatteryRequest(context)
+    }
+    Text(
+        text = stringResource(R.string.calls_stay_connected_hint),
+        modifier = Modifier.padding(horizontal = Spacing.dp16),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable

@@ -42,6 +42,13 @@
   <string name="calls_fix">ঠিক করুন</string>
   <string name="calls_ready">প্রস্তুত</string>
   <string name="calls_check_autostart">অটোস্টার্ট দেখুন</string>
+  <string name="calls_battery">ব্যাটারি ব্যবহার</string>
+  <string name="calls_battery_unrestricted">কোনো সীমা নেই</string>
+  <string name="calls_battery_limited">ফোনটি সীমিত রেখেছে</string>
+  <string name="calls_stay_connected">সংযুক্ত থাকুন</string>
+  <string name="calls_stay_connected_hint">কল দ্রুত আসে। ব্যাটারি বেশি লাগে, একটি নোটিফিকেশন থাকে।</string>
+  <string name="standby_channel">সংযুক্ত থাকুন</string>
+  <string name="standby_notification">চিরকুট সংযুক্ত আছে</string>
   <plurals name="calls_settings_to_change">
     <item quantity="one">%1$dটি সেটিং বদলাতে হবে</item>
     <item quantity="other">%1$dটি সেটিং বদলাতে হবে</item>

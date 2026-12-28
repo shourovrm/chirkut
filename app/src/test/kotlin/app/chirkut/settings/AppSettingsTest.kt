@@ -23,6 +23,7 @@ class AppSettingsTest {
         assertEquals(NotificationContent.NameAndMessage, settings.notificationContent)
         assertFalse(settings.appLock)
         assertFalse(settings.blockScreenshots)
+        assertFalse(settings.stayConnected)
         assertEquals(AppLanguage.English, settings.language)
         assertEquals(ThemeChoice.SameAsPhone, settings.theme)
         assertEquals(TextSize.Default, settings.textSize)
@@ -33,6 +34,7 @@ class AppSettingsTest {
         val changed = AppSettings.fromStored(emptyMap()).copy(
             disappearAfter = DisappearAfter.SevenDays,
             readMarks = false,
+            stayConnected = true,
             language = AppLanguage.Bangla,
             textSize = TextSize.Largest
         )

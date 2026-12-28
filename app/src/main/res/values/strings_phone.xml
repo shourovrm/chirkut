@@ -42,6 +42,13 @@
   <string name="calls_fix">Fix</string>
   <string name="calls_ready">Ready</string>
   <string name="calls_check_autostart">Check Autostart</string>
+  <string name="calls_battery">Battery use</string>
+  <string name="calls_battery_unrestricted">Unrestricted</string>
+  <string name="calls_battery_limited">Limited by this phone</string>
+  <string name="calls_stay_connected">Stay connected</string>
+  <string name="calls_stay_connected_hint">Calls ring sooner. Uses more battery and shows a notification.</string>
+  <string name="standby_channel">Stay connected</string>
+  <string name="standby_notification">Chirkut is connected</string>
   <plurals name="calls_settings_to_change">
     <item quantity="one">One setting to change</item>
     <item quantity="other">%1$d settings to change</item>

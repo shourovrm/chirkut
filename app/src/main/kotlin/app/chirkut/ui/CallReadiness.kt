@@ -11,9 +11,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.chirkut.community.isBatteryUnrestricted
 
 /** What the phone allows Chirkut, of what an incoming call needs. */
-class CallReadiness(val notifications: Boolean, val lockScreen: Boolean, val microphone: Boolean) {
+class CallReadiness(
+    val notifications: Boolean,
+    val lockScreen: Boolean,
+    val microphone: Boolean,
+    // Advice only: calls still ring while the phone limits the battery, only less surely.
+    val batteryUnrestricted: Boolean
+) {
     val hiddenWhenLocked: Boolean get() = !notifications || !lockScreen
     val settingsToChange: Int get() = listOf(notifications, lockScreen, microphone).count { !it }
 }
@@ -35,5 +42,6 @@ private fun callReadiness(context: Context) = CallReadiness(
         .areNotificationsEnabled(),
     lockScreen = !blocksLockScreenCalls(context),
     microphone = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-        PackageManager.PERMISSION_GRANTED
+        PackageManager.PERMISSION_GRANTED,
+    batteryUnrestricted = isBatteryUnrestricted(context)
 )
