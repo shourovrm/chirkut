@@ -14,6 +14,26 @@ const val RING_MILLIS = 45_000L
 // A sleeping phone needs a few seconds to wake. A call given up sooner says nothing about it.
 private const val WAKE_MILLIS = 10_000L
 
+/** What to do with an offer that does not belong to the call held. */
+enum class OfferArrival { Ring, Busy, Late, Ignore }
+
+/**
+ * [ageMillis] is how long ago the server received the offer, [inCall] whether a call is held,
+ * and [metBefore] whether a step of the same call came before.
+ */
+fun offerArrival(ageMillis: Long, inCall: Boolean, metBefore: Boolean): OfferArrival {
+    val stale = ageMillis >= RING_MILLIS
+    return when {
+        stale && metBefore -> OfferArrival.Ignore
+        stale -> OfferArrival.Late
+        inCall -> OfferArrival.Busy
+        else -> OfferArrival.Ring
+    }
+}
+
+/** Whether the offer is for a video call. */
+val SignalMessage.Offer.hasVideo: Boolean get() = sdp.contains("m=video")
+
 /**
  * What the call center knows of the one call it holds. [services] are those of the community
  * the call is in. [party] is the person the call was made to or came from; the others in it
@@ -112,9 +132,9 @@ fun untakenCall(run: CallRun): UntakenCall? {
     return UntakenCall(run.party, run.signalling.link.chatId, run.video, failure)
 }
 
-/** The history line of a call that came while another was running. */
-fun missedCall(party: CallPerson, atMillis: Long) = CallHistoryEntry(
+/** The history line of a call that never rang here: the phone was busy, or it came too late. */
+fun missedCall(party: CallPerson, atMillis: Long, video: Boolean) = CallHistoryEntry(
     who = CallWho(party.key.toHexString(), party.name),
-    kind = CallKind(CallWay.Incoming, video = false),
+    kind = CallKind(CallWay.Incoming, video),
     timing = CallTiming(atMillis, durationSeconds = 0L, missed = true)
 )

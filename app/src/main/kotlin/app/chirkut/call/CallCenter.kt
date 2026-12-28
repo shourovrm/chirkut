@@ -39,6 +39,12 @@ class CallCenter(
     private val failed = MutableStateFlow(false)
     private val ringTest = RingTest(appContext, alert, active)
 
+    // The ids of the calls received or dialled in this run of the app, so that an offer sent
+    // again during a call, or by another member of a group call, is not taken for a missed
+    // call. One let go before the app restarted cannot be told apart from a new one: that
+    // would need stored ids, and the mailbox rarely hands out an old offer a second time.
+    private val met = mutableSetOf<String>()
+
     // The screens read it through [services], from another thread.
     @Volatile
     private var run: CallRun? = null
@@ -151,6 +157,7 @@ class CallCenter(
         val signalling = MessagingSignalling(session.messenger, link)
         val outgoing = CallRun(services, signalling, party, CallWay.Outgoing, video)
         outgoing.starter = services.ownKey()?.toHexString()
+        met.add(link.callId)
         run = outgoing
         val engine = launcher.engineFor(outgoing, session, ::ended)
         outgoing.engine = engine
@@ -163,9 +170,7 @@ class CallCenter(
     private suspend fun route(item: ChatItem, step: CallContent, from: CallServices) {
         val held = run
         val senderKey = item.senderKey
-        val isOffer = step.signal is SignalMessage.Offer
-        // Not the sender's time: the clocks of two phones can be minutes apart.
-        val fresh = System.currentTimeMillis() - item.receivedAtMillis < RING_MILLIS
+        val metBefore = !met.add(step.callId)
         if (held != null && held.callId == step.callId) {
             held.note(step.signal)
             joins.welcome(held, senderKey, step.signal)
@@ -176,10 +181,15 @@ class CallCenter(
                 held.cancelledByCaller = true
                 endRinging(held)
             }
-        } else if (isOffer && fresh && held == null) {
-            ring(item, step, from)
-        } else if (isOffer && fresh) {
-            launcher.replyBusy(from, senderKey, step.callId)
+        } else if (step.signal is SignalMessage.Offer) {
+            // Not the sender's time: the clocks of two phones can be minutes apart.
+            val age = System.currentTimeMillis() - item.receivedAtMillis
+            when (offerArrival(age, inCall = held != null, metBefore)) {
+                OfferArrival.Ring -> ring(item, step, from)
+                OfferArrival.Busy -> launcher.replyBusy(from, senderKey, step.callId)
+                OfferArrival.Late -> launcher.recordLate(from, item, step.signal)
+                OfferArrival.Ignore -> Unit
+            }
         }
     }
 
@@ -190,7 +200,7 @@ class CallCenter(
         val party = CallPerson(senderKey, services.nameOf(senderKey))
         val link = CallLink(step.callId, senderKey, services.chatWith(senderKey))
         val offer = step.signal as SignalMessage.Offer
-        val video = offer.sdp.contains("m=video")
+        val video = offer.hasVideo
         val others = offer.with.map { services.nameOf(it.hexToByteArray()) }
         val signalling = MessagingSignalling(session.messenger, link)
         val incoming = CallRun(services, signalling, party, CallWay.Incoming, video)

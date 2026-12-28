@@ -11,7 +11,7 @@ import app.chirkut.ui.openChatIntent
 
 private const val CHANNEL_ID = "missed_call"
 
-/** Tells of a call that rang here and nobody took. A tap opens the chat with the caller. */
+/** Tells of a call that nobody took here. A tap opens the chat with the caller. */
 class MissedCallNotification(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
@@ -34,7 +34,8 @@ class MissedCallNotification(private val context: Context) {
         .setContentTitle(title)
         .setContentText(context.resources.getQuantityString(R.plurals.calls_missed, 1))
         .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
-        // The phone has just rung, so this makes no sound of its own.
+        // A call that rang has made its sound already, and one that arrived too late to ring is
+        // old news, so this makes no sound of its own.
         .setSilent(true)
 
     private fun createChannel() {

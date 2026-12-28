@@ -3,6 +3,7 @@ package app.chirkut.call
 import android.content.Context
 import android.util.Log
 import app.chirkut.community.Session
+import app.chirkut.messaging.ChatItem
 import app.chirkut.storage.CallWay
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +61,14 @@ class CallLauncher(
         val link = CallLink(callId, senderKey, services.chatWith(senderKey))
         MessagingSignalling(session.messenger, link).send(SignalMessage.Decline)
         val party = CallPerson(senderKey, services.nameOf(senderKey))
-        services.history.add(missedCall(party, System.currentTimeMillis()))
+        services.history.add(missedCall(party, System.currentTimeMillis(), video = false))
         missed.show(party, link.chatId, services.settings())
+    }
+
+    /** Notes a call that arrived too late to ring as missed, at the time the server got it. */
+    suspend fun recordLate(services: CallServices, item: ChatItem, offer: SignalMessage.Offer) {
+        val party = CallPerson(item.senderKey, services.nameOf(item.senderKey))
+        services.history.add(missedCall(party, item.receivedAtMillis, offer.hasVideo))
+        missed.show(party, services.chatWith(item.senderKey), services.settings())
     }
 }
