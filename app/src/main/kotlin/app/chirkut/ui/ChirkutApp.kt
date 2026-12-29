@@ -40,9 +40,9 @@ import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.PeopleScreen
 import app.chirkut.ui.people.ROUTE_APPROVALS
 import app.chirkut.ui.people.memberRoute
-import app.chirkut.ui.settings.CALLS_ON_PHONE_ROUTE
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
 import app.chirkut.ui.settings.LANGUAGE_ROUTE
+import app.chirkut.ui.settings.PERMISSIONS_ROUTE
 import app.chirkut.ui.settings.SETTINGS_ROUTE
 import app.chirkut.ui.share.OpenShareWhenShared
 import app.chirkut.ui.share.shareScreen
@@ -230,7 +230,7 @@ private fun CommunityTab(communityName: String, tab: Tab, navController: NavHost
 private fun chatsActions(navController: NavHostController) = ChatsActions(
     onOpenChat = { navController.navigate(conversationRoute(it)) },
     onOpenAnnouncements = { navController.navigate(ANNOUNCEMENTS_ROUTE) },
-    onFixCalls = { navController.navigate(CALLS_ON_PHONE_ROUTE) }
+    onFixCalls = { navController.navigate(PERMISSIONS_ROUTE) }
 )
 
 private fun peopleActions(navController: NavHostController) = PeopleActions(

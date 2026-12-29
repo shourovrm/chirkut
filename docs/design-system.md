@@ -163,7 +163,7 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   then the chats. A call with a person counts as the latest event of their chat, and
   missed calls not looked at yet count as unread. Announcements has a row in People.
 - Above the chats, a pale strip stays for as long as the phone hides calls while locked.
-  It opens Calls on this phone.
+  It opens Permissions.
 - Settings: the profile, then the groups This phone and Chirkut. A row shows its present
   value under its name.
 - New chat: a search field, four quiet shortcuts in one row, then the people of the

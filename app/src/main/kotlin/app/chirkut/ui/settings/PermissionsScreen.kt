@@ -35,10 +35,10 @@ import app.chirkut.ui.theme.Spacing
 
 /** Every setting that can keep a call from ringing here, what each is now, and a test ring. */
 @Composable
-fun CallsOnPhoneScreen(access: SettingsAccess, nav: SettingsNav) {
+fun PermissionsScreen(access: SettingsAccess, nav: SettingsNav) {
     val context = LocalContext.current
     val readiness = rememberCallReadiness()
-    SettingsPage(R.string.calls_on_phone, nav.back) {
+    SettingsPage(R.string.settings_permissions, nav.back) {
         PermissionRow(R.string.settings_notifications, readiness.notifications) {
             openNotificationSettings(context)
         }

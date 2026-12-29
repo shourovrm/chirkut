@@ -67,8 +67,8 @@ private fun phoneRows(settings: AppSettings, nav: SettingsNav): List<HomeRow> {
         labelOf(settings.language)
     )
     return listOf(
-        HomeRow(R.string.calls_on_phone, R.drawable.ic_phone_in_talk, readinessLabel(readiness)) {
-            nav.open(CALLS_ON_PHONE_ROUTE)
+        HomeRow(R.string.settings_permissions, R.drawable.ic_key, readinessLabel(readiness)) {
+            nav.open(PERMISSIONS_ROUTE)
         },
         HomeRow(
             R.string.settings_notifications,

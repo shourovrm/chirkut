@@ -12,7 +12,7 @@ setting wherever a person could reasonably want a choice.
 | Name | text | asked on joining |
 | About | text, optional | empty |
 
-## Calls on this phone
+## Permissions
 
 The rows say what keeps a call from ringing here, and change it: Notifications, Show on
 lock screen, Autostart (its state cannot be read), Microphone and Ring in quiet hours.

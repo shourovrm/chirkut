@@ -23,7 +23,7 @@
   <string name="phone_lock_screen_calls_text">This phone rings for a call but does not show it while locked. Allow full screen notifications for Chirkut to answer without unlocking first.</string>
   <string name="phone_error_update_needed">This community cannot do that until its home is updated. Invite one person at a time.</string>
   <string name="call_ring_test">Ring test</string>
-  <string name="calls_on_phone">Calls on this phone</string>
+  <string name="settings_permissions">Permissions</string>
   <string name="calls_on_lock_screen">Show on lock screen</string>
   <string name="calls_autostart">Autostart</string>
   <string name="calls_autostart_unknown">This phone keeps it private</string>
