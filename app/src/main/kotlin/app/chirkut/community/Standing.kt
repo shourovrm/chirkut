@@ -2,6 +2,7 @@ package app.chirkut.community
 
 import androidx.annotation.StringRes
 import app.chirkut.R
+import app.chirkut.sample.Member
 
 /**
  * How a person stands in the community. A person who is waiting has not been let in yet. A
@@ -28,6 +29,7 @@ enum class Problem(@StringRes val message: Int) {
     OneAccount(R.string.home_error_one_account),
     OtherHome(R.string.home_error_other),
     CloudflareRefused(R.string.home_error_cloudflare_code),
+    EmailNotConfirmed(R.string.home_error_email),
     UpdateNeeded(R.string.phone_error_update_needed),
     NotReached(R.string.phone_error_not_reached),
     Failed(R.string.phone_error_failed)

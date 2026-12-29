@@ -1,61 +1,50 @@
 package app.chirkut.ui.start
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.community.CLOUDFLARE_CLIENT_ID
+import app.chirkut.ui.theme.Spacing
 
-// The app sets the home up itself once it is registered with Cloudflare.
-private val StartSteps = listOf(
-    R.string.start_step_sign_in,
-    R.string.start_step_calls,
-    R.string.start_step_wait,
-    R.string.start_step_name_it,
-    R.string.start_step_invite
-)
-
-// Until then the person makes a code at Cloudflare that lets the app do it.
-private val StartStepsWithCode = listOf(
-    R.string.start_step_sign_in,
-    R.string.start_step_calls,
-    R.string.start_step_make_code,
-    R.string.start_step_name_it,
-    R.string.start_step_invite
-)
-
-/** What the start guide leads to. */
-class StartGuideActions(
-    val onBack: () -> Unit,
-    val onBegin: () -> Unit,
-    val onScan: () -> Unit,
-    val onUseHome: () -> Unit
-)
-
-/** How to start a community: the steps, what it needs, and Begin. */
+/** What a community needs before it can start, for a person without a home for it. */
 @Composable
-fun StartGuideScreen(actions: StartGuideActions) {
-    StartScaffold(title = R.string.start_guide_title, onBack = actions.onBack) {
-        NumberedSteps(if (CLOUDFLARE_CLIENT_ID.isEmpty()) StartStepsWithCode else StartSteps)
-        Text(
-            text = stringResource(R.string.start_needs),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+fun StartGuideScreen(onBack: () -> Unit, onBegin: () -> Unit, onUseHome: () -> Unit) {
+    StartScaffold(title = R.string.start_action_start, onBack = onBack) {
+        Text(stringResource(R.string.start_lead), style = MaterialTheme.typography.bodyLarge)
+        Need(R.drawable.ic_mail, R.string.start_need_email)
+        Need(R.drawable.ic_language, R.string.start_need_browser)
         Spacer(Modifier.weight(1f))
-        StartButton(label = R.string.start_action_begin, onClick = actions.onBegin)
-        // The setup page shows a code that opens the next step on this phone.
-        TextButton(onClick = actions.onScan, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.join_action_scan))
-        }
+        StartButton(label = R.string.start_action_begin, onClick = onBegin)
         // A phone that did not set its home up has nothing saved to ask from.
-        TextButton(onClick = actions.onUseHome, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = onUseHome, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.start_action_use_home))
         }
+    }
+}
+
+@Composable
+private fun Need(@DrawableRes icon: Int, @StringRes text: Int) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.dp16)
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Text(stringResource(text), style = MaterialTheme.typography.bodyLarge)
     }
 }

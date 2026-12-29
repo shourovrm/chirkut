@@ -26,6 +26,9 @@ private const val READY_PAGE = "This server is ready"
  */
 class NewHome(val setup: SetupLink, val ownerCode: String, val hasCallRelay: Boolean)
 
+/** How far setting up a home is. */
+enum class SetupStage { CodeAccepted, HomeMade, Ready }
+
 // Names the program and nothing else, so an update cannot change the home's settings.
 private val UpdateMetadata = """{"main_module":"index.js"}""".encodeToByteArray()
 
@@ -42,10 +45,12 @@ class CloudflareHome(
 
     /**
      * Can be run again after it failed half way. A home with a community is never changed: the
-     * new home is made beside it, with its own name, owner code and members.
+     * new home is made beside it, with its own name, owner code and members. [onStage] hears
+     * of each stage once it is done.
      */
-    suspend fun install(program: ServerProgram): NewHome {
+    suspend fun install(program: ServerProgram, onStage: (SetupStage) -> Unit = {}): NewHome {
         val account = "$ACCOUNTS/${accountId()}"
+        onStage(SetupStage.CodeAccepted)
         val workers = "$account/workers"
         val subdomain = subdomain(workers)
         val installed = installedWorkers(workers)
@@ -55,14 +60,20 @@ class CloudflareHome(
         if (worker !in installed) {
             cloudflare.upload(script, program)
             turnAddressOn(script)
-            if (!isReady(origin)) throw CommunityException(Problem.Failed)
         }
+        onStage(SetupStage.HomeMade)
+        if (worker !in installed && !isReady(origin)) throw CommunityException(Problem.Failed)
         val ownerCode = newSecret().toBase64Url()
-        putSecret(script, "OWNER_CODE", ownerCode)
+        cloudflare.putSecret(script, "OWNER_CODE", ownerCode)
         val hasCallRelay = addCallRelay(account, worker)
         val setup = SetupLink(origin, setupCodeOf(origin, ownerCode, send))
+        onStage(SetupStage.Ready)
         return NewHome(setup, ownerCode, hasCallRelay)
     }
+
+    /** Adds a call relay to the home at [origin]. Returns whether it has one now. */
+    suspend fun turnOnCalls(origin: String): Boolean =
+        addCallRelay("$ACCOUNTS/${accountId()}", workerOf(origin))
 
     /**
      * Replaces the program of the home at [origin], and adds a call relay when it has none.
@@ -71,7 +82,7 @@ class CloudflareHome(
     suspend fun update(origin: String, program: ServerProgram): Boolean {
         val account = "$ACCOUNTS/${accountId()}"
         val workers = "$account/workers"
-        val worker = origin.removePrefix(HTTPS).substringBefore('.')
+        val worker = workerOf(origin)
         val isInThisAccount = worker in installedWorkers(workers) &&
             originOf(worker, subdomain(workers)) == origin
         if (!isInThisAccount) throw CommunityException(Problem.OtherHome)
@@ -118,14 +129,9 @@ class CloudflareHome(
         }
         val key = answer.getJSONObject("result")
         val script = "$account/workers/scripts/$worker"
-        putSecret(script, RELAY_KEY_ID, key.getString("uid"))
-        putSecret(script, RELAY_KEY_SECRET, key.getString("secret"))
+        cloudflare.putSecret(script, RELAY_KEY_ID, key.getString("uid"))
+        cloudflare.putSecret(script, RELAY_KEY_SECRET, key.getString("secret"))
         return true
-    }
-
-    private suspend fun putSecret(script: String, name: String, value: String) {
-        val secret = mapOf("name" to name, "text" to value, "type" to "secret_text")
-        cloudflare.sendJson("PUT", "$script/secrets", secret)
     }
 
     private suspend fun accountId(): String {
@@ -165,5 +171,12 @@ class CloudflareHome(
         throw ServerException(NOT_REACHED, "The new address did not answer")
     }
 }
+
+private suspend fun CloudflareApi.putSecret(script: String, name: String, value: String) {
+    val secret = mapOf("name" to name, "text" to value, "type" to "secret_text")
+    sendJson("PUT", "$script/secrets", secret)
+}
+
+private fun workerOf(origin: String) = origin.removePrefix(HTTPS).substringBefore('.')
 
 private fun originOf(worker: String, subdomain: String) = "$HTTPS$worker.$subdomain.workers.dev"

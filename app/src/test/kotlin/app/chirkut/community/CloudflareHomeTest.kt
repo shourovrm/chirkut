@@ -115,6 +115,33 @@ class CloudflareHomeTest {
     }
 
     @Test
+    fun theStagesOfTheSetupAreToldInOrder() = runBlocking {
+        val stages = mutableListOf<SetupStage>()
+
+        home.install(program) { stages += it }
+
+        assertEquals(SetupStage.entries, stages)
+    }
+
+    @Test
+    fun callsAreTurnedOnAfterTheHomeWasMade() = runBlocking {
+        cloudflare.refusals[relayKey] = 403
+        assertFalse(home.turnOnCalls(HOME))
+
+        cloudflare.refusals.clear()
+        assertTrue(home.turnOnCalls(HOME))
+        assertEquals(2, cloudflare.sent.count { it == secret })
+    }
+
+    @Test
+    fun anUnconfirmedEmailIsToldApartFromARefusedCode() {
+        val answer = "{\"message\":\"workers.api.error.email_verification_required\"}"
+
+        assertEquals(Problem.EmailNotConfirmed, cloudflareProblem(ServerException(403, answer)))
+        assertEquals(Problem.CloudflareRefused, cloudflareProblem(ServerException(403, "no")))
+    }
+
+    @Test
     fun aHomeIsStillMadeWhenTheCallRelayFails() = runBlocking {
         cloudflare.refusals[relayKey] = 500
 

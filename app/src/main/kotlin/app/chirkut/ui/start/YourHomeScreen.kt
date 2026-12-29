@@ -1,8 +1,10 @@
 package app.chirkut.ui.start
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,14 +16,10 @@ import app.chirkut.R
 
 /** Asks for the address and owner code of a home this phone did not set up. */
 @Composable
-fun YourHomeScreen(
-    onBack: () -> Unit,
-    onContinue: (address: String, ownerCode: String) -> Unit,
-    state: FormState
-) {
+fun YourHomeScreen(actions: YourHomeActions, state: FormState) {
     var address by rememberSaveable { mutableStateOf("") }
     var ownerCode by rememberSaveable { mutableStateOf("") }
-    StartScaffold(title = R.string.your_home_title, onBack = onBack) {
+    StartScaffold(title = R.string.your_home_title, onBack = actions.onBack) {
         Text(
             text = stringResource(R.string.your_home_text),
             style = MaterialTheme.typography.bodyMedium,
@@ -33,8 +31,19 @@ fun YourHomeScreen(
         Spacer(Modifier.weight(1f))
         StartButton(
             label = R.string.home_continue,
-            onClick = { onContinue(address, ownerCode.trim()) },
+            onClick = { actions.onContinue(address, ownerCode.trim()) },
             enabled = address.isNotBlank() && ownerCode.isNotBlank() && !state.busy
         )
+        // The setup page shows a code that opens the next step on this phone.
+        TextButton(onClick = actions.onScan, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.join_action_scan))
+        }
     }
 }
+
+/** What the buttons of Your home do. */
+class YourHomeActions(
+    val onBack: () -> Unit,
+    val onScan: () -> Unit,
+    val onContinue: (address: String, ownerCode: String) -> Unit
+)

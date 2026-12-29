@@ -8,6 +8,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import app.chirkut.community.CLOUDFLARE_CLIENT_ID
 import app.chirkut.community.ContactCode
 import app.chirkut.community.SetupLink
 import app.chirkut.community.SignInAnswer
@@ -21,7 +22,7 @@ const val JOIN_LINK = "join_link"
 const val JOIN_SCAN = "join_scan"
 const val START_GUIDE = "start_guide"
 const val NAME_COMMUNITY = "name_community"
-const val TURN_ON_CALLS = "turn_on_calls"
+const val CLOUDFLARE_ACCOUNT = "cloudflare_account"
 const val CLOUDFLARE_CODE = "cloudflare_code"
 const val HOW_IT_WORKS = "how_it_works"
 const val START_PLACE = "start_place"
@@ -86,13 +87,18 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
 private fun NavGraphBuilder.createScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
     composable(START_GUIDE) {
+        val openCloudflare = rememberOpenCloudflare()
         StartGuideScreen(
-            StartGuideActions(
-                onBack = back,
-                onBegin = { navController.navigate(TURN_ON_CALLS) },
-                onScan = { navController.navigate(JOIN_SCAN) },
-                onUseHome = { navController.navigate(YOUR_HOME) }
-            )
+            onBack = back,
+            onBegin = {
+                // A registered app signs in at Cloudflare. Until then the person makes a code.
+                if (CLOUDFLARE_CLIENT_ID.isEmpty()) {
+                    navController.navigate(CLOUDFLARE_ACCOUNT)
+                } else {
+                    openCloudflare()
+                }
+            },
+            onUseHome = { navController.navigate(YOUR_HOME) }
         )
     }
     val arguments = listOf(
@@ -127,15 +133,15 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
             state = entry.arguments?.getString(STATE).orEmpty()
         )
         HomeSetupScreen(
-            install = { setup.finish(answer) },
+            HomeWork(install = { setup.finish(answer) }, turnOnCalls = null),
             onBack = { navController.popBackStack() },
             onReady = { link -> navController.openName(link, HOME_PATTERN) }
         )
     }
-    composable(TURN_ON_CALLS) {
-        TurnOnCallsScreen(
+    composable(CLOUDFLARE_ACCOUNT) {
+        CloudflareAccountScreen(
             onBack = { navController.popBackStack() },
-            onPasteCode = { navController.navigate(CLOUDFLARE_CODE) }
+            onReady = { navController.navigate(CLOUDFLARE_CODE) }
         )
     }
     composable(CLOUDFLARE_CODE) {

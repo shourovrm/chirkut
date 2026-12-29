@@ -4,45 +4,77 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.community.CLOUDFLARE_CALLS_PAGE
-import app.chirkut.community.CLOUDFLARE_CLIENT_ID
+import kotlinx.coroutines.launch
 
 private val CallSteps = listOf(
-    R.string.code_step_sign_in,
-    R.string.calls_step_activate,
-    R.string.calls_step_return
+    GuideStep(R.string.calls_step_activate),
+    GuideStep(R.string.code_step_return)
 )
 
 /**
- * The steps to activate Cloudflare's relay for calls. Only the person can do it, because
- * Cloudflare asks for a card. A home works without it, so Continue is always open.
+ * Offers to turn on Cloudflare's relay for calls, which only the person can activate. The home
+ * works without it, so Later is always open. [turnOn] says whether it is on now.
  */
 @Composable
-fun TurnOnCallsScreen(onBack: () -> Unit, onPasteCode: () -> Unit) {
-    val openCallsPage = rememberOpenCallsPage()
-    val openCloudflare = rememberOpenCloudflare()
-    StartScaffold(title = R.string.calls_title, onBack = onBack) {
-        NumberedSteps(CallSteps)
-        HomeNote(R.string.calls_hint)
-        Spacer(Modifier.weight(1f))
-        StartButton(label = R.string.code_open_cloudflare, onClick = openCallsPage)
-        TextButton(
-            onClick = {
-                openCloudflare()
-                // The next step waits here for the person to come back from the browser.
-                if (CLOUDFLARE_CLIENT_ID.isEmpty()) onPasteCode()
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(stringResource(R.string.home_continue))
+fun TurnOnCallsScreen(
+    turnOn: suspend () -> Boolean,
+    onBack: () -> Unit,
+    onDone: (on: Boolean) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var state by remember { mutableStateOf(FormState()) }
+    var stillOff by remember { mutableStateOf(false) }
+    val check: () -> Unit = {
+        scope.launch {
+            state = FormState(busy = true)
+            var on = false
+            state = FormState(attempt { on = turnOn() })
+            stillOff = !on && state.problem == null
+            if (on) onDone(true)
         }
+    }
+    StartScaffold(title = R.string.calls_ready_title, onBack = onBack) {
+        Text(stringResource(R.string.calls_title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.calls_text), style = MaterialTheme.typography.bodyLarge)
+        NumberedSteps(CallSteps)
+        state.problem?.let { ProblemLine(it) }
+        if (stillOff) HomeNote(R.string.calls_still_off)
+        Spacer(Modifier.weight(1f))
+        CallButtons(busy = state.busy, onTurnedOn = check, onLater = { onDone(false) })
+    }
+}
+
+@Composable
+private fun CallButtons(busy: Boolean, onTurnedOn: () -> Unit, onLater: () -> Unit) {
+    val openCallsPage = rememberOpenCallsPage()
+    var opened by rememberSaveable { mutableStateOf(false) }
+    val open = {
+        openCallsPage()
+        opened = true
+    }
+    if (opened) {
+        StartButton(R.string.calls_turned_on, onClick = onTurnedOn, enabled = !busy)
+        StartSecondButton(R.string.code_open_cloudflare, onClick = open)
+    } else {
+        StartButton(R.string.code_open_cloudflare, onClick = open)
+    }
+    TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.calls_later))
     }
 }
 

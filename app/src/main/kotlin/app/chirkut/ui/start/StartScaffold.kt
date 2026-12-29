@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,18 @@ fun StartButton(@StringRes label: Int, onClick: () -> Unit, enabled: Boolean = t
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
+        shape = MaterialTheme.shapes.medium
+    ) {
+        Text(stringResource(label))
+    }
+}
+
+/** The action a person takes after the primary one, such as going on once it is done. */
+@Composable
+fun StartSecondButton(@StringRes label: Int, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium
     ) {
         Text(stringResource(label))

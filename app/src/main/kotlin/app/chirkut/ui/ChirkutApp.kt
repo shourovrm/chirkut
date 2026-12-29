@@ -50,7 +50,7 @@ import app.chirkut.ui.start.EmptyHomeActions
 import app.chirkut.ui.start.HOW_IT_WORKS
 import app.chirkut.ui.start.JOIN_LINK
 import app.chirkut.ui.start.ProfileFirst
-import app.chirkut.ui.start.START_GUIDE
+import app.chirkut.ui.start.START_PLACE
 import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.start.rememberTabCommunities
 import app.chirkut.ui.update.UpdateBar
@@ -188,7 +188,7 @@ private fun CommunityTab(tab: Tab, navController: NavHostController) {
 
 private fun emptyHomeActions(navController: NavHostController) = EmptyHomeActions(
     onJoin = { navController.navigate(JOIN_LINK) },
-    onStart = { navController.navigate(START_GUIDE) },
+    onStart = { navController.navigate(START_PLACE) },
     onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
 )
 

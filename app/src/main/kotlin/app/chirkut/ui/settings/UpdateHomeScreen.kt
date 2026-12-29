@@ -36,7 +36,7 @@ fun UpdateHomeScreen(nav: SettingsNav) {
     var code by remember { mutableStateOf<String?>(null) }
     val pasted = code
     if (pasted == null) {
-        CloudflareCodeScreen(onBack = nav.back, onContinue = { code = it })
+        CloudflareCodeScreen(pagesBefore = 0, onBack = nav.back, onCode = { code = it })
     } else {
         HomeUpdate(
             update = { setup.updateWithCode(origin, pasted) },

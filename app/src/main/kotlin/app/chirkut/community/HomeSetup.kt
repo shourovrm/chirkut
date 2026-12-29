@@ -1,5 +1,6 @@
 package app.chirkut.community
 
+import android.content.Context
 import android.util.Log
 import app.chirkut.ChirkutApplication
 import app.chirkut.storage.StoredSetting
@@ -16,6 +17,9 @@ private const val FORBIDDEN = 403
 
 // Cloudflare answers with one of these to a code that is mistyped, deleted or allows too little.
 private val codeRefusals = setOf(BAD_REQUEST, UNAUTHORIZED, FORBIDDEN)
+
+// Part of Cloudflare's answer to an account whose email is not confirmed yet.
+private const val EMAIL_NOT_CONFIRMED = "email_verification_required"
 
 /** What the browser came back with after the Cloudflare sign-in. Empty when it was stopped. */
 class SignInAnswer(val code: String, val state: String)
@@ -48,9 +52,17 @@ class HomeSetup(private val app: ChirkutApplication) {
 
     /**
      * Installs the home with the [code] the person made at Cloudflare. The code is not stored.
-     * Throws CommunityException.
+     * [onStage] hears how far it is. Throws CommunityException.
      */
-    suspend fun finishWithCode(code: String): NewHome = remembered { install(code) }
+    suspend fun finishWithCode(code: String, onStage: (SetupStage) -> Unit): NewHome =
+        remembered { cloudflareHome(code).install(app.shippedProgram(), onStage) }
+
+    /**
+     * Adds the call relay to the home at [origin], once the person activated it at Cloudflare.
+     * Returns whether the home has one now. Throws CommunityException.
+     */
+    suspend fun turnOnCallsWithCode(origin: String, code: String): Boolean =
+        cloudflareGuarded { cloudflareHome(code).turnOnCalls(origin) }
 
     /**
      * Replaces the server program of the home at [origin] with the one this app ships. The
@@ -58,7 +70,7 @@ class HomeSetup(private val app: ChirkutApplication) {
      * CommunityException.
      */
     suspend fun updateWithCode(origin: String, code: String): Boolean = cloudflareGuarded {
-        cloudflareHome(code).update(origin, shippedProgram())
+        cloudflareHome(code).update(origin, app.shippedProgram())
     }
 
     private suspend fun remembered(install: suspend () -> NewHome): NewHome {
@@ -67,16 +79,13 @@ class HomeSetup(private val app: ChirkutApplication) {
         return home
     }
 
-    private suspend fun install(token: String): NewHome =
-        cloudflareHome(token).install(shippedProgram())
-
     private fun cloudflareHome(token: String) =
         CloudflareHome(token) { origin, request -> HttpClient(origin).send(request) }
 
     private suspend fun installWith(tokenRequest: ApiRequest): NewHome {
         val token = cloudflare.send(tokenRequest).json().getString("access_token")
         try {
-            return install(token)
+            return cloudflareHome(token).install(app.shippedProgram())
         } finally {
             withContext(NonCancellable) { giveBack(token) }
         }
@@ -90,25 +99,27 @@ class HomeSetup(private val app: ChirkutApplication) {
             Log.w(TAG, "The Cloudflare access was not given back", refused)
         }
     }
-
-    private suspend fun shippedProgram() = withContext(Dispatchers.IO) {
-        ServerProgram(asset("server/metadata.json"), asset("server/index.js"))
-    }
-
-    private fun asset(path: String): ByteArray = app.assets.open(path).use { it.readBytes() }
 }
+
+private suspend fun Context.shippedProgram() = withContext(Dispatchers.IO) {
+    ServerProgram(asset("server/metadata.json"), asset("server/index.js"))
+}
+
+private fun Context.asset(path: String): ByteArray = assets.open(path).use { it.readBytes() }
 
 private suspend fun <T> cloudflareGuarded(request: suspend () -> T): T {
     try {
         return request()
     } catch (refused: ServerException) {
-        val problem = when (refused.status) {
-            NOT_REACHED -> Problem.NotReached
-            in codeRefusals -> Problem.CloudflareRefused
-            else -> Problem.Failed
-        }
-        throw CommunityException(problem, refused)
+        throw CommunityException(cloudflareProblem(refused), refused)
     } catch (unexpected: JSONException) {
         throw CommunityException(Problem.Failed, unexpected)
     }
+}
+
+internal fun cloudflareProblem(refused: ServerException): Problem = when {
+    EMAIL_NOT_CONFIRMED in refused.message.orEmpty() -> Problem.EmailNotConfirmed
+    refused.status == NOT_REACHED -> Problem.NotReached
+    refused.status in codeRefusals -> Problem.CloudflareRefused
+    else -> Problem.Failed
 }

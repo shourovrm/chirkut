@@ -1,6 +1,8 @@
 package app.chirkut.ui.start
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,8 +19,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import app.chirkut.R
 import app.chirkut.community.OwnedServer
 import app.chirkut.ui.theme.Spacing
@@ -29,7 +33,7 @@ fun StartPlaceScreen(homes: List<OwnedServer>, actions: PlaceActions, state: For
     // The address of the chosen home. Null stands for a new one.
     var place by rememberSaveable { mutableStateOf<String?>(homes.first().origin) }
     StartScaffold(title = R.string.start_action_start, onBack = actions.onBack) {
-        Text(stringResource(R.string.place_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.place_title), style = MaterialTheme.typography.titleLarge)
         for (home in homes) {
             PlaceOption(selected = place == home.origin, onSelect = { place = home.origin }) {
                 val hint = stringResource(R.string.place_my_home_hint)
@@ -62,10 +66,16 @@ class PlaceActions(
 
 @Composable
 private fun PlaceOption(selected: Boolean, onSelect: () -> Unit, text: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val outline = if (selected) colors.primary else colors.outlineVariant
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
+            .clip(MaterialTheme.shapes.medium)
+            .background(colors.surfaceContainerLowest)
+            .border(2.dp, outline, MaterialTheme.shapes.medium)
+            .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton)
+            .padding(Spacing.dp16),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected = selected, onClick = null)
