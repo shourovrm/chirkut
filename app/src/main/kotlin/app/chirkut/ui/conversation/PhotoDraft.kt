@@ -18,15 +18,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.media.StoredAttachment
 import app.chirkut.ui.theme.MediaSizes
 import app.chirkut.ui.theme.Spacing
+import java.io.File
 
-/** A picked photo waiting in the composer for its caption. */
+/** A picked photo that waits to be sent. */
 @Composable
-fun PhotoDraft(photo: StoredAttachment, onRemove: () -> Unit) {
+fun PhotoDraft(photo: File, onRemove: () -> Unit) {
     val widthPixels = with(LocalDensity.current) { MediaSizes.composerPreview.roundToPx() }
-    val image = rememberPhoto(photo.file, widthPixels)
+    val image = rememberPhoto(photo, widthPixels)
     Row(
         modifier = Modifier
             .fillMaxWidth()

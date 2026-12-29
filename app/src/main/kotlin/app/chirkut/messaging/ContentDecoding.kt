@@ -1,6 +1,7 @@
 package app.chirkut.messaging
 
 import app.chirkut.community.CommunityAddress
+import app.chirkut.community.objects
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -85,5 +86,7 @@ internal fun JSONObject.notice(id: String, at: Long): NoticeBody {
         }
         else -> null
     }
-    return NoticeBody(id, at, getString("title"), getString("details"), attachment)
+    // A notice from an app without photos in notices has none.
+    val photos = optJSONArray("photos")?.objects().orEmpty().map { it.file() }
+    return NoticeBody(id, at, getString("title"), getString("details"), attachment, photos)
 }

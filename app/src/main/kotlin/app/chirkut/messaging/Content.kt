@@ -134,7 +134,8 @@ data class NoticeBody(
     override val at: Long,
     val title: String,
     val details: String,
-    val attachment: NoticeAttachmentBody? = null
+    val attachment: NoticeAttachmentBody? = null,
+    val photos: List<SealedFile> = emptyList()
 ) : Content {
     override val kind: String get() = KIND_NOTICE
 }

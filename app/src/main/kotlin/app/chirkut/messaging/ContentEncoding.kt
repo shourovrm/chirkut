@@ -84,6 +84,9 @@ private fun JSONObject.putNotice(notice: NoticeBody): JSONObject {
         )
         null -> Unit
     }
+    if (notice.photos.isNotEmpty()) {
+        put("photos", JSONArray(notice.photos.map { JSONObject().putFile(it) }))
+    }
     return this
 }
 

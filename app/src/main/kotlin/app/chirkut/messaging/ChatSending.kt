@@ -45,8 +45,25 @@ suspend fun ChatService.sendVideo(chatId: String, video: File, seconds: Int) {
     send(chatId, VideoBody(newId(), now(), sealed, seconds))
 }
 
+/** A notice to post: its texts, its event or poll, and the photos to upload with it. */
+class NoticeToPost(
+    val title: String,
+    val details: String,
+    val attachment: NoticeAttachmentBody?,
+    val photos: List<File>
+)
+
 /** Posts a notice in the announcements chat, which an admin starts on the first notice. */
-suspend fun ChatService.postNotice(title: String, details: String, extra: NoticeAttachmentBody?) {
+suspend fun ChatService.postNotice(notice: NoticeToPost) {
+    val photos = notice.photos.map { vault.upload(it) }
     val chatId = announcementsChatId() ?: startAnnouncements()
-    send(chatId, NoticeBody(newId(), now(), title, details, extra))
+    val body = NoticeBody(
+        newId(),
+        now(),
+        notice.title,
+        notice.details,
+        notice.attachment,
+        photos
+    )
+    send(chatId, body)
 }

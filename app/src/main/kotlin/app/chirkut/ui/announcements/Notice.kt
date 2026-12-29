@@ -1,5 +1,7 @@
 package app.chirkut.ui.announcements
 
+import app.chirkut.messaging.SealedFile
+
 /** What a notice can carry besides its text. */
 sealed interface NoticeAttachment
 
@@ -48,5 +50,6 @@ data class Notice(
     val time: String,
     val title: String,
     val body: String,
-    val attachment: NoticeAttachment? = null
+    val attachment: NoticeAttachment? = null,
+    val photos: List<SealedFile> = emptyList()
 )

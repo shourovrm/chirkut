@@ -107,7 +107,7 @@ milliseconds) and `"kind"`:
 | `delete` | `targets` (ids): the sender's messages to remove where they have not been shown |
 | `reaction` | `target` (an id), `emoji`: 👍 or ❤️, or empty to take the reaction back. The newest of each member counts |
 | `skin` | `skin`: the id of the chat's skin. Any member may set it. In the announcements chat only an admin may, and it is the skin of the whole community |
-| `notice` | `title`, `details`, optional `event` or `poll` |
+| `notice` | `title`, `details`, optional `event` or `poll`, optional `photos`: a list of files, each with the file fields above. An older version shows the notice without them |
 | `contact` | `code`: the sender's own contact code, for a person in another community |
 | `leave` | `remover`: the hex key of the member who takes the sender out of this group |
 | `call` | `call` (an id), `step` (offer, ringing, answer, candidate, hangup, decline, members, microphone), `data`; optional `with` and `starter` on an offer |

@@ -12,7 +12,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.ui.theme.Spacing
 
-/** One notice: its text, its event or poll if it has one, then who posted it and when. */
+/** One notice: its text, photos, and event or poll, then who posted it and when. */
 @Composable
 fun NoticeCard(notice: Notice, onChange: (Notice) -> Unit) {
     Column(
@@ -25,6 +25,7 @@ fun NoticeCard(notice: Notice, onChange: (Notice) -> Unit) {
         if (notice.body.isNotBlank()) {
             Text(notice.body, style = MaterialTheme.typography.bodyLarge)
         }
+        for (photo in notice.photos) NoticePhoto(photo)
         when (val attachment = notice.attachment) {
             is NoticeEvent -> EventBlock(attachment) { onChange(notice.copy(attachment = it)) }
             is NoticePoll -> PollBlock(attachment) { onChange(notice.copy(attachment = it)) }

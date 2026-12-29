@@ -46,7 +46,7 @@ class NoticeSource(private val service: ChatService, private val context: Contex
         val author = service.nameOf(stored.senderKey) ?: stored.senderKey.take(SHORT_KEY)
         val attachment = attachment(body, votes.filter { it.pollId == body.id })
         val time = formatNoticeTime(context, body.at)
-        return Notice(author, time, body.title, body.details, attachment)
+        return Notice(author, time, body.title, body.details, attachment, body.photos)
     }
 
     private fun attachment(body: NoticeBody, cast: List<StoredVote>): NoticeAttachment? =

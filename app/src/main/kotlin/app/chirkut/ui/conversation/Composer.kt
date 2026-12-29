@@ -30,7 +30,7 @@ fun Composer(state: ConversationState, modifier: Modifier = Modifier) {
     var text by rememberSaveable { mutableStateOf(NO_TEXT) }
     Column(modifier = modifier.fillMaxWidth()) {
         state.replyingTo?.let { ReplyStrip(it, onClose = { state.replyingTo = null }) }
-        state.draftPhoto?.let { PhotoDraft(it, onRemove = { state.draftPhoto = null }) }
+        state.draftPhoto?.let { PhotoDraft(it.file, onRemove = { state.draftPhoto = null }) }
         if (state.recorder.recording) {
             RecordingCard(state)
             return@Column

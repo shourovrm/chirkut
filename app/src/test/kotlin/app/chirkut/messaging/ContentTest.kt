@@ -31,6 +31,7 @@ class ContentTest {
             NoticeBody("9", 18, "Water off", "Friday", NoticeEventBody("Sat 5 pm", "Hall")),
             NoticeBody("a", 19, "Fee", "", NoticePollBody("Raise?", listOf("Yes", "No"))),
             NoticeBody("b", 20, "Gate", "11 pm"),
+            NoticeBody("p", 20, "Tank", "", photos = listOf(file, file.copy(home = home))),
             CallBody("c", 21, call = "x", step = "offer", data = "sdp"),
             ChatInfoBody("d", 22, "Building 14", "group"),
             ReactionBody("e", 23, target = "1", emoji = "❤️"),

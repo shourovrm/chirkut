@@ -28,7 +28,10 @@ fun NavGraphBuilder.announcementsScreens(
         val actions = rememberNoticeActions(ChatServices.current)
         NewNoticeScreen(
             onClose = { navController.popBackStack() },
-            onPost = { notice -> actions.post(notice) { navController.popBackStack() } }
+            onPost = { notice, photos ->
+                actions.post(notice, photos) { navController.popBackStack() }
+            },
+            posting = actions.posting
         )
     }
 }

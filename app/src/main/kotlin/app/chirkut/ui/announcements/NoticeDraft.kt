@@ -1,5 +1,6 @@
 package app.chirkut.ui.announcements
 
+import java.io.File
 import java.io.Serializable
 
 enum class NoticeEditor { Poll, Event }
@@ -51,9 +52,14 @@ data class NoticeDraft(
     val details: String = "",
     val editor: NoticeEditor? = null,
     val poll: PollDraft = PollDraft(),
-    val event: EventDraft = EventDraft()
+    val event: EventDraft = EventDraft(),
+    val photos: List<File> = emptyList()
 ) : Serializable {
     val canPost: Boolean get() = title.isNotBlank()
+
+    /** Adds the picked photos, up to what one notice holds. */
+    fun withPhotos(picked: List<File>): NoticeDraft =
+        copy(photos = (photos + picked).take(MAX_PHOTOS))
 
     /** Opens the editor of the tapped chip, or closes it when it is already open. */
     fun toggleEditor(chosen: NoticeEditor): NoticeDraft =
@@ -70,5 +76,6 @@ data class NoticeDraft(
 
     companion object {
         private const val serialVersionUID = 1L
+        const val MAX_PHOTOS = 4
     }
 }

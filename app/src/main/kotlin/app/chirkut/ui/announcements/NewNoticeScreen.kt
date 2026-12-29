@@ -30,20 +30,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.ui.conversation.PhotoDraft
 import app.chirkut.ui.profile.rememberOwnName
 import app.chirkut.ui.theme.Spacing
+import java.io.File
 
 /** Writes one notice. Post is enabled once there is a title. */
 @Composable
-fun NewNoticeScreen(onClose: () -> Unit, onPost: (Notice) -> Unit) {
+fun NewNoticeScreen(
+    onClose: () -> Unit,
+    onPost: (Notice, photos: List<File>) -> Unit,
+    posting: Boolean
+) {
     var draft by rememberSaveable { mutableStateOf(NoticeDraft()) }
     val author = rememberOwnName()
+    val pickPhotos = rememberPhotoPicker { draft = draft.withPhotos(it) }
     Scaffold(
         topBar = {
             NewNoticeTopBar(
-                canPost = draft.canPost && author.isNotEmpty(),
+                canPost = draft.canPost && author.isNotEmpty() && !posting,
                 onClose = onClose,
-                onPost = { onPost(draft.toNotice(author, currentTime())) }
+                onPost = { onPost(draft.toNotice(author, currentTime()), draft.photos) }
             )
         }
     ) { padding ->
@@ -62,7 +69,10 @@ fun NewNoticeScreen(onClose: () -> Unit, onPost: (Notice) -> Unit) {
                 label = stringResource(R.string.notice_field_title)
             )
             DetailsField(draft.details) { draft = draft.copy(details = it) }
-            ChipRow(onEditor = { draft = draft.toggleEditor(it) })
+            ChipRow(onEditor = { draft = draft.toggleEditor(it) }, pickPhotos)
+            for (photo in draft.photos) {
+                PhotoDraft(photo, onRemove = { draft = draft.copy(photos = draft.photos - photo) })
+            }
             NoticeEditorArea(draft) { draft = it }
         }
     }
@@ -95,12 +105,11 @@ private fun NewNoticeTopBar(canPost: Boolean, onClose: () -> Unit, onPost: () ->
 }
 
 @Composable
-private fun ChipRow(onEditor: (NoticeEditor) -> Unit) {
+private fun ChipRow(onEditor: (NoticeEditor) -> Unit, onPhoto: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
         NoticeChip(R.string.notice_add_poll, R.drawable.ic_ballot) { onEditor(NoticeEditor.Poll) }
         NoticeChip(R.string.notice_add_event, R.drawable.ic_event) { onEditor(NoticeEditor.Event) }
-        // Adding a photo needs the picture storage that does not exist yet.
-        NoticeChip(R.string.notice_add_photo, R.drawable.ic_image) {}
+        NoticeChip(R.string.notice_add_photo, R.drawable.ic_image, onPhoto)
     }
 }
 

@@ -1,24 +1,19 @@
 package app.chirkut.ui.components
 
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.Dp
-import app.chirkut.community.ServerException
 import app.chirkut.media.FileVault
+import app.chirkut.media.openOrNull
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.SealedFile
 import app.chirkut.sample.Member
 import app.chirkut.ui.profile.loadPhoto
 import app.chirkut.ui.theme.Sizes
-import java.io.IOException
-import java.security.GeneralSecurityException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-private const val LOG_TAG = "MemberPhoto"
 
 /**
  * The member's photo when they have one, otherwise the block with their initials. [vault] is
@@ -49,18 +44,7 @@ internal fun rememberPhoto(photo: SealedFile?, vault: FileVault?): ImageBitmap? 
         value = if (photo == null || vault == null) null else openPhoto(photo, vault)
     }.value
 
-private suspend fun openPhoto(photo: SealedFile, vault: FileVault): ImageBitmap? = try {
-    val file = vault.open(photo)
-    withContext(Dispatchers.IO) { loadPhoto(file)?.asImageBitmap() }
-} catch (e: ServerException) {
-    notOpened(photo, e)
-} catch (e: IOException) {
-    notOpened(photo, e)
-} catch (e: GeneralSecurityException) {
-    notOpened(photo, e)
-}
-
-private fun notOpened(photo: SealedFile, cause: Exception): ImageBitmap? {
-    Log.w(LOG_TAG, "cannot open photo " + photo.fileId, cause)
-    return null
+private suspend fun openPhoto(photo: SealedFile, vault: FileVault): ImageBitmap? {
+    val file = vault.openOrNull(photo) ?: return null
+    return withContext(Dispatchers.IO) { loadPhoto(file)?.asImageBitmap() }
 }

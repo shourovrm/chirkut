@@ -3,14 +3,20 @@ package app.chirkut.ui.announcements
 import android.content.Context
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.chirkut.R
 import app.chirkut.community.ServerException
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.NoticeAttachmentBody
 import app.chirkut.messaging.NoticeEventBody
 import app.chirkut.messaging.NoticePollBody
+import app.chirkut.messaging.NoticeToPost
 import app.chirkut.messaging.postNotice
 import app.chirkut.messaging.sendVote
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -25,16 +31,24 @@ class NoticeActions(
     private val scope: CoroutineScope,
     private val context: Context
 ) {
+    /** True while a notice is on its way, which takes a moment when it has photos. */
+    var posting by mutableStateOf(false)
+        private set
+
     /** Posts the notice, then calls onPosted. A failure shows a message and stays. */
-    fun post(notice: Notice, onPosted: () -> Unit) {
+    fun post(notice: Notice, photos: List<File>, onPosted: () -> Unit) {
         if (service == null) {
             NoticeBoard.post(notice)
             onPosted()
             return
         }
         val extra = notice.attachment?.let { attachmentBody(it) }
+        val toPost = NoticeToPost(notice.title, notice.body, extra, photos)
         scope.launch {
-            if (attempt { service.postNotice(notice.title, notice.body, extra) }) onPosted()
+            posting = true
+            val posted = attempt { service.postNotice(toPost) }
+            posting = false
+            if (posted) onPosted()
         }
     }
 
@@ -55,13 +69,15 @@ class NoticeActions(
         scope.launch { attempt { service.sendVote(entry.chatId, entry.id, option) } }
     }
 
-    // True when it worked. A person can retry both failures.
+    // True when it worked. A person can retry each failure.
     private suspend fun attempt(work: suspend () -> Unit): Boolean = try {
         work()
         true
     } catch (e: ServerException) {
         failed(e)
     } catch (e: IllegalStateException) {
+        failed(e)
+    } catch (e: IOException) {
         failed(e)
     }
 

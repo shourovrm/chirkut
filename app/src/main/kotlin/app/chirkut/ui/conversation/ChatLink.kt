@@ -1,14 +1,13 @@
 package app.chirkut.ui.conversation
 
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import app.chirkut.ChirkutApplication
 import app.chirkut.appearance.ChatSkin
-import app.chirkut.community.ServerException
 import app.chirkut.media.fetchLinkCard
 import app.chirkut.media.firstLink
+import app.chirkut.media.openOrNull
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.LinkCard
 import app.chirkut.messaging.SealedFile
@@ -22,11 +21,7 @@ import app.chirkut.messaging.sendVoice
 import app.chirkut.sample.ChatSummary
 import app.chirkut.settings.SettingsRepository
 import java.io.File
-import java.io.IOException
-import java.security.GeneralSecurityException
 import kotlinx.coroutines.flow.first
-
-private const val TAG = "ChatLink"
 
 /** The chat a conversation screen shows: its name, how many people, and the real chat if any. */
 class OpenChat(
@@ -57,25 +52,12 @@ class ChatLink(val service: ChatService, val chatId: String, val settings: Setti
     }
 
     /** The file of a received message on this phone, or null when it could not be fetched. */
-    suspend fun open(remote: SealedFile): File? = try {
-        service.vault.open(remote)
-    } catch (e: ServerException) {
-        notOpened(remote, e)
-    } catch (e: IOException) {
-        notOpened(remote, e)
-    } catch (e: GeneralSecurityException) {
-        notOpened(remote, e)
-    }
+    suspend fun open(remote: SealedFile): File? = service.vault.openOrNull(remote)
 
     // The card of the first link, made here when Link previews is on.
     private suspend fun linkCard(text: String): LinkCard? {
         if (!settings.settings.first().linkPreviews) return null
         return firstLink(text)?.let { fetchLinkCard(it) }
-    }
-
-    private fun notOpened(remote: SealedFile, cause: Exception): File? {
-        Log.w(TAG, "cannot open file " + remote.fileId, cause)
-        return null
     }
 }
 

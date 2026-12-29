@@ -1,10 +1,13 @@
 package app.chirkut.media
 
+import android.util.Log
 import app.chirkut.community.CommunityAddress
 import app.chirkut.community.FilesAndRelays
+import app.chirkut.community.ServerException
 import app.chirkut.messaging.SealedFile
 import java.io.File
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,4 +86,20 @@ class FileVault(
         check(directory.isDirectory || directory.mkdirs()) { "cannot create $directory" }
         return File(directory, File(name).name)
     }
+}
+
+/** The file on this phone, or null when it could not be fetched or read. */
+suspend fun FileVault.openOrNull(file: SealedFile): File? = try {
+    open(file)
+} catch (e: ServerException) {
+    notOpened(file, e)
+} catch (e: IOException) {
+    notOpened(file, e)
+} catch (e: GeneralSecurityException) {
+    notOpened(file, e)
+}
+
+private fun notOpened(file: SealedFile, cause: Exception): File? {
+    Log.w("FileVault", "cannot open file " + file.fileId, cause)
+    return null
 }
