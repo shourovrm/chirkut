@@ -32,6 +32,8 @@ test("a browser gets a page that opens the invite or the contact code in the app
   expect(html).toContain("Join Test community");
   expect(html).toContain("chirkut://join?link=");
   expect(html).toContain("chirkut://contact?link=");
+  expect(html).toContain("/releases/latest/download/chirkut-arm64-v8a.apk");
+  expect(html).toContain("/releases/latest/download/chirkut-armeabi-v7a.apk");
   const nonce = /<script nonce="([\w-]+)">/.exec(html)?.[1];
   expect(response.headers.get("Content-Security-Policy")).toContain(`script-src 'nonce-${nonce}'`);
 });
@@ -122,6 +124,14 @@ test("an invite works once, and the person then waits for approval", async () =>
   expect(asAdmin.members.map((member) => member.key)).toEqual([community.admin.publicKey]);
   // Waiting people cannot act as members yet.
   expect((await send("GET", community.path("/members"), { as: person })).status).toBe(403);
+});
+
+// The app asks this way whether the link it made earlier can still be shared.
+test("a member who joins again learns whether the invite is open, and uses none of it", async () => {
+  const code = await openInvite();
+  expect((await askToJoin(code, community.admin.publicKey)).status).toBe(409);
+  expect((await askToJoin(code, (await newPerson()).publicKey)).status).toBe(202);
+  expect((await askToJoin(code, community.admin.publicKey)).status).toBe(403);
 });
 
 test("a key that is already in the community cannot join again", async () => {

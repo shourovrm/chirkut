@@ -13,7 +13,8 @@ a{color:var(--primary)}th{color:var(--muted)}
 a.open,button{display:inline-block;padding:.75rem 1.25rem;background:var(--primary);color:var(--on-primary);border:0;border-radius:.75rem;text-decoration:none;font:inherit;font-weight:600;cursor:pointer}
 button.danger{background:var(--danger)}input{display:block;width:100%;box-sizing:border-box;padding:.5rem;margin:.25rem 0 .75rem;font:inherit}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.25rem .5rem .25rem 0}section{margin:1.5rem 0}
-svg{width:16rem;height:16rem;display:block;margin:1.5rem 0}code{word-break:break-all}`;
+main{text-align:center}main a{display:block!important}a.get{padding:.75rem 1.25rem;border:1px solid var(--muted);border-radius:.75rem;color:var(--text);text-decoration:none;font-weight:600}
+svg.logo{width:6rem;height:6rem;margin:1rem auto}svg:not(.logo){width:16rem;height:16rem;display:block;margin:1.5rem 0}code{word-break:break-all}`;
 
 const POLICY = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'";
 
