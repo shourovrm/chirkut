@@ -2,6 +2,7 @@ package app.chirkut.community
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -32,6 +33,16 @@ class InviteLinkTest {
         assertEquals(COMMUNITY, parsed.community)
         assertEquals("code123", parsed.code)
         assertArrayEquals(secret, parsed.secret)
+    }
+
+    @Test
+    fun aLinkIsFoundInsideAWholeMessage() {
+        val link =
+            InviteLink("https://chirkut.example.workers.dev", COMMUNITY, "code123", secret).text()
+        val message = "1. Get the app:\nhttps://github.com/a/b.apk\n\n2. Open this link:\n$link\n"
+
+        assertEquals(link, InviteLink.findIn(message))
+        assertNull(InviteLink.findIn("https://github.com/a/b.apk"))
     }
 
     @Test

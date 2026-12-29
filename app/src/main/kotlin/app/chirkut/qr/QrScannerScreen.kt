@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,28 +30,14 @@ import app.chirkut.R
 import app.chirkut.ui.people.BackTopBar
 import app.chirkut.ui.theme.Spacing
 
-/**
- * Scans one QR code with the camera and calls [onResult] with its text, once. When
- * [onPasteLink] is given, a button under the camera opens the typed link instead.
- */
+/** Scans one QR code with the camera and calls [onResult] with its text, once. */
 @Composable
-fun QrScannerScreen(
-    onResult: (String) -> Unit,
-    onBack: () -> Unit,
-    onPasteLink: (() -> Unit)? = null
-) {
+fun QrScannerScreen(onResult: (String) -> Unit, onBack: () -> Unit) {
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.join_action_scan)) }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            CameraPermission(Modifier.weight(1f)) {
-                CameraPreview(onFound = onResult, modifier = Modifier.fillMaxSize())
-            }
-            if (onPasteLink != null) {
-                TextButton(onClick = onPasteLink, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.join_action_paste))
-                }
-            }
+        CameraPermission(Modifier.fillMaxSize().padding(padding)) {
+            CameraPreview(onFound = onResult, modifier = Modifier.fillMaxSize())
         }
     }
 }
@@ -70,7 +54,6 @@ private fun CameraPermission(modifier: Modifier, content: @Composable () -> Unit
         if (!granted) request.launch(Manifest.permission.CAMERA)
     }
     if (granted) {
-        // The modifier gives the camera its share of the screen, so what follows stays visible.
         Box(modifier) { content() }
     } else {
         CameraNeeded(onAllow = { request.launch(Manifest.permission.CAMERA) }, modifier)

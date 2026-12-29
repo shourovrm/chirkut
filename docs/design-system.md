@@ -166,6 +166,12 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   It opens Permissions.
 - While an admin has not let the person into their first community, Chats names it and says
   that it waits. The tabs, Settings, Join and Start stay in reach.
+- First launch asks for the name, which is required, and a photo. Then Chats offers Join and
+  Start.
+- Join a community: the invite link field with Paste, then Scan code. An opened or scanned
+  link skips this screen: it shows the name of the community and Join.
+- Invite people: the same link each time, for up to 50 people and 7 days, until the admin
+  makes another with New link.
 - Settings: the profile, then the groups This phone and Chirkut. A row shows its present
   value under its name.
 - New chat: a search field, four quiet shortcuts in one row, then the people of the

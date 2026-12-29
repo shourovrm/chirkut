@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="start_skip">এড়িয়ে যান</string>
   <string name="start_language">English</string>
   <string name="start_step_number">%1$d</string>
   <string name="empty_home_title">এখনও কোনো কমিউনিটি নেই</string>
   <string name="start_action_start">কমিউনিটি শুরু করুন</string>
   <string name="start_action_how_it_works">কীভাবে কাজ করে</string>
   <string name="join_action_scan">কোড স্ক্যান করুন</string>
-  <string name="join_action_paste">লিংক পেস্ট করুন</string>
+  <string name="join_action_paste">পেস্ট করুন</string>
   <string name="join_link_title">আমন্ত্রণের লিংক</string>
   <string name="join_link_action">যোগ দিন</string>
   <string name="start_guide_title">নতুন ঘর তৈরি করুন</string>
@@ -128,4 +127,6 @@
   <string name="calls_step_activate">Realtime চালু করে একটি কার্ড যোগ করুন। ক্লাউডফ্লেয়ার প্রতি মাসে ১,০০০ জিবি বিনামূল্যে দেয়।</string>
   <string name="calls_step_return">এখানে ফিরে এসে “এগিয়ে যান” চাপুন</string>
   <string name="calls_hint">এটি না করলে কিছু কল যুক্ত না-ও হতে পারে। পরেও করা যায়।</string>
+  <string name="join_action_clear">মুছুন</string>
+  <string name="join_or">অথবা</string>
 </resources>

@@ -28,7 +28,7 @@ import app.chirkut.ui.settings.CommunityActions
 import app.chirkut.ui.settings.PhoneActions
 import app.chirkut.ui.settings.SettingsActions
 import app.chirkut.ui.settings.settingsScreens
-import app.chirkut.ui.start.JOIN_SCAN
+import app.chirkut.ui.start.JOIN_LINK
 import app.chirkut.ui.start.START_PLACE
 import app.chirkut.ui.start.startAndCallScreens
 import kotlinx.coroutines.MainScope
@@ -57,7 +57,7 @@ internal fun NavGraphBuilder.featureScreens(navController: NavHostController, ce
             ),
             phone = PhoneActions(onTestCall = { navController.navigate(TEST_CALL_ROUTE) }),
             communities = CommunityActions(
-                onJoin = { navController.navigate(JOIN_SCAN) },
+                onJoin = { navController.navigate(JOIN_LINK) },
                 onStart = { navController.navigate(START_PLACE) }
             )
         )

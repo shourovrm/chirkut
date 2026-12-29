@@ -18,10 +18,13 @@ fun StartField(value: String, onChange: (String) -> Unit, @StringRes label: Int)
         modifier = Modifier.fillMaxWidth(),
         label = { Text(stringResource(label)) },
         singleLine = true,
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-        )
+        colors = startFieldColors()
     )
 }
+
+@Composable
+internal fun startFieldColors() = OutlinedTextFieldDefaults.colors(
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+)

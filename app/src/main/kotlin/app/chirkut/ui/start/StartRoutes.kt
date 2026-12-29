@@ -9,34 +9,35 @@ import androidx.compose.runtime.setValue
 import app.chirkut.community.SetupLink
 import kotlinx.coroutines.launch
 
-/** Joins the community of the typed or scanned link, then calls [onJoined]. */
+/** Joins the community of [link], which is empty when the person has yet to paste or scan one. */
 @Composable
-fun JoinLinkRoute(initialLink: String, onBack: () -> Unit, onJoined: () -> Unit) {
-    ProfileFirst(onBack) { JoinWithLink(initialLink, onBack, onJoined) }
+fun JoinLinkRoute(link: String, actions: JoinActions) {
+    ProfileFirst { JoinWithLink(link, actions) }
 }
 
 @Composable
-private fun JoinWithLink(initialLink: String, onBack: () -> Unit, onJoined: () -> Unit) {
+private fun JoinWithLink(link: String, actions: JoinActions) {
     val communities = rememberCommunities()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(FormState()) }
-    JoinLinkScreen(
-        onBack = onBack,
-        onJoin = { link ->
-            scope.launch {
-                state = FormState(busy = true)
-                state = FormState(attempt { communities.join(link) })
-                if (state.problem == null) onJoined()
-            }
-        },
-        form = JoinLinkForm(initialLink, state)
-    )
+    val form = JoinForm(state) { chosen ->
+        scope.launch {
+            state = FormState(busy = true)
+            state = FormState(attempt { communities.join(chosen) })
+            if (state.problem == null) actions.onJoined()
+        }
+    }
+    if (link.isEmpty()) {
+        JoinLinkScreen(form, actions.onScan, actions.onBack)
+    } else {
+        ConfirmJoinScreen(link, form, actions.onBack)
+    }
 }
 
 /** Starts the community with the setup link of the server, then calls [onCreated]. */
 @Composable
 fun NameCommunityRoute(setup: SetupLink?, onBack: () -> Unit, onCreated: () -> Unit) {
-    ProfileFirst(onBack) { NameCommunityForm(setup, onBack, onCreated) }
+    ProfileFirst { NameCommunityForm(setup, onBack, onCreated) }
 }
 
 @Composable

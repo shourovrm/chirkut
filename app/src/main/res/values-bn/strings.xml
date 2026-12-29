@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">চিরকুট</string>
-  <string name="welcome_tagline">আপনার কমিউনিটির জন্য চ্যাট ও কল।</string>
   <string name="tab_chats">চ্যাট</string>
   <string name="tab_calls">কল</string>
   <string name="tab_people">সদস্য</string>
@@ -23,7 +22,6 @@
   <string name="profile_title">আপনার প্রোফাইল</string>
   <string name="field_name">নাম</string>
   <string name="field_about">পরিচিতি (ঐচ্ছিক)</string>
-  <string name="profile_note">শুধু আপনার কমিউনিটি এটি দেখতে পায়।</string>
   <string name="action_continue">এগিয়ে যান</string>
   <string name="action_back">ফিরে যান</string>
   <string name="action_settings">সেটিংস</string>

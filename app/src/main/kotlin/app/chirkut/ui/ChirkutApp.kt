@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -40,7 +41,6 @@ import app.chirkut.ui.people.PeopleScreen
 import app.chirkut.ui.people.ROUTE_APPROVALS
 import app.chirkut.ui.people.memberRoute
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
-import app.chirkut.ui.settings.LANGUAGE_ROUTE
 import app.chirkut.ui.settings.PERMISSIONS_ROUTE
 import app.chirkut.ui.settings.SETTINGS_ROUTE
 import app.chirkut.ui.share.OpenShareWhenShared
@@ -48,7 +48,8 @@ import app.chirkut.ui.share.shareScreen
 import app.chirkut.ui.start.EmptyHome
 import app.chirkut.ui.start.EmptyHomeActions
 import app.chirkut.ui.start.HOW_IT_WORKS
-import app.chirkut.ui.start.JOIN_SCAN
+import app.chirkut.ui.start.JOIN_LINK
+import app.chirkut.ui.start.ProfileFirst
 import app.chirkut.ui.start.START_GUIDE
 import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.start.rememberCommunityService
@@ -58,7 +59,7 @@ import app.chirkut.ui.update.UpdateBar
 private const val SCREEN_SLIDE_MILLIS = 200
 private val screenSlide = tween<IntOffset>(SCREEN_SLIDE_MILLIS, easing = FastOutSlowInEasing)
 
-internal const val WELCOME = "welcome"
+internal const val FIRST_PROFILE = "first_profile"
 
 @Composable
 fun ChirkutApp() {
@@ -83,7 +84,7 @@ fun ChirkutApp() {
         predictivePopEnterTransition = { slideIntoContainer(SlideDirection.Right, screenSlide) },
         predictivePopExitTransition = { slideOutOfContainer(SlideDirection.Right, screenSlide) }
     ) {
-        composable(WELCOME) { WelcomeDestination(navController) }
+        composable(FIRST_PROFILE) { FirstProfileDestination(navController) }
         // Moving between tabs swaps the screen in place; the bar stays put. Null keeps the
         // slide for every other screen.
         for (tab in Tab.entries) {
@@ -104,28 +105,15 @@ fun ChirkutApp() {
     OpenFromNotification(navController)
 }
 
+// The first screen of a fresh install asks for the name, then gives way to Chats.
 @Composable
-private fun WelcomeDestination(navController: NavHostController) {
-    WelcomeScreen(
-        WelcomeActions(
-            // Both choices ask for the profile before they join or create anything.
-            onJoin = {
-                navController.leaveWelcome()
-                navController.navigate(JOIN_SCAN)
-            },
-            onStart = {
-                navController.leaveWelcome()
-                navController.navigate(START_GUIDE)
-            },
-            onSkip = { navController.leaveWelcome() },
-            onLanguage = { navController.navigate(LANGUAGE_ROUTE) }
-        )
-    )
-}
-
-private fun NavHostController.leaveWelcome() {
-    navigate(Tab.Chats.route) {
-        popUpTo(WELCOME) { inclusive = true }
+private fun FirstProfileDestination(navController: NavHostController) {
+    ProfileFirst {
+        LaunchedEffect(Unit) {
+            navController.navigate(Tab.Chats.route) {
+                popUpTo(FIRST_PROFILE) { inclusive = true }
+            }
+        }
     }
 }
 
@@ -196,7 +184,7 @@ private fun CommunityTab(communityName: String, tab: Tab, navController: NavHost
 }
 
 private fun emptyHomeActions(navController: NavHostController) = EmptyHomeActions(
-    onJoin = { navController.navigate(JOIN_SCAN) },
+    onJoin = { navController.navigate(JOIN_LINK) },
     onStart = { navController.navigate(START_GUIDE) },
     onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
 )

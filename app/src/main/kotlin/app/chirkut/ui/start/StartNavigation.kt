@@ -45,7 +45,7 @@ private const val JOIN_DEEP_LINK = "chirkut://join?link={$LINK}"
 // The Cloudflare sign-in comes back to the app here.
 private const val HOME_DEEP_LINK = "chirkut://cloudflare?code={$CODE}&state={$STATE}"
 
-// Opens the Invite link screen with the field already filled.
+// Opens the screen that names the community of [link] and offers to join it.
 fun joinLinkRoute(link: String) = "$JOIN_LINK?$LINK=${Uri.encode(link)}"
 
 // Opens Name your community for the server that made [setup].
@@ -65,7 +65,6 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
     composable(JOIN_SCAN) {
         QrScannerScreen(
             onResult = { navController.openScanned(it) },
-            onPasteLink = { navController.navigate(JOIN_LINK) },
             onBack = back
         )
     }
@@ -73,7 +72,14 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
     val deepLinks = listOf(navDeepLink { uriPattern = JOIN_DEEP_LINK })
     composable(JOIN_LINK_PATTERN, arguments, deepLinks) { entry ->
         val link = entry.arguments?.getString(LINK).orEmpty()
-        JoinLinkRoute(link, onBack = back, onJoined = { navController.showJoined() })
+        JoinLinkRoute(
+            link,
+            JoinActions(
+                onBack = back,
+                onScan = { navController.navigate(JOIN_SCAN) },
+                onJoined = { navController.showJoined() }
+            )
+        )
     }
 }
 
@@ -165,7 +171,9 @@ private fun NavHostController.showJoined() {
     navigate(Tab.Chats.route) { popUpTo(graph.id) { inclusive = true } }
 }
 
-// The last step of starting a community: invite people.
+// The last step of starting a community: invite people. Back from there leads to Chats, not to
+// the steps that are done.
 private fun NavHostController.showInvite() {
-    navigate(ROUTE_INVITE) { popUpTo(NAME_PATTERN) { inclusive = true } }
+    navigate(Tab.Chats.route) { popUpTo(graph.id) { inclusive = true } }
+    navigate(ROUTE_INVITE)
 }

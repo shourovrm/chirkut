@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="start_skip">Skip</string>
   <string name="start_language">বাংলা</string>
   <string name="start_step_number">%1$d</string>
   <string name="empty_home_title">No community yet</string>
   <string name="start_action_start">Start a community</string>
   <string name="start_action_how_it_works">How it works</string>
   <string name="join_action_scan">Scan code</string>
-  <string name="join_action_paste">Paste a link</string>
+  <string name="join_action_paste">Paste</string>
   <string name="join_link_title">Invite link</string>
   <string name="join_link_action">Join</string>
   <string name="start_guide_title">Set up a new home</string>
@@ -128,4 +127,6 @@
   <string name="calls_step_activate">Activate Realtime and add a card. Cloudflare gives 1,000 GB free each month.</string>
   <string name="calls_step_return">Come back here and tap Continue</string>
   <string name="calls_hint">Without this, some calls may not connect. You can also do it later.</string>
+  <string name="join_action_clear">Clear</string>
+  <string name="join_or">or</string>
 </resources>

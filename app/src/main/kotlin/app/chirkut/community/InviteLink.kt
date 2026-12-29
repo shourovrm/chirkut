@@ -1,7 +1,7 @@
 package app.chirkut.community
 
 private val invitePattern =
-    Regex("""^https://([^/\s#?]+)/c/([\w-]{22})#invite=([\w-]+)&key=([\w-]{43})$""")
+    Regex("""https://([^/\s#?]+)/c/([\w-]{22})#invite=([\w-]+)&key=([\w-]{43})""")
 private const val HTTPS = "https://"
 
 /**
@@ -21,6 +21,9 @@ class InviteLink(
     fun text(): String = "$origin/c/$community#invite=$code&key=${secret.toBase64Url()}"
 
     companion object {
+        /** The first invite link in a longer text, such as a whole message, or null. */
+        fun findIn(text: String): String? = invitePattern.find(text)?.value
+
         /** Throws IllegalArgumentException when [text] is not an invite link. */
         fun parse(text: String): InviteLink {
             val match = requireNotNull(invitePattern.matchEntire(text.trim())) {

@@ -1,6 +1,7 @@
 package app.chirkut.community
 
 import app.chirkut.ChirkutApplication
+import app.chirkut.encryption.Identity
 import app.chirkut.messaging.ChatService
 import app.chirkut.messaging.ChatServices
 import app.chirkut.storage.CommunityRecord
@@ -169,6 +170,14 @@ private fun joinedOn(service: CommunityService): Flow<JoinedCommunity?> =
     }
 
 private fun fileOf(number: Int) = "community-$number.db"
+
+/** The name of the community that [link] invites to. Throws CommunityException. */
+suspend fun invitedCommunityName(link: String): String {
+    val invite = inviteOf(link)
+    // Anyone with the address may ask for the name, so a key made for this request will do.
+    val server = httpServerApi(invite.origin, invite.community, Identity.create())
+    return guarded { server.community().name }
+}
 
 private fun inviteOf(link: String): InviteLink = try {
     InviteLink.parse(link)

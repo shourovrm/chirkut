@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="app_name">Chirkut</string>
-  <string name="welcome_tagline">Chat and calls for your community.</string>
   <string name="tab_chats">Chats</string>
   <string name="tab_calls">Calls</string>
   <string name="tab_people">People</string>
@@ -23,7 +22,6 @@
   <string name="profile_title">Your profile</string>
   <string name="field_name">Name</string>
   <string name="field_about">About (optional)</string>
-  <string name="profile_note">Only your community sees this.</string>
   <string name="action_continue">Continue</string>
   <string name="action_back">Back</string>
   <string name="action_settings">Settings</string>

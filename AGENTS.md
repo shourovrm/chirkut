@@ -20,7 +20,7 @@ A new file goes in the directory whose role matches; a new directory is asked fo
 
 ## Project facts
 - README.md holds the settled design and the open decisions. Read it before proposing architecture.
-- The app has the theme, the launcher icon, the splash screen, a welcome screen, a profile screen saved to the encrypted database, and the Chats, Calls and People tabs. With no community, Chats shows the two ways to start one, and Calls and People are empty. Some screens still show sample data where no community stands behind them: the sample conversation, the invite screen, and the notice board. The security code is computed from the two members' keys.
+- The app has the theme, the launcher icon, the splash screen, a first screen that asks for the name and photo and saves them to the encrypted database, and the Chats, Calls and People tabs. With no community, Chats shows the two ways to start one, and Calls and People are empty. Some screens still show sample data where no community stands behind them: the sample conversation and the notice board. The security code is computed from the two members' keys.
 - `docs/design-system.md` and `docs/copy.md` set the look and the wording. `DesignGateTest` and `CopyTest` enforce them in `just check`.
 - The community server has no directory yet. It gets one, with its own stack profile, once the server platform is decided.
 - Boundaries: the server never receives plaintext messages, keys or media. No hand-written cryptography. Shared by several slices, so edited only in the main session: `docs/server.md`.
@@ -35,7 +35,7 @@ A new file goes in the directory whose role matches; a new directory is asked fo
 - Test reports (call and delivery quality, the rating after a call) are temporary debugging for the first versions. Keep that code in one package so it can be deleted whole; do not build other features on it.
 - Icons are Material Symbols copied one by one into `res/drawable` as `ic_<name>.xml`, with the `android:tint` line removed. No icon library is used.
 - `app/src/main/kotlin/app/chirkut/sample/SampleData.kt` holds the sample chats and people for the screens listed above.
-- Each GitHub release also carries the arm64-v8a APK as `chirkut-arm64-v8a.apk`, a name without the version: the invite and guest messages link it through `releases/latest/download/` (`update/ReleaseSource.kt`).
+- Each GitHub release also carries the APKs as `chirkut-arm64-v8a.apk` and `chirkut-armeabi-v7a.apk`, names without the version: the invite and guest messages and the invite web page link them through `releases/latest/download/` (`update/ReleaseSource.kt`).
 - CI: none. The owner declined it on 2026-11-20; do not offer it again unasked.
 - Licence: MIT, kept by the owner on 2026-11-20. An AGPL dependency such as libsignal conflicts with it.
 

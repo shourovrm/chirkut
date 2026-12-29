@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.storage.OwnProfile
 import app.chirkut.ui.people.BackTopBar
+import app.chirkut.ui.start.StartField
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
@@ -47,8 +48,8 @@ fun EditProfileScreen(profile: OwnProfile, onBack: () -> Unit, onSave: (OwnProfi
             verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
         ) {
             PhotoSection(name.trim().take(1).uppercase(), rememberPhotoChoice())
-            ProfileField(name, onChange = { name = it }, label = R.string.field_name)
-            ProfileField(about, onChange = { about = it }, label = R.string.field_about)
+            StartField(name, onChange = { name = it }, label = R.string.field_name)
+            StartField(about, onChange = { about = it }, label = R.string.field_about)
             Spacer(Modifier.weight(1f))
             Button(
                 onClick = { onSave(profile.copy(name = name.trim(), about = about.trim())) },

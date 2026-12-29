@@ -9,16 +9,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.chirkut.ChirkutApplication
-import app.chirkut.storage.OwnProfile
-import app.chirkut.ui.profile.EditProfileScreen
+import app.chirkut.settings.AppLanguage
+import app.chirkut.ui.profile.FirstProfileScreen
+import app.chirkut.ui.settings.WithSettings
 import kotlinx.coroutines.launch
 
 /**
- * Shows [content] once this person has a name. A person who opened a setup or invite link
- * on a fresh install is first asked for their name and optional photo, then setup goes on.
+ * Shows [content] once this person has a name. On a fresh install, also when a setup or invite
+ * link opened the app, they are first asked for their name and optional photo.
  */
 @Composable
-fun ProfileFirst(onBack: () -> Unit, content: @Composable () -> Unit) {
+fun ProfileFirst(content: @Composable () -> Unit) {
     val profiles = (LocalContext.current.applicationContext as ChirkutApplication)
         .database.ownProfile()
     val scope = rememberCoroutineScope()
@@ -28,15 +29,23 @@ fun ProfileFirst(onBack: () -> Unit, content: @Composable () -> Unit) {
     when (named) {
         null -> Unit
         true -> content()
-        false -> EditProfileScreen(
-            profile = OwnProfile(name = "", about = ""),
-            onBack = onBack,
-            onSave = { chosen ->
-                scope.launch {
-                    profiles.save(chosen)
-                    named = true
+        false -> WithSettings { settings ->
+            FirstProfileScreen(
+                onChangeLanguage = {
+                    settings.change { it.copy(language = otherLanguage(it.language)) }
+                },
+                onContinue = { chosen ->
+                    scope.launch {
+                        profiles.save(chosen)
+                        named = true
+                    }
                 }
-            }
-        )
+            )
+        }
     }
+}
+
+private fun otherLanguage(language: AppLanguage): AppLanguage = when (language) {
+    AppLanguage.English -> AppLanguage.Bangla
+    AppLanguage.Bangla -> AppLanguage.English
 }
