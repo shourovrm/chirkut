@@ -23,12 +23,14 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.conversation.InputField
-import app.chirkut.ui.people.rememberRoster
+import app.chirkut.ui.people.CommunityMemberRow
+import app.chirkut.ui.people.CommunityRoster
+import app.chirkut.ui.people.rememberCommunityRosters
 import app.chirkut.ui.start.rememberCommunities
 import app.chirkut.ui.start.rememberJoinedCommunities
 import app.chirkut.ui.theme.Spacing
 
-/** Finds chats of every community, and members of the shown one, by name. */
+/** Finds chats and members of every community by name. */
 @Composable
 fun SearchScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenMember: (Int) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -53,6 +55,8 @@ fun SearchScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenMember:
     }
 }
 
+private class FoundMember(val part: CommunityRoster, val id: Int)
+
 @Composable
 private fun SearchResults(name: String, onOpenChat: (String) -> Unit, onOpenMember: (Int) -> Unit) {
     val communities = rememberCommunities()
@@ -60,9 +64,12 @@ private fun SearchResults(name: String, onOpenChat: (String) -> Unit, onOpenMemb
     val usable = joined.filter { it.chats != null }
     val chats = rememberCommunityChats(usable).merged()
         .filter { it.item.summary.name.contains(name, ignoreCase = true) }
-    val roster = rememberRoster()
-    val members = roster.members.filter { roster.member(it).name.contains(name, ignoreCase = true) }
-    if (chats.isEmpty() && members.isEmpty()) {
+    val found = rememberCommunityRosters(usable).flatMap { part ->
+        part.roster.members
+            .filter { part.roster.member(it).name.contains(name, ignoreCase = true) }
+            .map { FoundMember(part, it) }
+    }
+    if (chats.isEmpty() && found.isEmpty()) {
         NothingFound()
         return
     }
@@ -74,9 +81,12 @@ private fun SearchResults(name: String, onOpenChat: (String) -> Unit, onOpenMemb
                 onOpenChat(chat.item.openId)
             }
         }
-        if (members.isNotEmpty()) item { SectionHeader(stringResource(R.string.tab_people)) }
-        items(members) { id ->
-            MemberRow(roster.member(id), onClick = { onOpenMember(id) })
+        if (found.isNotEmpty()) item { SectionHeader(stringResource(R.string.tab_people)) }
+        items(found) { member ->
+            CommunityMemberRow(member.part, member.id) {
+                communities.show(member.part.community.service)
+                onOpenMember(member.id)
+            }
         }
     }
 }

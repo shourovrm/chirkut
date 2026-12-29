@@ -52,7 +52,7 @@ import app.chirkut.ui.start.JOIN_LINK
 import app.chirkut.ui.start.ProfileFirst
 import app.chirkut.ui.start.START_GUIDE
 import app.chirkut.ui.start.rememberCommunity
-import app.chirkut.ui.start.rememberCommunityService
+import app.chirkut.ui.start.rememberTabCommunities
 import app.chirkut.ui.update.UpdateBar
 
 // Screens slide 200 ms on the Material standard curve: quick, and easy to follow.
@@ -124,7 +124,7 @@ private fun TabScreen(tab: Tab, navController: NavHostController) {
     if (name == null || community?.standingOf() == Standing.Waiting) {
         NoCommunityTab(name, tab, navController)
     } else {
-        CommunityTab(name, tab, navController)
+        CommunityTab(tab, navController)
     }
 }
 
@@ -147,14 +147,13 @@ private fun NoCommunityTab(waitingFor: String?, tab: Tab, navController: NavHost
 }
 
 @Composable
-private fun CommunityTab(communityName: String, tab: Tab, navController: NavHostController) {
-    val service = rememberCommunityService()
+private fun CommunityTab(tab: Tab, navController: NavHostController) {
+    val listed = rememberTabCommunities()
     Scaffold(
         topBar = {
             Column {
                 CommunityTopBar(
-                    name = communityName,
-                    actions = CommunityTopBarActions(
+                    CommunityTopBarActions(
                         onOpenCommunities = { navController.navigate(COMMUNITIES_ROUTE) },
                         onOpenSearch = { navController.navigate(SEARCH_ROUTE) },
                         onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }
@@ -172,13 +171,17 @@ private fun CommunityTab(communityName: String, tab: Tab, navController: NavHost
         floatingActionButton = { TabAction(tab, navController) }
     ) { padding ->
         val modifier = Modifier.padding(padding)
-        when (tab) {
-            Tab.Chats -> ChatsScreen(chatsActions(navController), modifier)
-            // These two start anew when another community is shown.
-            Tab.Calls -> key(service) {
-                CallsScreen({ navController.navigate(callInfoRoute(it)) }, modifier)
+        // A tab starts anew when the person chooses other communities.
+        key(listed.map { it.record.id }) {
+            when (tab) {
+                Tab.Chats -> ChatsScreen(listed, chatsActions(navController), modifier)
+                Tab.Calls -> CallsScreen(
+                    listed,
+                    onOpenCall = { navController.navigate(callInfoRoute(it)) },
+                    modifier
+                )
+                Tab.People -> PeopleScreen(listed, peopleActions(navController), modifier)
             }
-            Tab.People -> key(service) { PeopleScreen(modifier, peopleActions(navController)) }
         }
     }
 }

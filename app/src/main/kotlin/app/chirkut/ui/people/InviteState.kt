@@ -44,7 +44,7 @@ fun rememberInviting(): Inviting {
 
 // The phone of the founder learns that it is an admin with the first member list, seconds after
 // the community started; the server lets it invite from the start.
-private fun CommunityRecord.mayInvite() = standingOf() == Standing.Admin || isFounder()
+internal fun CommunityRecord.mayInvite() = standingOf() == Standing.Admin || isFounder()
 
 @Composable
 private fun adminInviting(service: CommunityService, communityName: String): Inviting {

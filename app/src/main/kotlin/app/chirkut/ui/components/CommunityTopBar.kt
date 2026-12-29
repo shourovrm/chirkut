@@ -20,34 +20,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
 import app.chirkut.ui.start.rememberJoinedCommunities
+import app.chirkut.ui.start.rememberTabCommunities
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
-/** The app bar of the three main tabs: the community that is shown, search and the menu. */
+/** The app bar of the three main tabs: the community they list, or All, search and settings. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CommunityTopBar(name: String, actions: CommunityTopBarActions) {
-    val joined by rememberJoinedCommunities()
-    val several = joined.count { it.chats != null } > 1
-    var choosing by remember { mutableStateOf(false) }
+fun CommunityTopBar(actions: CommunityTopBarActions) {
     TopAppBar(
-        title = {
-            CommunityMenu(choosing, onClose = { choosing = false }, actions.onOpenCommunities)
-            Row(
-                modifier = Modifier.clickable {
-                    if (several) choosing = true else actions.onOpenCommunities()
-                },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
-            ) {
-                Avatar(name.take(1).uppercase(), 0, size = Sizes.communityAvatar)
-                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(
-                    painter = painterResource(R.drawable.ic_expand_more),
-                    contentDescription = stringResource(R.string.action_switch_community)
-                )
-            }
-        },
+        title = { CommunitySwitcher(actions.onOpenCommunities) },
         actions = {
             IconButton(onClick = actions.onOpenSearch) {
                 Icon(
@@ -63,4 +45,33 @@ fun CommunityTopBar(name: String, actions: CommunityTopBarActions) {
             }
         }
     )
+}
+
+// With one community there is nothing to choose, so a tap opens the list of communities.
+@Composable
+private fun CommunitySwitcher(onOpenCommunities: () -> Unit) {
+    val joined by rememberJoinedCommunities()
+    val several = joined.count { it.chats != null } > 1
+    val listed = rememberTabCommunities()
+    val only = listed.singleOrNull()?.record?.name
+    var choosing by remember { mutableStateOf(false) }
+    CommunityMenu(choosing, onClose = { choosing = false }, onOpenCommunities)
+    Row(
+        modifier = Modifier.clickable { if (several) choosing = true else onOpenCommunities() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
+    ) {
+        if (only != null) {
+            Avatar(only.take(1).uppercase(), 0, size = Sizes.communityAvatar)
+        }
+        Text(
+            text = if (listed.size > 1) stringResource(R.string.chats_all) else only.orEmpty(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_expand_more),
+            contentDescription = stringResource(R.string.action_switch_community)
+        )
+    }
 }

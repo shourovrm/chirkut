@@ -3,11 +3,13 @@ package app.chirkut.ui.start
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import app.chirkut.ChirkutApplication
 import app.chirkut.community.Communities
 import app.chirkut.community.CommunityService
 import app.chirkut.community.JoinedCommunity
+import app.chirkut.community.joinedNow
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
 
@@ -23,8 +25,19 @@ fun rememberCommunityService(): CommunityService =
 
 /** The communities this phone is in or waits for, in the order they were joined. */
 @Composable
-fun rememberJoinedCommunities(): State<List<JoinedCommunity>> =
-    rememberCommunities().joined.collectAsState(initial = emptyList())
+fun rememberJoinedCommunities(): State<List<JoinedCommunity>> {
+    val communities = rememberCommunities()
+    return communities.joined.collectAsState(initial = communities.joinedNow())
+}
+
+/** The communities the tabs list: the chosen one, or every one that let the person in. */
+@Composable
+fun rememberTabCommunities(): List<JoinedCommunity> {
+    val joined by rememberJoinedCommunities()
+    val chosen by rememberCommunities().choice.id.collectAsState()
+    val usable = joined.filter { it.chats != null }
+    return usable.filter { it.record.id == chosen }.ifEmpty { usable }
+}
 
 /**
  * The community that is shown, or null when this phone is in none. A record whose

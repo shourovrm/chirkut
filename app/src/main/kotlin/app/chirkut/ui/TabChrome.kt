@@ -13,13 +13,23 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import app.chirkut.R
+import app.chirkut.community.JoinedCommunity
+import app.chirkut.community.isMember
+import app.chirkut.storage.CommunityRecord
 import app.chirkut.ui.calls.ROUTE_NEW_CALL
 import app.chirkut.ui.chats.NEW_CHAT_ROUTE
+import app.chirkut.ui.components.CommunityPicker
 import app.chirkut.ui.people.ROUTE_INVITE
+import app.chirkut.ui.people.mayInvite
+import app.chirkut.ui.start.rememberCommunities
+import app.chirkut.ui.start.rememberTabCommunities
 
 @Composable
 internal fun TabBar(selected: Tab, onSelect: (Tab) -> Unit) {
@@ -64,20 +74,42 @@ private data class PrimaryAction(
     val route: String
 )
 
-// The one primary action of each tab.
+private fun Tab.primaryAction() = when (this) {
+    Tab.Chats -> PrimaryAction(R.drawable.ic_edit_square, R.string.action_new_chat, NEW_CHAT_ROUTE)
+    Tab.Calls -> PrimaryAction(R.drawable.ic_add_call, R.string.action_new_call, ROUTE_NEW_CALL)
+    Tab.People -> PrimaryAction(R.drawable.ic_person_add, R.string.action_invite, ROUTE_INVITE)
+}
+
+// Only an admin invites, and a guest has nobody else to write to or call.
+private fun Tab.isOpenTo(community: CommunityRecord): Boolean = when (this) {
+    Tab.Chats, Tab.Calls -> community.standingOf().isMember()
+    Tab.People -> community.mayInvite()
+}
+
+// The one primary action of each tab. It is for one community, so when the tab lists several
+// that it is possible in, the person says which first.
 @Composable
 internal fun TabAction(tab: Tab, navController: NavHostController) {
-    val action = when (tab) {
-        Tab.Chats -> PrimaryAction(
-            R.drawable.ic_edit_square,
-            R.string.action_new_chat,
-            NEW_CHAT_ROUTE
-        )
-        Tab.Calls -> PrimaryAction(R.drawable.ic_add_call, R.string.action_new_call, ROUTE_NEW_CALL)
-        Tab.People -> PrimaryAction(R.drawable.ic_person_add, R.string.action_invite, ROUTE_INVITE)
+    val action = tab.primaryAction()
+    val communities = rememberCommunities()
+    val listed = rememberTabCommunities()
+    // The communities are still being loaded.
+    if (listed.isEmpty()) return
+    val possible = listed.filter { tab.isOpenTo(it.record) }
+    var picking by remember { mutableStateOf(false) }
+    val open: (JoinedCommunity) -> Unit = { community ->
+        communities.show(community.service)
+        navController.navigate(action.route)
     }
     FloatingActionButton(
-        onClick = { navController.navigate(action.route) },
+        onClick = {
+            // Where it is possible in none, its screen says why.
+            if (possible.size > 1) {
+                picking = true
+            } else {
+                open(possible.firstOrNull() ?: listed.first())
+            }
+        },
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary
     ) {
@@ -85,5 +117,11 @@ internal fun TabAction(tab: Tab, navController: NavHostController) {
             painter = painterResource(action.icon),
             contentDescription = stringResource(action.label)
         )
+    }
+    if (picking) {
+        CommunityPicker(action.label, possible) { picked ->
+            picking = false
+            picked?.let(open)
+        }
     }
 }

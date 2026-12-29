@@ -21,8 +21,9 @@ A phone can be in several communities. Each has its own member key, its own
 database file and its own connection to its server, so nothing of one community
 ends up in another. Their servers get the same push address, so two servers
 that compare notes can tell it is the same phone. The wake-up names no
-community, so every mailbox is collected. The Chats tab lists the chats of all of them; New chat,
-Calls and People are about the one that is shown.
+community, so every mailbox is collected. The Chats, Calls and People tabs list
+all of them or the one chosen at the top (`community.CommunityChoice`). The
+screens that open from the tabs are about the one that is shown.
 
 ## People in other communities
 

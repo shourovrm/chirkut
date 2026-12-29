@@ -20,10 +20,17 @@ import kotlinx.coroutines.withContext
 
 private const val LOG_TAG = "MemberPhoto"
 
-/** The member's photo when they have one, otherwise the block with their initials. */
+/**
+ * The member's photo when they have one, otherwise the block with their initials. [vault] is
+ * that of the member's community: the shown one, unless a list holds several.
+ */
 @Composable
-fun MemberAvatar(member: Member, size: Dp = Sizes.avatar) {
-    val photo = rememberPhoto(member.photo, ChatServices.current?.vault)
+fun MemberAvatar(
+    member: Member,
+    size: Dp = Sizes.avatar,
+    vault: FileVault? = ChatServices.current?.vault
+) {
+    val photo = rememberPhoto(member.photo, vault)
     if (photo == null) {
         Avatar(member.initials, member.colorIndex, size)
     } else {

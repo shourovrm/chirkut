@@ -86,10 +86,9 @@ object EmptyRoster : Roster {
     private fun noMember(id: Int): Nothing = error("member $id is not in a community of this phone")
 }
 
-/** The real community's roster when this phone is in one, otherwise the empty roster. */
+/** The roster of the community of [service], or the empty roster when this phone is in none. */
 @Composable
-fun rememberRoster(): Roster {
-    val service = rememberCommunityService()
+fun rememberRoster(service: CommunityService = rememberCommunityService()): Roster {
     val community by service.community.collectAsState()
     val records by service.memberRecords.collectAsState(initial = emptyList())
     ShowFailures(service)

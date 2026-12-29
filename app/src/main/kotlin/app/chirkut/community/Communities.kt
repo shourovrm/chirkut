@@ -36,7 +36,7 @@ class JoinedCommunity(
 /**
  * Every community this phone is in. Each has a database file, a member key and a connection of
  * its own, so nothing of one community can end up in another. The first one uses the app's main
- * database. One community is shown: New chat, Calls and People are about that one.
+ * database. One community is shown: the screens that open from the tabs are about that one.
  */
 class Communities(private val app: ChirkutApplication) {
     private val first = app.serviceOn(app.database)
@@ -53,6 +53,9 @@ class Communities(private val app: ChirkutApplication) {
 
     val shown: StateFlow<CommunityService> = shownService
 
+    /** What the tabs list. */
+    val choice = CommunityChoice(app.database.settings())
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val joined: Flow<List<JoinedCommunity>> = services.flatMapLatest { list ->
         combine(list.map { joinedOn(it) }) { communities -> communities.filterNotNull() }
@@ -67,6 +70,7 @@ class Communities(private val app: ChirkutApplication) {
         val lastShown = app.database.settings().value(SHOWN_COMMUNITY)
         others.firstOrNull { it.community.value?.id == lastShown }?.let { shownService.value = it }
         first.resume()
+        choice.load()
         resumed = true
         sessionChanged()
     }
@@ -109,6 +113,8 @@ class Communities(private val app: ChirkutApplication) {
             val service = unused()
             service.startCommunity(setup, name)
             show(service)
+            // Tabs that list one community turn to the new one; all of them include it anyway.
+            if (choice.id.value != null) choice.choose(service.community.value?.id)
         }
     }
 
@@ -164,10 +170,15 @@ class Communities(private val app: ChirkutApplication) {
         .sorted()
 }
 
+/** What [Communities.joined] holds at this moment. */
+fun Communities.joinedNow(): List<JoinedCommunity> =
+    all.value.mapNotNull { joined(it, it.community.value) }
+
 private fun joinedOn(service: CommunityService): Flow<JoinedCommunity?> =
-    service.community.map { record ->
-        record?.let { JoinedCommunity(service, it, service.chats) }
-    }
+    service.community.map { joined(service, it) }
+
+private fun joined(service: CommunityService, record: CommunityRecord?): JoinedCommunity? =
+    record?.let { JoinedCommunity(service, it, service.chats) }
 
 private fun fileOf(number: Int) = "community-$number.db"
 

@@ -158,7 +158,10 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 ## Layout of the screens
 
 - Chats, Calls and People are the three navigation bar destinations. Each has
-  the community switcher in its app bar and one floating button.
+  the community switcher in its app bar and one floating button. The switcher offers All and
+  each community, and rules all three tabs. Under All, a row in Chats and Calls names its
+  community, People has a part for each, and the floating button first asks which one. With
+  one community there is no All.
 - Chats: a pale strip with the last notice of a community, only where one was posted,
   then the chats. A call with a person counts as the latest event of their chat, and
   missed calls not looked at yet count as unread. Announcements has a row in People.
