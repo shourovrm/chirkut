@@ -36,9 +36,15 @@ fun QrScannerScreen(onResult: (String) -> Unit, onBack: () -> Unit) {
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.join_action_scan)) }
     ) { padding ->
-        CameraPermission(Modifier.fillMaxSize().padding(padding)) {
-            CameraPreview(onFound = onResult, modifier = Modifier.fillMaxSize())
-        }
+        QrScanner(onResult, Modifier.fillMaxSize().padding(padding))
+    }
+}
+
+/** The camera picture that looks for a code, for a screen that shows more than that. */
+@Composable
+fun QrScanner(onResult: (String) -> Unit, modifier: Modifier) {
+    CameraPermission(modifier) {
+        CameraPreview(onFound = onResult, modifier = Modifier.fillMaxSize())
     }
 }
 

@@ -20,6 +20,8 @@ private class FakeSettings : StoredSettingDao {
     override fun observeAll(): Flow<List<StoredSetting>> =
         flowOf(rows.map { StoredSetting(it.key, it.value) })
 
+    override fun observe(name: String): Flow<String?> = flowOf(rows[name])
+
     override suspend fun value(name: String): String? = rows[name]
 
     override suspend fun save(setting: StoredSetting) {

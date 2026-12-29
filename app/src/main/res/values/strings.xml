@@ -14,10 +14,9 @@
   <string name="action_invite">Invite people</string>
   <string name="action_call">Call</string>
   <string name="action_video_call">Video call</string>
-  <string name="announcements">Announcements</string>
+  <string name="announcements">Notices</string>
   <string name="waiting_for_approval">Waiting for approval</string>
   <string name="section_admins">Admins</string>
-  <string name="section_members">Members, %1$d</string>
   <string name="verified">Verified</string>
   <string name="profile_title">Your profile</string>
   <string name="field_name">Name</string>
@@ -28,7 +27,6 @@
   <string name="share_title">Share to</string>
   <string name="chat_self">You</string>
   <string name="chats_notes_to_yourself">Notes to yourself</string>
-  <string name="chats_other_communities">Other communities</string>
   <string name="admin">Admin</string>
   <string name="forward_title">Forward to</string>
   <string name="chats_all">All</string>

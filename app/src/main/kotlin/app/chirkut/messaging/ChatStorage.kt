@@ -6,6 +6,7 @@ import app.chirkut.storage.StoredMessage
 import app.chirkut.storage.StoredReaction
 import app.chirkut.storage.StoredVote
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /** The tables of the chats, held together so the chat classes take one parameter. */
 class ChatStorage(private val database: ChirkutDatabase) {
@@ -15,6 +16,15 @@ class ChatStorage(private val database: ChirkutDatabase) {
     val votes = database.voteDao()
     val skins = database.chatSkinDao()
     val calls = database.callHistory()
+
+    /** Removes a chat and everything in it from this phone. */
+    suspend fun forget(chatId: String) = database.withTransaction {
+        members.clear(chatId)
+        chats.deleteVotes(chatId)
+        chats.deleteMessages(chatId)
+        votes.deleteOrphanReactions()
+        chats.deleteChat(chatId)
+    }
 
     /**
      * Shows what is in one chat with a person in another chat with them. Each chat keeps its

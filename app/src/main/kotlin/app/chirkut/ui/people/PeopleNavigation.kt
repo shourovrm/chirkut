@@ -5,82 +5,65 @@ import androidx.compose.runtime.getValue
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
-import androidx.navigation.NavType
 import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import app.chirkut.qr.QrScannerScreen
 import app.chirkut.ui.profile.EditProfileRoute
 
-private const val MEMBER_ID = "memberId"
+private const val MEMBER_KEY = "memberKey"
 
 // Set on the security code screen's saved state when the scanned code was not the person's.
 private const val SCAN_FAILED = "scanFailed"
 
-const val ROUTE_MEMBER = "member/{$MEMBER_ID}"
-const val ROUTE_SECURITY_CODE = "security_code/{$MEMBER_ID}"
-const val ROUTE_SECURITY_SCAN = "security_code/{$MEMBER_ID}/scan"
+const val ROUTE_PERSON = "person/{$MEMBER_KEY}"
+const val ROUTE_SECURITY_CODE = "security_code/{$MEMBER_KEY}"
+const val ROUTE_SECURITY_SCAN = "security_code/{$MEMBER_KEY}/scan"
 const val ROUTE_INVITE = "invite"
 const val ROUTE_APPROVALS = "approvals"
 const val ROUTE_ADMINS = "admins"
 const val ROUTE_BLOCKED = "blocked"
 const val ROUTE_EDIT_PROFILE = "profile/edit"
 
-fun memberRoute(memberId: Int) = "member/$memberId"
+/** The page of the person with this member key, as hex. */
+fun personRoute(memberKey: String) = "person/$memberKey"
 
-fun securityCodeRoute(memberId: Int) = "security_code/$memberId"
+fun securityCodeRoute(memberKey: String) = "security_code/$memberKey"
 
-private val memberArguments = listOf(navArgument(MEMBER_ID) { type = NavType.IntType })
-
-private fun NavBackStackEntry.memberId(): Int =
-    arguments?.getInt(MEMBER_ID) ?: error("route has no $MEMBER_ID")
+private fun NavBackStackEntry.memberKey(): String =
+    requireNotNull(arguments?.getString(MEMBER_KEY)) { "route has no $MEMBER_KEY" }
 
 /** Adds the people and profile screens to the app's navigation graph. */
-fun NavGraphBuilder.peopleScreens(navController: NavHostController, links: MemberLinks) {
+fun NavGraphBuilder.peopleScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
-    composable(ROUTE_MEMBER, memberArguments) { entry ->
-        val memberId = entry.memberId()
-        val roster = rememberRoster()
-        val call = rememberMemberCall()
-        val actions = MemberActions(
-            onBack = back,
-            onMessage = { links.onMessage(memberId) },
-            onCall = { call(memberId, false) },
-            onVideo = { call(memberId, true) },
-            onSecurityCode = { navController.navigate(securityCodeRoute(memberId)) }
-        )
-        MemberProfileScreen(memberId, actions, onChange = { change ->
-            roster.apply(change, memberId)
-            // A blocked or removed person is no longer in the community, so the profile closes.
-            if (change.destructive) back()
-        })
-    }
+    composable(ROUTE_PERSON) { PersonScreen(it.memberKey(), navController) }
     securityCodeScreens(navController)
     composable(ROUTE_INVITE) { InviteScreen(back) }
     composable(ROUTE_APPROVALS) { ApprovalsScreen(back) }
-    composable(ROUTE_ADMINS) { AdminsScreen(back) }
+    composable(ROUTE_ADMINS) {
+        AdminsScreen(back, onOpenPerson = { navController.navigate(personRoute(it)) })
+    }
     composable(ROUTE_BLOCKED) { BlockedScreen(back) }
     composable(ROUTE_EDIT_PROFILE) { EditProfileRoute(back) }
 }
 
 private fun NavGraphBuilder.securityCodeScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
-    composable(ROUTE_SECURITY_CODE, memberArguments) { entry ->
-        val memberId = entry.memberId()
-        val check = rememberSecurityCheck(memberId)
+    composable(ROUTE_SECURITY_CODE) { entry ->
+        val memberKey = entry.memberKey()
+        val check = rememberSecurityCheck(memberKey)
         val actions = SecurityCodeActions(
             onBack = back,
-            onScan = { navController.navigate("security_code/$memberId/scan") },
+            onScan = { navController.navigate("security_code/$memberKey/scan") },
             onNumbersMatch = {
                 check?.confirm()
                 back()
             }
         )
         val scanFailed by entry.savedStateHandle.getStateFlow(SCAN_FAILED, false).collectAsState()
-        SecurityCodeScreen(memberId, actions, scanFailed)
+        SecurityCodeScreen(memberKey, actions, scanFailed)
     }
-    composable(ROUTE_SECURITY_SCAN, memberArguments) { entry ->
-        val memberId = entry.memberId()
-        val check = rememberSecurityCheck(memberId)
+    composable(ROUTE_SECURITY_SCAN) { entry ->
+        val memberKey = entry.memberKey()
+        val check = rememberSecurityCheck(memberKey)
         QrScannerScreen(
             onResult = { scanned ->
                 val matches = check != null && scanned == check.number

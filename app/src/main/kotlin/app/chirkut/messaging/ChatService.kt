@@ -90,5 +90,8 @@ class ChatService(
     suspend fun refresh() = mailbox.visit()
 
     /** Applies what the community loop read from the mailbox. */
-    suspend fun received(items: List<ChatItem>) = mailbox.apply(items)
+    suspend fun received(items: List<ChatItem>) {
+        mailbox.apply(items)
+        takeOutLeavers(items)
+    }
 }

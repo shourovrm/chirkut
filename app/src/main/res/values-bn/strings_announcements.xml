@@ -22,8 +22,5 @@
   <string name="notice_going">যাব</string>
   <string name="notice_going_count">%1$d জন যাবেন</string>
   <string name="notice_voted_count">%1$d জন ভোট দিয়েছেন</string>
-  <string name="notice_report">অ্যাডমিনদের জানান</string>
-  <string name="notice_report_title">নোটিশ জানান</string>
-  <string name="notice_report_text">অ্যাডমিনরা এই নোটিশ এবং যিনি পোস্ট করেছেন তাঁকে দেখতে পাবেন।</string>
-  <string name="notice_report_confirm">জানান</string>
+    <string name="notice_none">এখনো কোনো নোটিশ নেই</string>
 </resources>

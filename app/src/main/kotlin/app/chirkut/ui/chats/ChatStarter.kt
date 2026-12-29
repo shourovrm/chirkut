@@ -51,8 +51,10 @@ class ChatStarter(
         scope.launch { startThenOpen { service.startGroup(name, contacts) } }
     }
 
-    // The new chat screens are left behind, so Back from the chat returns to the Chats tab.
+    // A chat that is open below this screen is returned to. The new chat screens are left
+    // behind, so Back from the chat returns to the Chats tab.
     private fun openChat(chatId: String) {
+        if (navController.popBackStack(conversationRoute(chatId), inclusive = false)) return
         navController.navigate(conversationRoute(chatId)) {
             popUpTo(NEW_CHAT_ROUTE) { inclusive = true }
         }

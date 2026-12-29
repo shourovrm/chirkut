@@ -1,12 +1,6 @@
 package app.chirkut.ui.calls
 
-import app.chirkut.call.CallPerson
-import app.chirkut.sample.CallRecord
-import app.chirkut.storage.CallHistoryEntry
-import app.chirkut.ui.call.toParty
-import java.time.Instant
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -38,22 +32,4 @@ fun formatCallLength(seconds: Long): String {
     val secondsLeft = seconds % SECONDS_IN_MINUTE
     if (hours == 0L) return "%d:%02d".format(minutes, secondsLeft)
     return "%d:%02d:%02d".format(hours, minutes, secondsLeft)
-}
-
-/** A call of the history as the Calls tab lists it. */
-fun CallHistoryEntry.toRecord(now: LocalDateTime, yesterday: String): CallRecord {
-    val party = CallPerson(who.memberKey.hexToByteArray(), who.name).toParty()
-    val started = LocalDateTime.ofInstant(
-        Instant.ofEpochMilli(timing.startedAtMillis),
-        ZoneId.systemDefault()
-    )
-    return CallRecord(
-        name = party.name,
-        initials = party.initials,
-        colorIndex = party.colorIndex,
-        direction = direction(),
-        time = formatCallTime(started, now, yesterday),
-        video = kind.video,
-        memberKey = party.memberKey
-    )
 }

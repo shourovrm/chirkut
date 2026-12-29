@@ -17,6 +17,7 @@ import app.chirkut.sample.CallDirection
 import app.chirkut.storage.CallFailure
 import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.storage.CallWay
+import app.chirkut.ui.conversation.Outgoing
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
@@ -58,9 +59,9 @@ fun failureLabel(failure: CallFailure): Int = when (failure) {
 fun CallHistoryEntry.kindLabel(): Int =
     if (kind.video) R.string.action_video_call else R.string.call_voice
 
-/** A line about a call, after the arrow that says which way it went. A missed one is red. */
+/** The arrow that says which way a call went. A missed one is red. */
 @Composable
-fun CallLine(direction: CallDirection, text: String) {
+fun CallArrow(direction: CallDirection, modifier: Modifier = Modifier) {
     val icon = when (direction) {
         CallDirection.Outgoing -> R.drawable.ic_call_made
         CallDirection.Incoming -> R.drawable.ic_call_received
@@ -71,16 +72,17 @@ fun CallLine(direction: CallDirection, text: String) {
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
+    Icon(painterResource(icon), contentDescription = null, modifier = modifier, tint = tint)
+}
+
+/** A line about a call, after its arrow. */
+@Composable
+fun CallLine(direction: CallDirection, text: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.dp4)
     ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            modifier = Modifier.size(Sizes.inlineIcon),
-            tint = tint
-        )
+        CallArrow(direction, Modifier.size(Sizes.inlineIcon))
         Text(text)
     }
 }

@@ -4,8 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import app.chirkut.community.CommunityService
-import app.chirkut.community.fromBase64Url
 import app.chirkut.community.securityNumber
+import app.chirkut.community.toBase64Url
 import app.chirkut.ui.start.rememberCommunityService
 import java.time.LocalDate
 
@@ -23,16 +23,16 @@ class SecurityCheck(
     }
 }
 
-/** The check with member [memberId] of the roster; null while the members are being read. */
+/** The check with the member who has this key, as hex; null while the members are being read. */
 @Composable
-fun rememberSecurityCheck(memberId: Int): SecurityCheck? {
+fun rememberSecurityCheck(memberKey: String): SecurityCheck? {
     val service = rememberCommunityService()
     val community by service.community.collectAsState()
     val records by service.memberRecords.collectAsState(initial = emptyList())
     val viewer = community
-    val record = records.getOrNull(memberId)
+    val key = memberKey.hexToByteArray()
+    val record = records.firstOrNull { it.memberKey == key.toBase64Url() }
     if (viewer == null || record == null) return null
-    val memberKey = record.memberKey.fromBase64Url()
-    val number = securityNumber(viewer.keys.publicKey, memberKey)
-    return SecurityCheck(record.name, number, memberKey, service)
+    val number = securityNumber(viewer.keys.publicKey, key)
+    return SecurityCheck(record.name, number, key, service)
 }

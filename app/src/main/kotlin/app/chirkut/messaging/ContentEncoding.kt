@@ -17,6 +17,7 @@ fun encodeContent(content: Content): ByteArray {
         is ReactionBody -> json.put("target", content.target).put("emoji", content.emoji)
         is SkinBody -> json.put("skin", content.skin)
         is CallBody, is ChatInfoBody, is ContactBody -> json.putSignal(content)
+        is LeaveBody -> json.put("remover", content.remover)
         is UnknownBody -> Unit
     }
     return json.toString().encodeToByteArray()

@@ -13,7 +13,6 @@ import app.chirkut.messaging.nameOf
 import app.chirkut.storage.StoredMessage
 import app.chirkut.storage.StoredVote
 import app.chirkut.ui.chats.formatNoticeTime
-import app.chirkut.ui.conversation.colorIndexOf
 import org.json.JSONException
 
 private const val TAG = "NoticeSource"
@@ -44,8 +43,7 @@ class NoticeSource(private val service: ChatService, private val context: Contex
         body: NoticeBody,
         votes: List<StoredVote>
     ): Notice {
-        val name = service.nameOf(stored.senderKey) ?: stored.senderKey.take(SHORT_KEY)
-        val author = NoticeAuthor(name, name.take(1).uppercase(), colorIndexOf(stored.senderKey))
+        val author = service.nameOf(stored.senderKey) ?: stored.senderKey.take(SHORT_KEY)
         val attachment = attachment(body, votes.filter { it.pollId == body.id })
         val time = formatNoticeTime(context, body.at)
         return Notice(author, time, body.title, body.details, attachment)

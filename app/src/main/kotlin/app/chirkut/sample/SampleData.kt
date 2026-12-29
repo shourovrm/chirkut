@@ -18,16 +18,7 @@ data class ChatSummary(
 
 enum class CallDirection { Outgoing, Incoming, Missed }
 
-data class CallRecord(
-    val name: String,
-    val initials: String,
-    val colorIndex: Int,
-    val direction: CallDirection,
-    val time: String,
-    val video: Boolean = false,
-    val memberKey: ByteArray = ByteArray(0)
-)
-
+/** [key] is the member key as hex; a sample member has none. */
 data class Member(
     val name: String,
     val initials: String,
@@ -35,7 +26,8 @@ data class Member(
     val admin: Boolean = false,
     val verified: Boolean = false,
     val photo: SealedFile? = null,
-    val confirmed: Boolean = true
+    val confirmed: Boolean = true,
+    val key: String = ""
 )
 
 object SampleData {

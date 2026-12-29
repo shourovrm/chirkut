@@ -2,18 +2,18 @@ package app.chirkut.ui.announcements
 
 // Stand-in notices until storage and the community server exist.
 object SampleNotices {
-    private val shahida = NoticeAuthor(name = "Shahida Begum", initials = "S", colorIndex = 4)
-    private val anwar = NoticeAuthor(name = "আনোয়ার হোসেন", initials = "আ", colorIndex = 2)
+    private const val SHAHIDA = "Shahida Begum"
+    private const val ANWAR = "আনোয়ার হোসেন"
 
     val notices = listOf(
         Notice(
-            author = shahida,
+            author = SHAHIDA,
             time = "Today, 9:12",
             title = "Water off Friday, 10 to 2",
             body = "WASA is repairing the main line on Road 3. Fill your tanks on Thursday night."
         ),
         Notice(
-            author = shahida,
+            author = SHAHIDA,
             time = "Yesterday",
             title = "Yearly meeting",
             body = "",
@@ -24,7 +24,7 @@ object SampleNotices {
             )
         ),
         Notice(
-            author = anwar,
+            author = ANWAR,
             time = "Mon",
             title = "Night guard fee",
             body = "",
@@ -35,7 +35,7 @@ object SampleNotices {
             )
         ),
         Notice(
-            author = shahida,
+            author = SHAHIDA,
             time = "12 Nov",
             title = "Gate closes at 11 pm",
             body = "From 1 December."

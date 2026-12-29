@@ -1,6 +1,7 @@
 package app.chirkut.community
 
 import app.chirkut.storage.CommunityRecord
+import kotlinx.coroutines.flow.map
 
 /**
  * This member's admin decisions for the current community. Each is signed as the next record
@@ -19,6 +20,19 @@ class AdminDecisions(private val context: CommunityContext) {
         decide(AdminAction.Remove, memberKey) { server, record ->
             server.remove(memberKey, record)
         }
+    }
+
+    /**
+     * This member leaves. A community without records gets none for it, because only an admin
+     * may start them.
+     */
+    suspend fun leave() {
+        val community = current()
+        val server = context.serverFor(community)
+        val own = community.keys.publicKey
+        val records = started(community, server.members()).records
+        val decision = AdminDecision(records.size, AdminAction.Remove, own)
+        server.remove(own, if (records.isEmpty()) null else sign(community, decision))
     }
 
     suspend fun setRole(memberKey: ByteArray, role: Role) {

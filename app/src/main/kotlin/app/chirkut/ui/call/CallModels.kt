@@ -1,13 +1,14 @@
 package app.chirkut.ui.call
 
+import android.content.Context
 import app.chirkut.call.AudioRoute
 import app.chirkut.call.CallPerson
 import app.chirkut.call.CallPhase
 import app.chirkut.call.CallSound
+import app.chirkut.messaging.toHex
+import app.chirkut.ui.conversation.colorIndexOf
 import org.webrtc.EglBase
 import org.webrtc.VideoTrack
-
-private const val BYTE_MASK = 0xFF
 
 /** The person on the other end of a call. */
 /** [memberKey] finds the person's photo; it is empty where there is no member behind a call. */
@@ -22,7 +23,7 @@ data class CallParty(
 fun CallPerson.toParty() = CallParty(
     name = name,
     initials = name.trim().take(1).uppercase(),
-    colorIndex = (key.firstOrNull()?.toInt() ?: 0) and BYTE_MASK,
+    colorIndex = colorIndexOf(key.toHex()),
     memberKey = key
 )
 

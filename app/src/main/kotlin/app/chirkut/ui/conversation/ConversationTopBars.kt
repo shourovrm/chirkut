@@ -2,12 +2,12 @@ package app.chirkut.ui.conversation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,11 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -33,16 +31,9 @@ data class ChatBarActions(
     val onBack: () -> Unit,
     val onVideoCall: () -> Unit,
     val onCall: () -> Unit,
-    val onDisappearing: () -> Unit,
     val onReturnToCall: () -> Unit,
-    // Null for a chat that cannot take more people.
-    val onAddPeople: (() -> Unit)? = null,
-    // Null for a sample chat, which has no skin to choose.
-    val onChatSkin: (() -> Unit)? = null,
-    // Null unless the chat is with a person of another community.
-    val onRemoveContact: (() -> Unit)? = null,
-    // Null unless the chat is with a guest whose pass is still open.
-    val onEndGuestChat: (() -> Unit)? = null
+    // Null for a chat that has no page of its own.
+    val onOpenPage: (() -> Unit)?
 )
 
 /** [onForward] is null in a sample chat, which has nothing to forward. */
@@ -56,7 +47,7 @@ class SelectionActions(
 @Composable
 fun ChatTopBar(opened: OpenChat, actions: ChatBarActions) {
     TopAppBar(
-        title = { ChatTitle(opened) },
+        title = { ChatTitle(opened, actions.onOpenPage) },
         navigationIcon = {
             BarIconButton(R.drawable.ic_arrow_back, R.string.action_back, actions.onBack)
         },
@@ -69,14 +60,18 @@ fun ChatTopBar(opened: OpenChat, actions: ChatBarActions) {
                     actions.onVideoCall
                 )
             }
-            ChatMenu(actions)
         }
     )
 }
 
 @Composable
-private fun ChatTitle(opened: OpenChat) {
+private fun ChatTitle(opened: OpenChat, onOpenPage: (() -> Unit)?) {
     Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(enabled = onOpenPage != null) { onOpenPage?.invoke() }
+            .padding(vertical = Spacing.dp4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
     ) {
@@ -109,34 +104,6 @@ private fun MemberCount(count: Int) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-}
-
-@Composable
-private fun ChatMenu(actions: ChatBarActions) {
-    var open by remember { mutableStateOf(false) }
-    // Each line with what it does; a line without an action is left out.
-    val lines = listOf(
-        R.string.conversation_disappearing_title to actions.onDisappearing,
-        R.string.conversation_add_people to actions.onAddPeople,
-        R.string.skin_chat_title to actions.onChatSkin,
-        R.string.guest_end to actions.onEndGuestChat,
-        R.string.contact_remove to actions.onRemoveContact
-    )
-    Box {
-        BarIconButton(R.drawable.ic_more_vert, R.string.action_more, onClick = { open = true })
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            for ((label, action) in lines) {
-                if (action == null) continue
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    onClick = {
-                        open = false
-                        action()
-                    }
-                )
-            }
-        }
-    }
 }
 
 /** Replaces the chat bar while messages are selected: what can be done with several at once. */

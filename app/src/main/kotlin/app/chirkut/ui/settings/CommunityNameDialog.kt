@@ -22,16 +22,9 @@ import kotlinx.coroutines.launch
 // The server refuses a longer name.
 private const val NAME_MAX_CHARS = 100
 
-/** Shows the name of the community, and lets the member who started it change it. */
+/** Lets the member who started the community give it another name. */
 @Composable
-fun CommunityNameRow(name: String) {
-    var editing by rememberSaveable { mutableStateOf(false) }
-    ValueRow(R.string.settings_community_name, name, onClick = { editing = true })
-    if (editing) CommunityNameDialog(name, onDismiss = { editing = false })
-}
-
-@Composable
-private fun CommunityNameDialog(current: String, onDismiss: () -> Unit) {
+fun CommunityNameDialog(current: String, onDismiss: () -> Unit) {
     val service = rememberCommunityService()
     val scope = rememberCoroutineScope()
     var name by rememberSaveable { mutableStateOf(current) }
@@ -47,7 +40,7 @@ private fun CommunityNameDialog(current: String, onDismiss: () -> Unit) {
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_community_name)) },
+        title = { Text(stringResource(R.string.people_edit_name)) },
         text = {
             OutlinedTextField(
                 value = name,

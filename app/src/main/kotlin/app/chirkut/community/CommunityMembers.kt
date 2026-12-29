@@ -1,14 +1,11 @@
 package app.chirkut.community
 
-import android.util.Log
+import androidx.compose.runtime.remember
 import app.chirkut.messaging.followMemberNames
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberMarks
 import app.chirkut.storage.MemberRecord
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.withContext
-
-private const val LOG_TAG = "CommunityMembers"
+import kotlinx.coroutines.flow.map
 
 /** The member list kept in storage, and the admin's changes to it. */
 class CommunityMembers(
@@ -86,17 +83,6 @@ class CommunityMembers(
         val marked = MemberRecord(member.memberKey, member.profile, member.role, marks)
         context.members.saveAll(listOf(marked))
         context.chats?.followMemberNames()
-    }
-
-    /** Forgets the community, after the server no longer lets this member in. */
-    suspend fun leave() {
-        Log.w(LOG_TAG, "Leaving the community: this member was removed")
-        withContext(NonCancellable) {
-            context.members.deleteAll()
-            context.communities.delete()
-            context.state.value = null
-            context.session = null
-        }
     }
 
     private suspend fun followOwnRole(record: CommunityRecord, fresh: List<MemberRecord>) {

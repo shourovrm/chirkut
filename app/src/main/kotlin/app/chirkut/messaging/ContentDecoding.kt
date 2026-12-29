@@ -38,7 +38,8 @@ private val decoders: Map<String, Decoder> = mapOf(
     KIND_CHAT to ::decodeChatInfo,
     KIND_REACTION to ::decodeReaction,
     KIND_SKIN to ::decodeSkin,
-    KIND_CONTACT to ::decodeContact
+    KIND_CONTACT to ::decodeContact,
+    KIND_LEAVE to { json, id, at -> LeaveBody(id, at, json.getString("remover")) }
 )
 
 internal fun decodeCall(json: JSONObject, id: String, at: Long): Content =

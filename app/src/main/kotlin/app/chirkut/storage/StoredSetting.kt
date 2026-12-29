@@ -19,6 +19,9 @@ interface StoredSettingDao {
     @Query("SELECT value FROM setting WHERE name = :name")
     suspend fun value(name: String): String?
 
+    @Query("SELECT value FROM setting WHERE name = :name")
+    fun observe(name: String): Flow<String?>
+
     @Upsert
     suspend fun save(setting: StoredSetting)
 }

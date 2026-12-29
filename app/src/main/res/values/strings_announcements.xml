@@ -22,8 +22,5 @@
   <string name="notice_going">Going</string>
   <string name="notice_going_count">%1$d going</string>
   <string name="notice_voted_count">%1$d voted</string>
-  <string name="notice_report">Report to admins</string>
-  <string name="notice_report_title">Report notice</string>
-  <string name="notice_report_text">Admins will see this notice and who posted it.</string>
-  <string name="notice_report_confirm">Report</string>
+    <string name="notice_none">No notices yet</string>
 </resources>

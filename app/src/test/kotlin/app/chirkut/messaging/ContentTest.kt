@@ -37,7 +37,8 @@ class ContentTest {
             ReactionBody("f", 24, target = "1", emoji = ""),
             SkinBody("g", 25, skin = "river"),
             ContactBody("h", 26, code = "https://x.dev/c/a#contact=Rahima"),
-            FileBody("i", 27, file.copy(home = home))
+            FileBody("i", 27, file.copy(home = home)),
+            LeaveBody("j", 28, remover = "ab12")
         )
         for (content in contents) assertEquals(content, roundTrip(content))
     }
@@ -70,5 +71,6 @@ class ContentTest {
         assertFalse(ReactionBody("1", 1, "2", "👍").isShown)
         assertFalse(SkinBody("1", 1, "river").isShown)
         assertFalse(ContactBody("1", 1, "x").isShown)
+        assertFalse(LeaveBody("1", 1, "x").isShown)
     }
 }

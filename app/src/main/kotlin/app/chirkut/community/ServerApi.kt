@@ -70,7 +70,8 @@ interface MemberDirectory {
 
     suspend fun approve(memberKey: ByteArray, record: AdminRecord)
 
-    suspend fun remove(memberKey: ByteArray, record: AdminRecord)
+    /** [record] is null only for a member who leaves a community without signed records. */
+    suspend fun remove(memberKey: ByteArray, record: AdminRecord?)
 
     suspend fun setRole(memberKey: ByteArray, role: Role, record: AdminRecord)
 

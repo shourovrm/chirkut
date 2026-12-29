@@ -17,8 +17,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import app.chirkut.R
+import app.chirkut.messaging.toHex
 import app.chirkut.ui.components.Avatar
 import app.chirkut.ui.components.AvatarPhoto
+import app.chirkut.ui.conversation.colorIndexOf
+import app.chirkut.ui.start.rememberCommunity
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,6 +66,19 @@ fun rememberPhotoChoice(fileName: String = OWN_PHOTO_FILE): PhotoChoice {
         image = null
     }
     return PhotoChoice(image, { picker.launch(imageOnly) }, remove)
+}
+
+/** This member's own photo, or the block with their initial in the colour others see. */
+@Composable
+fun OwnAvatar(size: Dp) {
+    val photo = rememberOwnPhoto()
+    val community by rememberCommunity()
+    if (photo == null) {
+        val color = colorIndexOf(community?.keys?.publicKey?.toHex().orEmpty())
+        Avatar(rememberOwnName().take(1).uppercase(), color, size)
+    } else {
+        AvatarPhoto(photo, size)
+    }
 }
 
 /** The chosen picture, or the initials block while there is none. */

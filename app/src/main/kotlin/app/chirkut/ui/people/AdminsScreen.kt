@@ -23,19 +23,25 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.sample.Member
 import app.chirkut.ui.components.MemberAvatar
+import app.chirkut.ui.components.RowName
 
-/** The admins, as member ids, and a picker that adds one more. */
+/** The admins; a tap opens the page of one. An admin can add one more. */
 @Composable
-fun AdminsScreen(onBack: () -> Unit) {
+fun AdminsScreen(onBack: () -> Unit, onOpenPerson: (memberKey: String) -> Unit) {
     val roster = rememberRoster()
     var picking by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = { BackTopBar(onBack, stringResource(R.string.section_admins)) },
-        floatingActionButton = { AddAdminButton(onClick = { picking = true }) }
+        floatingActionButton = {
+            if (roster.viewerIsAdmin) AddAdminButton(onClick = { picking = true })
+        }
     ) { padding ->
         LazyColumn(Modifier.padding(padding)) {
             items(roster.admins) { id ->
-                AdminRow(roster.member(id), isFounder = id == roster.founder)
+                val member = roster.member(id)
+                // This member has no page of their own.
+                val onOpen = { onOpenPerson(member.key) }.takeIf { id in roster.members }
+                AdminRow(member, onOpen)
             }
         }
     }
@@ -71,14 +77,10 @@ private fun AddAdminButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun AdminRow(member: Member, isFounder: Boolean) {
+private fun AdminRow(member: Member, onOpen: (() -> Unit)?) {
     ListItem(
-        headlineContent = { Text(member.name) },
-        supportingContent = if (isFounder) {
-            { Text(stringResource(R.string.people_founder)) }
-        } else {
-            null
-        },
+        headlineContent = { RowName(member.name) },
+        modifier = Modifier.clickable(enabled = onOpen != null) { onOpen?.invoke() },
         leadingContent = { MemberAvatar(member) }
     )
 }

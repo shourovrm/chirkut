@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -18,7 +17,6 @@ import app.chirkut.R
 import app.chirkut.community.CommunityException
 import app.chirkut.community.endGuestChat
 import app.chirkut.community.toBase64Url
-import app.chirkut.messaging.otherPersonOf
 import app.chirkut.storage.GuestChat
 import app.chirkut.ui.components.LossButton
 import app.chirkut.ui.start.rememberCommunityService
@@ -27,16 +25,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 
-/** The guest chat this conversation is, or null when it is with anyone else. */
+/** The guest chat with the person who has this member key, as hex. Null when they are no guest. */
 @Composable
-fun rememberGuestChat(link: ChatLink): GuestChat? {
+fun rememberGuestChat(personKey: String?): GuestChat? {
     val service = rememberCommunityService()
-    val person by produceState<ByteArray?>(initialValue = null, link.chatId) {
-        value = link.service.otherPersonOf(link.chatId)
-    }
     val guests by remember(service) { service.database.communityMembers().observeGuests() }
         .collectAsState(initial = emptyList())
-    val key = person?.toBase64Url()
+    val key = personKey?.hexToByteArray()?.toBase64Url()
     return guests.firstOrNull { it.guestKey == key }
 }
 

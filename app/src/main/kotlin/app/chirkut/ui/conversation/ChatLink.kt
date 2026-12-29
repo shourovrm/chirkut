@@ -1,6 +1,10 @@
 package app.chirkut.ui.conversation
 
 import android.util.Log
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import app.chirkut.ChirkutApplication
 import app.chirkut.appearance.ChatSkin
 import app.chirkut.community.ServerException
 import app.chirkut.media.fetchLinkCard
@@ -82,3 +86,9 @@ private fun OutPoll.optionTexts(): List<String> = poll.options.map { it.text }
  * is null until it is known, and then the app's own ground shows.
  */
 class ChatChoices(val disappearAfter: DisappearAfter, val skin: ChatSkin?)
+
+@Composable
+internal fun rememberSettings(): SettingsRepository {
+    val app = LocalContext.current.applicationContext as ChirkutApplication
+    return remember { SettingsRepository(app.database.settings()) }
+}

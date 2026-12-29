@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import app.chirkut.R
+import app.chirkut.ui.components.RowValue
 
 /** A settings screen: app bar with a back arrow, and the rows below it. */
 @Composable
@@ -58,12 +59,12 @@ private fun SettingsTopBar(@StringRes title: Int, onBack: () -> Unit) {
     )
 }
 
-/** A label, and under it the current value when there is one. */
+/** A label, and at the end of the row the current value when there is one. */
 @Composable
 fun ValueRow(@StringRes label: Int, value: String?, onClick: () -> Unit) {
     ListItem(
         headlineContent = { Text(stringResource(label)) },
-        supportingContent = value?.let { text -> { Text(text) } },
+        trailingContent = value?.let { text -> { RowValue(text) } },
         modifier = Modifier.clickable(onClick = onClick)
     )
 }

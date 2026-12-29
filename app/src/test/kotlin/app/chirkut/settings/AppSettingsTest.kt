@@ -13,10 +13,7 @@ class AppSettingsTest {
 
         assertEquals(DisappearAfter.Off, settings.disappearAfter)
         assertTrue(settings.readMarks)
-        assertFalse(settings.sendWithEnter)
         assertTrue(settings.linkPreviews)
-        assertTrue(settings.askBeforeOpeningLinks)
-        assertEquals(DownloadWhen.OnWifi, settings.downloadPhotos)
         assertEquals(LowData.Never, settings.lowData)
         assertEquals(RemoveMediaAfter.Never, settings.removeMediaAfter)
         assertFalse(settings.hideInternetAddress)
@@ -48,6 +45,13 @@ class AppSettingsTest {
 
         assertEquals(ThemeChoice.Dark, settings.theme)
         assertEquals(TextSize.Default, settings.textSize)
+    }
+
+    @Test
+    fun aSettingThatAnOlderVersionStoredIsIgnored() {
+        val stored = mapOf("sendWithEnter" to "true", "photoQuality" to "Original")
+
+        assertEquals(AppSettings(), AppSettings.fromStored(stored))
     }
 
     @Test

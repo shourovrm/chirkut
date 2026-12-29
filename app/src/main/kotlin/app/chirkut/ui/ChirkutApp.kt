@@ -29,7 +29,6 @@ import app.chirkut.ui.call.LIVE_CALL_ROUTE
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.NavigateOnCall
 import app.chirkut.ui.calls.CallsScreen
-import app.chirkut.ui.calls.callInfoRoute
 import app.chirkut.ui.chats.ChatsActions
 import app.chirkut.ui.chats.ChatsScreen
 import app.chirkut.ui.chats.SEARCH_ROUTE
@@ -39,8 +38,9 @@ import app.chirkut.ui.conversation.conversationRoute
 import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.PeopleScreen
 import app.chirkut.ui.people.ROUTE_APPROVALS
-import app.chirkut.ui.people.memberRoute
+import app.chirkut.ui.people.personRoute
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
+import app.chirkut.ui.settings.COMMUNITY_ROUTE
 import app.chirkut.ui.settings.PERMISSIONS_ROUTE
 import app.chirkut.ui.settings.SETTINGS_ROUTE
 import app.chirkut.ui.share.OpenShareWhenShared
@@ -177,7 +177,7 @@ private fun CommunityTab(tab: Tab, navController: NavHostController) {
                 Tab.Chats -> ChatsScreen(listed, chatsActions(navController), modifier)
                 Tab.Calls -> CallsScreen(
                     listed,
-                    onOpenCall = { navController.navigate(callInfoRoute(it)) },
+                    onOpenCall = { navController.navigate(personRoute(it)) },
                     modifier
                 )
                 Tab.People -> PeopleScreen(listed, peopleActions(navController), modifier)
@@ -199,7 +199,7 @@ private fun chatsActions(navController: NavHostController) = ChatsActions(
 )
 
 private fun peopleActions(navController: NavHostController) = PeopleActions(
-    onOpenMember = { navController.navigate(memberRoute(it)) },
-    onOpenApprovals = { navController.navigate(ROUTE_APPROVALS) },
-    onOpenAnnouncements = { navController.navigate(ANNOUNCEMENTS_ROUTE) }
+    onOpenCommunity = { navController.navigate(COMMUNITY_ROUTE) },
+    onOpenPerson = { navController.navigate(personRoute(it)) },
+    onOpenApprovals = { navController.navigate(ROUTE_APPROVALS) }
 )

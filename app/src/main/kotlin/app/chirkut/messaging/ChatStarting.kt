@@ -1,9 +1,11 @@
 package app.chirkut.messaging
 
 import android.util.Log
+import app.chirkut.community.Delivery
 import app.chirkut.community.ServerException
 import app.chirkut.storage.ChatKind
 import app.chirkut.storage.StoredChat
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.withLock
 
 // A name for the announcements chat that is stored but never shown: the screens use their own
@@ -45,6 +47,13 @@ suspend fun ChatService.startSelf(): String {
 /** The announcements chat holds every member. Only an admin starts it. */
 suspend fun ChatService.startAnnouncements(): String =
     startChat(ANNOUNCEMENTS_TITLE, ChatKind.Announcements, members.everyone())
+
+/** Gives a group another name, for everyone in it. Throws as Messenger.send does. */
+suspend fun ChatService.renameGroup(chatId: String, title: String) {
+    val info = ChatInfoBody(newId(), System.currentTimeMillis(), title, TYPE_GROUP)
+    session.messenger.send(chatId, encodeContent(info), Delivery.Quiet)
+    storage.chats.setInfo(chatId, title, ChatKind.Group)
+}
 
 /** Tells the members of a group or the announcements chat what it is called. */
 internal suspend fun ChatService.sendInfo(chatId: String, title: String, kind: ChatKind) {

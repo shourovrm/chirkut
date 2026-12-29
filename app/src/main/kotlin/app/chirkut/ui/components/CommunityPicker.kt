@@ -24,11 +24,10 @@ fun CommunityPicker(
         SectionHeader(stringResource(title))
         LazyColumn {
             items(communities) { community ->
-                val name = community.record.name
                 ListItem(
-                    headlineContent = { RowName(name) },
+                    headlineContent = { RowName(community.record.name) },
                     modifier = Modifier.clickable { onClose(community) },
-                    leadingContent = { Avatar(name.take(1).uppercase(), colorIndex = 0) }
+                    leadingContent = { CommunityAvatar(community.record) }
                 )
             }
         }

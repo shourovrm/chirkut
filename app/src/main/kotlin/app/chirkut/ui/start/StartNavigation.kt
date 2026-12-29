@@ -147,14 +147,15 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
 }
 
 // A contact code opens the person, and a setup code Name your community. Anything else is
-// taken for an invite link.
-private fun NavHostController.openScanned(scanned: String) {
+// taken for an invite link. The scanning screen, which is on top, is left behind.
+internal fun NavHostController.openScanned(scanned: String) {
     val route = if (ContactCode.isContactCode(scanned)) {
         addContactRoute(scanned)
     } else {
         communityRouteOf(scanned)
     }
-    navigate(route) { popUpTo(JOIN_SCAN) { inclusive = true } }
+    popBackStack()
+    navigate(route)
 }
 
 private fun communityRouteOf(scanned: String): String = try {

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -27,23 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.DialogProperties
 import app.chirkut.R
 import app.chirkut.ui.components.ActionButton
-import app.chirkut.ui.components.LossButton
 import app.chirkut.ui.theme.Spacing
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-
-@Composable
-fun LeaveDialog(communityName: String, onLeave: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_leave_title, communityName)) },
-        confirmButton = { LossButton(R.string.settings_leave, onLeave) },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) }
-        }
-    )
-}
 
 /** A row that shows a time of day and opens a clock to change it. */
 @Composable

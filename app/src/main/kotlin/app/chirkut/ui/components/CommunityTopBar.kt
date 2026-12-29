@@ -53,7 +53,7 @@ private fun CommunitySwitcher(onOpenCommunities: () -> Unit) {
     val joined by rememberJoinedCommunities()
     val several = joined.count { it.chats != null } > 1
     val listed = rememberTabCommunities()
-    val only = listed.singleOrNull()?.record?.name
+    val only = listed.singleOrNull()?.record
     var choosing by remember { mutableStateOf(false) }
     CommunityMenu(choosing, onClose = { choosing = false }, onOpenCommunities)
     Row(
@@ -62,10 +62,16 @@ private fun CommunitySwitcher(onOpenCommunities: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)
     ) {
         if (only != null) {
-            Avatar(only.take(1).uppercase(), 0, size = Sizes.communityAvatar)
+            CommunityAvatar(only, Sizes.communityAvatar)
         }
         Text(
-            text = if (listed.size > 1) stringResource(R.string.chats_all) else only.orEmpty(),
+            text = if (listed.size >
+                1
+            ) {
+                stringResource(R.string.chats_all)
+            } else {
+                only?.name.orEmpty()
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

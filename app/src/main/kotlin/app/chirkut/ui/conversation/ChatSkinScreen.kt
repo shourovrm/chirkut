@@ -1,8 +1,5 @@
 package app.chirkut.ui.conversation
 
-import android.content.Context
-import android.util.Log
-import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import app.chirkut.R
 import app.chirkut.appearance.ChatSkin
-import app.chirkut.community.ServerException
+import app.chirkut.appearance.skinOf
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.isSelfAdmin
 import app.chirkut.messaging.setCommunitySkin
@@ -32,11 +29,7 @@ import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.components.SkinPicker
 import app.chirkut.ui.settings.SettingsPage
 import app.chirkut.ui.theme.Spacing
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-private const val TAG = "ChatSkin"
 
 /** The skin this person chose for the chat, and what happens when another one is picked. */
 class OwnSkin(val selected: ChatSkin?, val onSelect: (ChatSkin?) -> Unit)
@@ -92,37 +85,30 @@ fun ChatSkinDestination(chatId: String, navController: NavHostController) {
         scope.launch { service.setOwnSkin(chatId, skin) }
     }
     val shared = ChatSkin.fromId(ids.shared)
+    val change: (suspend () -> Unit) -> Unit = { change ->
+        scope.launch { changeForOthers(context, R.string.skin_failed, change) }
+    }
     val everyone = when {
         kind == ChatKind.Announcements && admin ->
             EveryoneSkin(R.string.skin_section_community, shared) { skin ->
-                scope.launch { changeForOthers(context) { service.setCommunitySkin(skin) } }
+                change { service.setCommunitySkin(skin) }
             }
         kind == ChatKind.Person || kind == ChatKind.Group ->
             EveryoneSkin(R.string.skin_section_everyone, shared) { skin ->
-                scope.launch { changeForOthers(context) { service.setSharedSkin(chatId, skin) } }
+                change { service.setSharedSkin(chatId, skin) }
             }
         else -> null
     }
     ChatSkinScreen(own, everyone, onBack = { navController.popBackStack() })
 }
 
-/**
- * Changes a skin that others see too, also when the person leaves the screen meanwhile. They
- * can retry both failures: the server did not answer, or a member has no key package left for
- * the announcements chat.
- */
-suspend fun changeForOthers(context: Context, change: suspend () -> Unit) =
-    withContext(NonCancellable) {
-        try {
-            change()
-        } catch (e: ServerException) {
-            failed(context, e)
-        } catch (e: IllegalStateException) {
-            failed(context, e)
-        }
-    }
-
-private fun failed(context: Context, cause: Exception) {
-    Log.w(TAG, "a skin for others was not set", cause)
-    Toast.makeText(context, R.string.skin_failed, Toast.LENGTH_SHORT).show()
+/** The skin a chat shows, once both its choices and the phone's settings have been read. */
+@Composable
+fun rememberSkin(link: ChatLink): ChatSkin? {
+    val chosen by remember(link) { link.service.skins(link.chatId) }
+        .collectAsState(initial = null)
+    val settings by remember(link) { link.settings.settings }.collectAsState(initial = null)
+    val ids = chosen
+    val loaded = settings
+    return if (ids == null || loaded == null) null else skinOf(ids, loaded.ownSkin)
 }

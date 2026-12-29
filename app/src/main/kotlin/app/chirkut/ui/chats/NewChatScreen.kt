@@ -1,23 +1,17 @@
 package app.chirkut.ui.chats
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -28,27 +22,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import app.chirkut.R
+import app.chirkut.ui.components.PageRow
+import app.chirkut.ui.components.RowDivider
+import app.chirkut.ui.components.RowLabel
 import app.chirkut.ui.components.RowName
-import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.conversation.inputColors
-import app.chirkut.ui.profile.PhotoAvatar
-import app.chirkut.ui.profile.rememberOwnName
-import app.chirkut.ui.profile.rememberOwnPhoto
+import app.chirkut.ui.profile.OwnAvatar
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
 
 /** Lists the people to start a chat with, under a search field and the other ways to start. */
 @Composable
-fun NewChatScreen(people: NewChatPeople, actions: NewChatActions) {
+fun NewChatScreen(people: List<Person>, actions: NewChatActions) {
     var query by rememberSaveable { mutableStateOf("") }
     val searching = query.isNotBlank()
     Scaffold(topBar = { ChatsTopBar(R.string.action_new_chat, actions.onBack) }) { padding ->
@@ -59,23 +48,13 @@ fun NewChatScreen(people: NewChatPeople, actions: NewChatActions) {
         ) {
             SearchField(query, onChange = { query = it })
             LazyColumn {
-                if (!searching) {
-                    item { Shortcuts(actions) }
-                    item { SectionHeader(people.communityName) }
-                    item { YouRow(actions.onMessageYourself) }
+                if (!searching) item { OtherRows(actions) }
+                items(peopleMatching(people, query)) { person ->
+                    MemberRow(person.member, onClick = { actions.onOpen(person) })
                 }
-                personRows(peopleMatching(people.members, query), actions)
-                if (!searching && people.outsiders.isNotEmpty()) {
-                    item { SectionHeader(stringResource(R.string.chats_other_communities)) }
-                }
-                personRows(peopleMatching(people.outsiders, query), actions)
             }
         }
     }
-}
-
-private fun LazyListScope.personRows(people: List<Person>, actions: NewChatActions) {
-    items(people) { person -> MemberRow(person.member, onClick = { actions.onOpen(person) }) }
 }
 
 private fun peopleMatching(people: List<Person>, query: String): List<Person> =
@@ -100,52 +79,16 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun Shortcuts(actions: NewChatActions) {
-    val codes = actions.codes
-    Row(Modifier.padding(horizontal = Spacing.dp8)) {
-        Shortcut(R.drawable.ic_group_add, R.string.chats_new_group, actions.onNewGroup)
-        Shortcut(R.drawable.ic_qr_code_scanner, R.string.people_scan_code, codes.onScan)
-        Shortcut(R.drawable.ic_qr_code, R.string.contact_my_code, codes.onShowOwn)
-        Shortcut(R.drawable.ic_link, R.string.guest_link, codes.onGuestLink)
-    }
-}
-
-@Composable
-private fun RowScope.Shortcut(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Spacing.dp4, vertical = Spacing.dp8),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.dp4)
-    ) {
-        Icon(
-            painter = painterResource(icon),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = stringResource(label),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun YouRow(onClick: () -> Unit) {
-    val photo = rememberOwnPhoto()
+private fun OtherRows(actions: NewChatActions) {
+    val ways = actions.ways
+    PageRow(RowLabel(R.string.chats_new_group, R.drawable.ic_group_add), ways.onNewGroup)
+    PageRow(RowLabel(R.string.people_scan_code, R.drawable.ic_qr_code_scanner), ways.onScan)
+    PageRow(RowLabel(R.string.guest_link, R.drawable.ic_link), ways.onGuestLink)
+    RowDivider()
     ListItem(
-        headlineContent = { RowName(stringResource(R.string.chat_self)) },
-        modifier = Modifier.clickable(onClick = onClick),
-        supportingContent = { Text(stringResource(R.string.chats_notes_to_yourself)) },
-        leadingContent = {
-            PhotoAvatar(photo, rememberOwnName().take(1).uppercase(), Sizes.avatar)
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        headlineContent = { RowName(stringResource(R.string.chats_notes_to_yourself)) },
+        modifier = Modifier.clickable(onClick = actions.onOpenNotes),
+        leadingContent = { OwnAvatar(Sizes.avatar) }
     )
 }
 

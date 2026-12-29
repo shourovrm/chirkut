@@ -1,93 +1,57 @@
 package app.chirkut.ui.settings
 
-import android.net.Uri
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
+import app.chirkut.ui.Tab
 
 const val SETTINGS_ROUTE = "settings"
-const val CHATS_ROUTE = "settings/chats"
-const val DISAPPEARING_ROUTE = "settings/chats/disappearing"
 const val PERMISSIONS_ROUTE = "settings/permissions"
-const val CALLS_ROUTE = "settings/calls"
-const val NOTIFICATIONS_ROUTE = "settings/notifications"
-const val PRIVACY_ROUTE = "settings/privacy"
-const val APPEARANCE_ROUTE = "settings/appearance"
-const val TEXT_SIZE_ROUTE = "settings/appearance/text-size"
-const val LANGUAGE_ROUTE = "settings/appearance/language"
-const val THEME_ROUTE = "settings/appearance/theme"
-const val SKIN_ROUTE = "settings/appearance/skin"
 const val COMMUNITIES_ROUTE = "settings/communities"
-const val COMMUNITY_SKIN_ROUTE = "settings/community-skin"
-const val BACKUP_HOME_ROUTE = "settings/backup-home"
-const val UPDATE_HOME_ROUTE = "settings/update-home"
-const val STORAGE_ROUTE = "settings/storage"
-const val ABOUT_ROUTE = "settings/about"
-const val TEST_REPORTS_ROUTE = "settings/test-reports"
+const val COMMUNITY_ROUTE = "settings/community"
+internal const val CHATS_ROUTE = "settings/chats"
+internal const val DISAPPEARING_ROUTE = "settings/chats/disappearing"
+internal const val CALLS_ROUTE = "settings/calls"
+internal const val NOTIFICATIONS_ROUTE = "settings/notifications"
+internal const val PRIVACY_ROUTE = "settings/privacy"
+internal const val APPEARANCE_ROUTE = "settings/appearance"
+internal const val COMMUNITY_SKIN_ROUTE = "settings/community/skin"
+internal const val HOME_ROUTE = "settings/community/home"
+internal const val BACKUP_HOME_ROUTE = "settings/community/home/backup"
+internal const val UPDATE_HOME_ROUTE = "settings/community/home/update"
+internal const val ABOUT_ROUTE = "settings/about"
+internal const val LICENCES_ROUTE = "settings/about/licences"
+internal const val TEST_REPORTS_ROUTE = "settings/test-reports"
 
-private const val COMMUNITY_NAME = "name"
-private const val COMMUNITY_PATTERN = "settings/community/{$COMMUNITY_NAME}"
-
-/** The route of the settings of one community, by its name. */
-fun communitySettingsRoute(communityName: String) =
-    "settings/community/${Uri.encode(communityName)}"
-
-/** What a settings screen needs to move: open a route, or go back. */
-data class SettingsNav(val open: (String) -> Unit, val back: () -> Unit)
+/** What a settings screen needs to move: open a route, go back, or return to the tabs. */
+data class SettingsNav(val open: (String) -> Unit, val back: () -> Unit, val toTabs: () -> Unit)
 
 /** Adds every settings screen to the app's navigation graph. */
-fun NavGraphBuilder.settingsScreens(
-    navController: NavHostController,
-    actions: SettingsActions = SettingsActions()
-) {
+fun NavGraphBuilder.settingsScreens(navController: NavHostController) {
     val nav = SettingsNav(
         open = { route -> navController.navigate(route) },
-        back = { navController.popBackStack() }
+        back = { navController.popBackStack() },
+        toTabs = { navController.popBackStack(Tab.Chats.route, inclusive = false) }
     )
-    composable(SETTINGS_ROUTE) { WithSettings { SettingsHomeScreen(it, nav, actions) } }
-    chatsAndCallsScreens(nav, actions)
-    privacyAndAppearanceScreens(nav, actions)
-    communityScreens(nav, actions)
-    phoneScreens(nav, actions)
-}
-
-private fun NavGraphBuilder.chatsAndCallsScreens(nav: SettingsNav, actions: SettingsActions) {
+    composable(SETTINGS_ROUTE) { SettingsHomeScreen(nav) }
+    composable(NOTIFICATIONS_ROUTE) { WithSettings { NotificationsScreen(it, nav) } }
+    composable(CALLS_ROUTE) { WithSettings { CallsSettingsScreen(it, nav) } }
     composable(CHATS_ROUTE) { WithSettings { ChatsSettingsScreen(it, nav) } }
     composable(DISAPPEARING_ROUTE) { WithSettings { DisappearingScreen(it, nav) } }
-    composable(PERMISSIONS_ROUTE) { WithSettings { PermissionsScreen(it, nav) } }
-    composable(CALLS_ROUTE) { WithSettings { CallsSettingsScreen(it, nav, actions.phone) } }
-    composable(NOTIFICATIONS_ROUTE) {
-        WithSettings { NotificationsScreen(it, nav, actions.phone) }
-    }
-}
-
-private fun NavGraphBuilder.privacyAndAppearanceScreens(
-    nav: SettingsNav,
-    actions: SettingsActions
-) {
-    composable(PRIVACY_ROUTE) { WithSettings { PrivacyScreen(it, nav, actions.people) } }
+    composable(PRIVACY_ROUTE) { WithSettings { PrivacyScreen(it, nav) } }
     composable(APPEARANCE_ROUTE) { WithSettings { AppearanceScreen(it, nav) } }
-    composable(TEXT_SIZE_ROUTE) { WithSettings { TextSizeScreen(it, nav) } }
-    composable(LANGUAGE_ROUTE) { WithSettings { LanguageScreen(it, nav) } }
-    composable(THEME_ROUTE) { WithSettings { ThemeScreen(it, nav) } }
-    composable(SKIN_ROUTE) { WithSettings { ChatSkinSettingsScreen(it, nav) } }
+    composable(PERMISSIONS_ROUTE) { WithSettings { PermissionsScreen(it, nav) } }
+    composable(ABOUT_ROUTE) { AboutScreen(nav) }
+    composable(LICENCES_ROUTE) { LicencesScreen(nav) }
+    composable(TEST_REPORTS_ROUTE) { WithSettings { TestReportsScreen(it, nav) } }
+    communityScreens(nav)
 }
 
-private fun NavGraphBuilder.communityScreens(nav: SettingsNav, actions: SettingsActions) {
-    composable(COMMUNITIES_ROUTE) { CommunitiesScreen(nav, actions.communities) }
+private fun NavGraphBuilder.communityScreens(nav: SettingsNav) {
+    composable(COMMUNITIES_ROUTE) { CommunitiesScreen(nav) }
+    composable(COMMUNITY_ROUTE) { CommunityScreen(nav) }
     composable(COMMUNITY_SKIN_ROUTE) { CommunitySkinScreen(nav) }
+    composable(HOME_ROUTE) { HomeScreen(nav) }
     composable(BACKUP_HOME_ROUTE) { BackupHomeScreen(nav) }
     composable(UPDATE_HOME_ROUTE) { UpdateHomeScreen(nav) }
-    composable(COMMUNITY_PATTERN) { entry ->
-        val name = entry.arguments?.getString(COMMUNITY_NAME).orEmpty()
-        CommunitySettingsScreen(name, nav, actions.communities)
-    }
-}
-
-private fun NavGraphBuilder.phoneScreens(nav: SettingsNav, actions: SettingsActions) {
-    composable(STORAGE_ROUTE) { WithSettings { StorageScreen(it, nav) } }
-    composable(ABOUT_ROUTE) { AboutScreen(nav, actions.about) }
-    composable(TEST_REPORTS_ROUTE) {
-        WithSettings { TestReportsScreen(it, nav, actions.reports) }
-    }
 }

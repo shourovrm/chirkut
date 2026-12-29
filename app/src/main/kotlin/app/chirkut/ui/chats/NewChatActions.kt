@@ -3,10 +3,9 @@ package app.chirkut.ui.chats
 class NewChatActions(
     val onBack: () -> Unit,
     val onOpen: (Person) -> Unit,
-    val onNewGroup: () -> Unit,
-    val onMessageYourself: () -> Unit,
-    val codes: CodeActions
+    val onOpenNotes: () -> Unit,
+    val ways: OtherWays
 )
 
-/** The contact codes: scan someone's, or show one's own. */
-class CodeActions(val onScan: () -> Unit, val onShowOwn: () -> Unit, val onGuestLink: () -> Unit)
+/** The ways to start a chat other than picking a person. */
+class OtherWays(val onNewGroup: () -> Unit, val onScan: () -> Unit, val onGuestLink: () -> Unit)

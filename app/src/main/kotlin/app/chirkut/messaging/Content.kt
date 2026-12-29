@@ -169,6 +169,12 @@ data class ContactBody(override val id: String, override val at: Long, val code:
     override val kind: String get() = KIND_CONTACT
 }
 
+/** The sender leaves the group. The member with the key [remover] takes them out of it. */
+data class LeaveBody(override val id: String, override val at: Long, val remover: String) :
+    Content {
+    override val kind: String get() = KIND_LEAVE
+}
+
 /** A kind this version does not know. The conversation shows it as one plain line. */
 data class UnknownBody(override val id: String, override val at: Long, override val kind: String) :
     Content
@@ -189,6 +195,7 @@ const val KIND_CHAT = "chat"
 const val KIND_REACTION = "reaction"
 const val KIND_SKIN = "skin"
 const val KIND_CONTACT = "contact"
+const val KIND_LEAVE = "leave"
 
 /** True for contents that are shown as a message. The rest change something else. */
 val Content.isShown: Boolean
@@ -200,4 +207,5 @@ val Content.isShown: Boolean
         this !is ReactionBody &&
         this !is SkinBody &&
         this !is ChatInfoBody &&
-        this !is ContactBody
+        this !is ContactBody &&
+        this !is LeaveBody

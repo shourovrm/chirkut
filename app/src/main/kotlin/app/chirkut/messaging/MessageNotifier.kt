@@ -1,9 +1,7 @@
 package app.chirkut.messaging
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import app.chirkut.R
 import app.chirkut.settings.AppSettings
@@ -13,10 +11,6 @@ import app.chirkut.storage.StoredChat
 import app.chirkut.ui.conversation.plainText
 import app.chirkut.ui.openChatIntent
 import java.time.LocalTime
-import org.json.JSONException
-
-private const val TAG = "MessageNotifier"
-private const val CHANNEL_ID = "messages"
 
 /** A message that arrived, with the chat it belongs to and the line that stands for it. */
 private class Arrival(
@@ -62,23 +56,10 @@ class MessageNotifier(
         return Arrival(content.id, chat, item.senderKey, preview)
     }
 
-    private fun contentOf(item: ChatItem): Content? = try {
-        decodeContent(item.content)
-    } catch (unreadable: JSONException) {
-        Log.w(TAG, "an item of chat ${item.chatId} is not readable", unreadable)
-        null
-    }
-
     private suspend fun show(arrival: Arrival, settings: AppSettings, alert: MessageAlert) {
-        manager.createNotificationChannel(
-            NotificationChannel(
-                CHANNEL_ID,
-                context.getString(R.string.message_channel),
-                NotificationManager.IMPORTANCE_HIGH
-            )
-        )
+        val channel = messageChannel(context, settings.notificationSound)
         val id = arrival.id.hashCode()
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_chat_filled)
             .setContentTitle(titleFor(arrival.chat, settings))
             .setContentText(textFor(arrival, settings))
@@ -87,7 +68,7 @@ class MessageNotifier(
             .setAutoCancel(true)
             .setContentIntent(openChatIntent(context, arrival.chat.id))
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setPublicVersion(lockScreenVersion())
+            .setPublicVersion(lockScreenVersion(channel))
         if (settings.notificationContent != NotificationContent.Nothing) {
             builder.setSubText(communityName)
         }
@@ -99,7 +80,7 @@ class MessageNotifier(
     }
 
     // What the lock screen shows: neither who wrote nor what.
-    private fun lockScreenVersion() = NotificationCompat.Builder(context, CHANNEL_ID)
+    private fun lockScreenVersion(channel: String) = NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_chat_filled)
         .setContentTitle(context.getString(R.string.app_name))
         .setContentText(context.getString(R.string.message_new))

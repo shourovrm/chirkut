@@ -41,12 +41,6 @@ fun <T : Enum<T>> ChoiceList(choice: Choice<T>) {
     }
 }
 
-/** A screen of its own for a choice with many options. */
-@Composable
-fun <T : Enum<T>> ChoiceScreen(@StringRes title: Int, choice: Choice<T>, onBack: () -> Unit) {
-    SettingsPage(title, onBack) { ChoiceList(choice) }
-}
-
 /** A row that shows the chosen option and opens a dialog with the others. */
 @Composable
 fun <T : Enum<T>> ChoiceRow(@StringRes label: Int, choice: Choice<T>) {

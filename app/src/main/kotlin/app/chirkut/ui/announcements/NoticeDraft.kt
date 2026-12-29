@@ -59,7 +59,7 @@ data class NoticeDraft(
     fun toggleEditor(chosen: NoticeEditor): NoticeDraft =
         copy(editor = if (editor == chosen) null else chosen)
 
-    fun toNotice(author: NoticeAuthor, time: String): Notice {
+    fun toNotice(author: String, time: String): Notice {
         val attachment = when (editor) {
             NoticeEditor.Poll -> poll.toPoll()
             NoticeEditor.Event -> event.toEvent()

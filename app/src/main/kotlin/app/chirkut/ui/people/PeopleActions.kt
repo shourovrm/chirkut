@@ -1,8 +1,8 @@
 package app.chirkut.ui.people
 
-/** Where a row of the People tab leads. onOpenMember gets the member's id. */
+/** Where a row of the People tab leads. onOpenPerson gets the member key as hex. */
 data class PeopleActions(
-    val onOpenMember: (Int) -> Unit,
-    val onOpenApprovals: () -> Unit,
-    val onOpenAnnouncements: () -> Unit
+    val onOpenCommunity: () -> Unit,
+    val onOpenPerson: (memberKey: String) -> Unit,
+    val onOpenApprovals: () -> Unit
 )

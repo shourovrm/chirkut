@@ -30,19 +30,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
+import app.chirkut.ui.profile.rememberOwnName
 import app.chirkut.ui.theme.Spacing
 
 /** Writes one notice. Post is enabled once there is a title. */
 @Composable
 fun NewNoticeScreen(onClose: () -> Unit, onPost: (Notice) -> Unit) {
     var draft by rememberSaveable { mutableStateOf(NoticeDraft()) }
-    val poster by rememberPoster()
+    val author = rememberOwnName()
     Scaffold(
         topBar = {
             NewNoticeTopBar(
-                canPost = draft.canPost && poster != null,
+                canPost = draft.canPost && author.isNotEmpty(),
                 onClose = onClose,
-                onPost = { poster?.let { onPost(draft.toNotice(it, currentTime())) } }
+                onPost = { onPost(draft.toNotice(author, currentTime())) }
             )
         }
     ) { padding ->

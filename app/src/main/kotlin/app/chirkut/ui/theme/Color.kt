@@ -107,6 +107,7 @@ internal val LightColors = lightColorScheme(
     surfaceContainerLow = Color(CREAM),
     surfaceContainer = Color(CREAM_NAV),
     surfaceContainerHigh = Color(CREAM_HIGH),
+    surfaceContainerHighest = Color(CREAM_HIGH),
     outline = Color(INK_SOFT),
     outlineVariant = Color(CREAM_LINE)
 )
@@ -132,6 +133,7 @@ internal val DarkColors = darkColorScheme(
     surfaceContainerLow = Color(NIGHT_NAV),
     surfaceContainer = Color(NIGHT_NAV),
     surfaceContainerHigh = Color(NIGHT_HIGH),
+    surfaceContainerHighest = Color(NIGHT_HIGH),
     outline = Color(MIST_SOFT),
     outlineVariant = Color(NIGHT_LINE)
 )

@@ -41,7 +41,8 @@ class RowFacts(
     val disappearAfterMillis: Long,
     val memberCount: Int,
     val unread: Int,
-    val personKey: String?
+    val personKey: String?,
+    val muted: Boolean
 )
 
 /** What the chat list shows of one chat. */
@@ -54,10 +55,10 @@ class ChatListRow(
 )
 
 @Dao
-interface ChatDao {
+interface ChatDao : ChatPageDao {
     @Query(
         "SELECT c.id AS id, c.title AS title, c.kind AS kind, " +
-            "c.disappearAfterMillis AS disappearAfterMillis, " +
+            "c.disappearAfterMillis AS disappearAfterMillis, c.muted AS muted, " +
             "(SELECT memberKey FROM chat_member WHERE chatId = c.id AND c.kind = 'Person' " +
             "AND memberKey != :ownKey LIMIT 1) AS personKey, " +
             "(SELECT COUNT(*) FROM chat_member WHERE chatId = c.id) AS memberCount, " +

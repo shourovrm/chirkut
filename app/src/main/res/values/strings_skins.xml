@@ -3,7 +3,6 @@
   <string name="skin_chat_title">Chat skin</string>
   <string name="settings_community_skin">Community skin</string>
   <string name="skin_same_as_chat">Same as the chat</string>
-  <string name="skin_same_as_each_chat">Same as each chat</string>
   <string name="skin_section_only_me">Only for me</string>
   <string name="skin_section_everyone">For everyone in this chat</string>
   <string name="skin_section_community">For the whole community</string>

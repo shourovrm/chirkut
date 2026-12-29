@@ -2,11 +2,6 @@ package app.chirkut.settings
 
 enum class DisappearAfter { Off, OneHour, OneDay, SevenDays, ThirtyDays, NinetyDays, Other }
 
-/** Photos use Always, OnWifi and Never; files and videos use Always, OnWifi and Ask. */
-enum class DownloadWhen { Always, OnWifi, Never, Ask }
-
-enum class PhotoQuality { Smaller, Original }
-
 enum class LowData { Always, OnMobileData, Never }
 
 enum class UnknownCallers { Ring, Silent }
@@ -14,8 +9,6 @@ enum class UnknownCallers { Ring, Silent }
 enum class NotificationContent { NameAndMessage, NameOnly, Nothing }
 
 enum class LockAfter { Immediately, OneMinute, FiveMinutes, ThirtyMinutes }
-
-enum class ProfileVisibility { Everyone, Verified }
 
 enum class AppLanguage { English, Bangla }
 
@@ -37,8 +30,3 @@ enum class RemoveMediaAfter(val days: Int?) {
     ThreeMonths(days = 90),
     Never(days = null)
 }
-
-/** Community choices that an admin makes. They belong to the community, not to the phone. */
-enum class NewMembers { AdminApproves, AnyoneWithLink }
-
-enum class WhoCan { Everyone, Admins }

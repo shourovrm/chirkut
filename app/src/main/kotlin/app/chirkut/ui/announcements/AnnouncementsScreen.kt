@@ -1,11 +1,14 @@
 package app.chirkut.ui.announcements
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -17,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -42,7 +46,11 @@ fun AnnouncementsScreen(isAdmin: Boolean, onBack: () -> Unit, onNewNotice: () ->
         topBar = { AnnouncementsTopBar(onBack) },
         floatingActionButton = { if (isAdmin) NewNoticeButton(onNewNotice) }
     ) { padding ->
-        NoticeList(entries, actions, Modifier.padding(padding))
+        if (entries.isEmpty()) {
+            NoNotices(Modifier.padding(padding))
+        } else {
+            NoticeList(entries, actions, Modifier.padding(padding))
+        }
     }
 }
 
@@ -73,19 +81,29 @@ private fun AnnouncementsTopBar(onBack: () -> Unit) {
 
 @Composable
 private fun NewNoticeButton(onClick: () -> Unit) {
-    ExtendedFloatingActionButton(
+    FloatingActionButton(
         onClick = onClick,
-        icon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_edit),
-                // Material hides the text of this button from screen readers.
-                contentDescription = stringResource(R.string.notice_new)
-            )
-        },
-        text = { Text(stringResource(R.string.notice_new)) },
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary
-    )
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_edit),
+            contentDescription = stringResource(R.string.notice_new)
+        )
+    }
+}
+
+@Composable
+private fun NoNotices(modifier: Modifier) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.dp8, Alignment.CenterVertically)
+    ) {
+        Icon(painterResource(R.drawable.ic_campaign), contentDescription = null, tint = color)
+        Text(stringResource(R.string.notice_none), color = color)
+    }
 }
 
 @Composable
@@ -93,11 +111,7 @@ private fun NoticeList(entries: List<NoticeEntry>, actions: NoticeActions, modif
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = ButtonClearance)) {
         itemsIndexed(entries) { index, entry ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            NoticeCard(
-                notice = entry.notice,
-                onChange = { actions.change(entry, it) },
-                onReport = {}
-            )
+            NoticeCard(entry.notice, onChange = { actions.change(entry, it) })
         }
     }
 }

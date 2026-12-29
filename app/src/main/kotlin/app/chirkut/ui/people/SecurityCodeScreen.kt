@@ -39,10 +39,14 @@ data class SecurityCodeActions(
 )
 
 @Composable
-fun SecurityCodeScreen(memberId: Int, actions: SecurityCodeActions, scanFailed: Boolean = false) {
-    val check = rememberSecurityCheck(memberId)
+fun SecurityCodeScreen(
+    memberKey: String,
+    actions: SecurityCodeActions,
+    scanFailed: Boolean = false
+) {
+    val check = rememberSecurityCheck(memberKey)
     Scaffold(
-        topBar = { BackTopBar(actions.onBack, stringResource(R.string.people_security_code)) }
+        topBar = { BackTopBar(actions.onBack, stringResource(R.string.people_verify)) }
     ) { padding ->
         Column(
             modifier = Modifier

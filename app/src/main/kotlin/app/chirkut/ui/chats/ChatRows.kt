@@ -17,6 +17,7 @@ import app.chirkut.storage.ChatListRow
 import app.chirkut.ui.calls.direction
 import app.chirkut.ui.calls.kindLabel
 import app.chirkut.ui.calls.resultText
+import app.chirkut.ui.conversation.Outgoing
 import app.chirkut.ui.conversation.colorIndexOf
 import app.chirkut.ui.conversation.plainText
 import org.json.JSONException
@@ -24,11 +25,17 @@ import org.json.JSONException
 /** The row of a real chat as the list draws it. */
 fun ChatListRow.toSummary(context: Context): ChatSummary {
     val content = lastContent()
-    val name = if (kind == ChatKind.Self) context.getString(R.string.chat_self) else title
+    val name = if (kind ==
+        ChatKind.Self
+    ) {
+        context.getString(R.string.chats_notes_to_yourself)
+    } else {
+        title
+    }
     return ChatSummary(
         name = name,
         initials = name.take(1).uppercase(),
-        colorIndex = colorIndexOf(id),
+        colorIndex = colorIndexOf(facts.personKey ?: id),
         lastLine = content?.plainText(context).orEmpty(),
         time = last.lastAt?.let { formatChatTime(context, it) }.orEmpty(),
         lineIcon = content?.let { iconOf(it) },

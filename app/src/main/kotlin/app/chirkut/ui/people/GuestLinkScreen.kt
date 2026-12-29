@@ -5,13 +5,12 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -26,13 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import app.chirkut.R
 import app.chirkut.community.CommunityException
 import app.chirkut.community.GuestLifetime
 import app.chirkut.community.GuestLink
 import app.chirkut.community.guestLink
 import app.chirkut.qr.QrCode
+import app.chirkut.ui.components.Segments
+import app.chirkut.ui.settings.Choice
 import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
@@ -88,11 +88,18 @@ private fun GuestLinkContent(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = stringResource(R.string.guest_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center
+            text = stringResource(R.string.guest_works_for),
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        LifetimeChoices(state.lifetime, onChoose)
+        Segments(Choice(GuestLifetime.entries, state.lifetime, onChoose)) {
+            Text(stringResource(it.label()))
+        }
+        if (state.link != null) {
+            QrCode(state.link.text(), Modifier.size(PeopleSizes.qrBlock))
+        }
+        Spacer(Modifier.weight(1f))
         if (state.link == null) {
             Button(
                 onClick = onCreate,
@@ -101,46 +108,22 @@ private fun GuestLinkContent(
                 shape = MaterialTheme.shapes.medium
             ) { Text(stringResource(R.string.guest_create)) }
         } else {
-            MadeLink(state.link, state.lifetime)
+            ShareLinkButton(state.link)
         }
     }
 }
 
 @Composable
-private fun LifetimeChoices(selected: GuestLifetime, onChoose: (GuestLifetime) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
-        for (choice in GuestLifetime.entries) {
-            FilterChip(
-                selected = choice == selected,
-                onClick = { onChoose(choice) },
-                label = { Text(stringResource(choice.label())) },
-                shape = MaterialTheme.shapes.small
-            )
-        }
-    }
-}
-
-@Composable
-private fun MadeLink(link: GuestLink, lifetime: GuestLifetime) {
+private fun ShareLinkButton(link: GuestLink) {
     val context = LocalContext.current
-    val shareText = stringResource(
+    val message = stringResource(
         R.string.guest_share_text,
         link.member.name,
         link.text(),
         APK_MOST_PHONES,
         APK_OLDER_PHONES
     )
-    QrCode(link.text(), Modifier.size(PeopleSizes.qrBlock))
-    Text(
-        text = stringResource(R.string.guest_works, stringResource(lifetime.label())),
-        style = MaterialTheme.typography.bodyMedium,
-        textAlign = TextAlign.Center
-    )
-    Button(
-        onClick = { context.startActivity(shareIntent(shareText)) },
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium
-    ) { Text(stringResource(R.string.people_share_link)) }
+    ShareButton { context.startActivity(shareIntent(message)) }
 }
 
 @StringRes

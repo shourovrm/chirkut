@@ -46,6 +46,10 @@ interface Roster {
     fun apply(change: MemberChange, id: Int)
 }
 
+/** The id of the member with this key, as hex, or null when they are not in the community. */
+fun Roster.idOf(memberKey: String): Int? =
+    (members + blocked).firstOrNull { member(it).key == memberKey }
+
 /** The roster of a phone in no community: nobody is in it, so nobody can be changed. */
 object EmptyRoster : Roster {
     override val viewerIsAdmin: Boolean = false

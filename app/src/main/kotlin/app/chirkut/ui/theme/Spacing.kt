@@ -25,6 +25,9 @@ object Sizes {
     val avatar = 40.dp
     val profileRowAvatar = 56.dp
     val largeAvatar = 96.dp
+
+    // Keeps a long value from pushing the label of its row aside.
+    val rowValueMaxWidth = 160.dp
 }
 
 // The logo drawable keeps a margin for the launcher mask, so the medallion fills

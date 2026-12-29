@@ -1,5 +1,7 @@
 package app.chirkut.community
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import app.chirkut.ChirkutApplication
 import app.chirkut.messaging.ChatItem
 import app.chirkut.messaging.ChatService
@@ -80,6 +82,9 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
 
     /** Gives the community another name. Throws CommunityException with the reason. */
     suspend fun rename(name: String) = guarded { members.rename(name) }
+
+    /** Leaves the community and removes it from this phone. Throws CommunityException. */
+    suspend fun leave() = guarded { Leaving(context).leave() }
 
     /** For when a wake-up arrives while the app is not on screen: the mailbox comes first. */
     suspend fun visitOnce() {

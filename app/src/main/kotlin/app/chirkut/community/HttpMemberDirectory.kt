@@ -1,5 +1,7 @@
 package app.chirkut.community
 
+import app.chirkut.sample.Member
+import kotlinx.coroutines.flow.map
 import org.json.JSONObject
 
 // The HTTP status that says the server has to be updated first.
@@ -52,8 +54,9 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         post(endpoint.memberPath(memberKey, "approve"), mapOf("record" to recordJson(record)))
     }
 
-    override suspend fun remove(memberKey: ByteArray, record: AdminRecord) {
-        post(endpoint.memberPath(memberKey, "remove"), mapOf("record" to recordJson(record)))
+    override suspend fun remove(memberKey: ByteArray, record: AdminRecord?) {
+        val fields = if (record == null) emptyMap() else mapOf("record" to recordJson(record))
+        post(endpoint.memberPath(memberKey, "remove"), fields)
     }
 
     override suspend fun setRole(memberKey: ByteArray, role: Role, record: AdminRecord) {

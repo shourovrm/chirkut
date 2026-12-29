@@ -6,6 +6,10 @@ import app.chirkut.storage.ChatKind
 import app.chirkut.storage.StoredChat
 import java.time.LocalTime
 
+/** Turns the notifications of one chat off, or on again. */
+suspend fun ChatService.setMuted(chatId: String, muted: Boolean) =
+    storage.chats.setMuted(chatId, muted)
+
 enum class MessageAlert { None, Silent, Sound }
 
 /**

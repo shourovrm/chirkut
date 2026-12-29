@@ -20,6 +20,11 @@ fun rememberPeople(service: ChatService?): List<Person> {
     return people.value
 }
 
+/** Everyone a chat can be started with, by name: members, and people of other communities. */
+@Composable
+fun rememberEveryone(service: ChatService?): List<Person> =
+    (rememberPeople(service) + rememberOutsiders(service)).sortedBy { it.member.name.lowercase() }
+
 /** The people of other communities this member exchanged contact codes with. */
 @Composable
 fun rememberOutsiders(service: ChatService?): List<Person> {
@@ -32,13 +37,13 @@ fun rememberOutsiders(service: ChatService?): List<Person> {
 private suspend fun membersOf(service: ChatService): List<Person> =
     service.members.everyone().map { person(it, service.members.isAdmin(it.key)) }
 
-private fun person(contact: Contact, admin: Boolean): Person {
-    val member = Member(
-        name = contact.name,
-        initials = contact.name.take(1).uppercase(),
-        colorIndex = colorIndexOf(contact.key.toHex()),
-        admin = admin,
-        photo = contact.photo
-    )
-    return Person(member, contact)
-}
+private fun person(contact: Contact, admin: Boolean) = Person(contact.toMember(admin), contact)
+
+internal fun Contact.toMember(admin: Boolean = false) = Member(
+    name = name,
+    initials = name.take(1).uppercase(),
+    colorIndex = colorIndexOf(key.toHex()),
+    admin = admin,
+    photo = photo,
+    key = key.toHex()
+)

@@ -1,7 +1,5 @@
 package app.chirkut.ui.announcements
 
-data class NoticeAuthor(val name: String, val initials: String, val colorIndex: Int)
-
 /** What a notice can carry besides its text. */
 sealed interface NoticeAttachment
 
@@ -46,7 +44,7 @@ data class NoticeEvent(
 }
 
 data class Notice(
-    val author: NoticeAuthor,
+    val author: String,
     val time: String,
     val title: String,
     val body: String,

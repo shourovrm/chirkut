@@ -13,16 +13,10 @@ data class AppSettings(
     val disappearAfter: DisappearAfter = DisappearAfter.Off,
     val otherDisappearDays: Int = 1,
     val readMarks: Boolean = true,
-    val sendWithEnter: Boolean = false,
     val linkPreviews: Boolean = true,
-    val askBeforeOpeningLinks: Boolean = true,
-    val downloadPhotos: DownloadWhen = DownloadWhen.OnWifi,
-    val downloadFiles: DownloadWhen = DownloadWhen.Ask,
-    val photoQuality: PhotoQuality = PhotoQuality.Smaller,
     val saveToGallery: Boolean = false,
     val removeMediaAfter: RemoveMediaAfter = RemoveMediaAfter.Never,
     val lowData: LowData = LowData.Never,
-    val startVideoCameraOff: Boolean = false,
     val hideInternetAddress: Boolean = false,
     val ringtone: String = "",
     val vibrate: Boolean = true,
@@ -43,8 +37,6 @@ data class AppSettings(
     val appLock: Boolean = false,
     val lockAfter: LockAfter = LockAfter.OneMinute,
     val blockScreenshots: Boolean = false,
-    val profileVisibility: ProfileVisibility = ProfileVisibility.Everyone,
-    val securityCodeAlerts: Boolean = true,
     val language: AppLanguage = AppLanguage.English,
     val theme: ThemeChoice = ThemeChoice.SameAsPhone,
     val textSize: TextSize = TextSize.Default,
@@ -60,19 +52,13 @@ data class AppSettings(
         "disappearAfter" to disappearAfter.name,
         "otherDisappearDays" to otherDisappearDays.toString(),
         "readMarks" to readMarks.toString(),
-        "sendWithEnter" to sendWithEnter.toString(),
         "linkPreviews" to linkPreviews.toString(),
-        "askBeforeOpeningLinks" to askBeforeOpeningLinks.toString(),
-        "downloadPhotos" to downloadPhotos.name,
-        "downloadFiles" to downloadFiles.name,
-        "photoQuality" to photoQuality.name,
         "saveToGallery" to saveToGallery.toString(),
         "removeMediaAfter" to removeMediaAfter.name
     )
 
     private fun callsStored() = mapOf(
         "lowData" to lowData.name,
-        "startVideoCameraOff" to startVideoCameraOff.toString(),
         "hideInternetAddress" to hideInternetAddress.toString(),
         "ringtone" to ringtone,
         "vibrate" to vibrate.toString(),
@@ -98,9 +84,7 @@ data class AppSettings(
     private fun privacyStored() = mapOf(
         "appLock" to appLock.toString(),
         "lockAfter" to lockAfter.name,
-        "blockScreenshots" to blockScreenshots.toString(),
-        "profileVisibility" to profileVisibility.name,
-        "securityCodeAlerts" to securityCodeAlerts.toString()
+        "blockScreenshots" to blockScreenshots.toString()
     )
 
     private fun appearanceStored() = mapOf(
@@ -131,19 +115,13 @@ private fun AppSettings.readChats(stored: Map<String, String>) = copy(
     disappearAfter = stored.choice("disappearAfter", disappearAfter),
     otherDisappearDays = stored.number("otherDisappearDays", otherDisappearDays),
     readMarks = stored.flag("readMarks", readMarks),
-    sendWithEnter = stored.flag("sendWithEnter", sendWithEnter),
     linkPreviews = stored.flag("linkPreviews", linkPreviews),
-    askBeforeOpeningLinks = stored.flag("askBeforeOpeningLinks", askBeforeOpeningLinks),
-    downloadPhotos = stored.choice("downloadPhotos", downloadPhotos),
-    downloadFiles = stored.choice("downloadFiles", downloadFiles),
-    photoQuality = stored.choice("photoQuality", photoQuality),
     saveToGallery = stored.flag("saveToGallery", saveToGallery),
     removeMediaAfter = stored.choice("removeMediaAfter", removeMediaAfter)
 )
 
 private fun AppSettings.readCalls(stored: Map<String, String>) = copy(
     lowData = stored.choice("lowData", lowData),
-    startVideoCameraOff = stored.flag("startVideoCameraOff", startVideoCameraOff),
     hideInternetAddress = stored.flag("hideInternetAddress", hideInternetAddress),
     ringtone = stored["ringtone"] ?: ringtone,
     vibrate = stored.flag("vibrate", vibrate),
@@ -169,9 +147,7 @@ private fun AppSettings.readNotifications(stored: Map<String, String>) = copy(
 private fun AppSettings.readPrivacy(stored: Map<String, String>) = copy(
     appLock = stored.flag("appLock", appLock),
     lockAfter = stored.choice("lockAfter", lockAfter),
-    blockScreenshots = stored.flag("blockScreenshots", blockScreenshots),
-    profileVisibility = stored.choice("profileVisibility", profileVisibility),
-    securityCodeAlerts = stored.flag("securityCodeAlerts", securityCodeAlerts)
+    blockScreenshots = stored.flag("blockScreenshots", blockScreenshots)
 )
 
 private fun AppSettings.readAppearance(stored: Map<String, String>) = copy(

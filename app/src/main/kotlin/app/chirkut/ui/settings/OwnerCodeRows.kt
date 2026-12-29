@@ -17,16 +17,19 @@ import app.chirkut.R
 import app.chirkut.appearance.rememberUnlock
 import app.chirkut.community.OwnedServer
 import app.chirkut.ui.components.ActionButton
+import app.chirkut.ui.components.PageRow
+import app.chirkut.ui.components.RowLabel
+import app.chirkut.ui.components.RowValue
 import app.chirkut.ui.start.rememberCopyOwnerCode
 import app.chirkut.ui.start.rememberOwnedServers
 import app.chirkut.ui.theme.Spacing
 
-/** One row for each home the person owns. Hidden on a phone that owns none. */
+/** One row for each home the person owns that [isWanted] picks. */
 @Composable
-fun OwnerCodeRows() {
+fun OwnerCodeRows(isWanted: (OwnedServer) -> Boolean) {
     val servers = rememberOwnedServers()
     val owned by produceState(emptyList<OwnedServer>()) { value = servers.all() }
-    for (home in owned) OwnerCodeRow(home)
+    for (home in owned.filter(isWanted)) OwnerCodeRow(home)
 }
 
 /** Shows the owner code of [home] after the screen lock. */
@@ -35,11 +38,9 @@ private fun OwnerCodeRow(home: OwnedServer) {
     // Not saveable, so that the code is asked for again when Android rebuilds the screen.
     var shown by remember { mutableStateOf(false) }
     val unlock = rememberUnlock { shown = true }
-    ValueRow(
-        R.string.settings_show_owner_code,
-        home.origin.removePrefix("https://"),
-        onClick = unlock
-    )
+    PageRow(RowLabel(R.string.settings_show_owner_code, R.drawable.ic_key), onClick = unlock) {
+        RowValue(home.origin.removePrefix("https://"))
+    }
     if (shown) OwnerCodeDialog(home.ownerCode, onDismiss = { shown = false })
 }
 

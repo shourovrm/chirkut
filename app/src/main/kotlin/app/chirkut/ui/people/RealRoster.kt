@@ -6,9 +6,11 @@ import app.chirkut.community.Role
 import app.chirkut.community.Standing
 import app.chirkut.community.fromBase64Url
 import app.chirkut.community.toBase64Url
+import app.chirkut.messaging.toHex
 import app.chirkut.sample.Member
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
+import app.chirkut.ui.conversation.colorIndexOf
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -47,14 +49,16 @@ class RealRoster(
     override fun member(id: Int): Member {
         val record = entries.getOrNull(id) ?: return Member("", "", NO_COLOUR)
         val name = record.name
+        val key = record.memberKey.fromBase64Url().toHex()
         return Member(
             name = name,
             initials = name.trim().take(1).uppercase(),
-            colorIndex = record.memberKey.hashCode() and Int.MAX_VALUE,
+            colorIndex = colorIndexOf(key),
             admin = record.roleOf() == Standing.Admin,
             verified = record.marks.verifiedOn != null,
             photo = record.profile.photo,
-            confirmed = record.roleOf() != Standing.Unconfirmed
+            confirmed = record.roleOf() != Standing.Unconfirmed,
+            key = key
         )
     }
 
@@ -80,8 +84,6 @@ class RealRoster(
             MemberChange.MakeAdmin -> makeAdmin(id)
             MemberChange.RemoveAdmin -> withKey(id) { setRole(it, Role.Member) }
             MemberChange.RemoveFromCommunity -> decline(id)
-            // Reports wait for the feature behind them.
-            MemberChange.Report -> Unit
         }
     }
 

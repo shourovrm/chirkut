@@ -1,12 +1,14 @@
 package app.chirkut.ui.people
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import app.chirkut.ui.conversation.conversationRoute
+import app.chirkut.ui.start.openScanned
 
 private const val LINK = "link"
 private const val ADD_CONTACT_PATTERN = "add_contact?$LINK={$LINK}"
@@ -19,14 +21,25 @@ private const val GUEST_DEEP_LINK = "chirkut://guest?link={$LINK}"
 private const val GUEST_JOIN_PATTERN = "guest_join?$LINK={$LINK}"
 
 const val ROUTE_MY_CODE = "my_code"
+const val ROUTE_SCAN_CODE = "scan_code"
 const val ROUTE_GUEST_LINK = "guest_link"
 
 fun addContactRoute(link: String) = "add_contact?$LINK=${Uri.encode(link)}"
 
+@Composable
+private fun CodeDestination(first: CodeSide, navController: NavHostController) {
+    CodeScreen(
+        first,
+        onScanned = { scanned -> navController.openScanned(scanned) },
+        onBack = { navController.popBackStack() }
+    )
+}
+
 /** Adds the screens that bring two people of different communities together. */
 fun NavGraphBuilder.contactScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
-    composable(ROUTE_MY_CODE) { MyCodeScreen(back) }
+    composable(ROUTE_MY_CODE) { CodeDestination(CodeSide.Mine, navController) }
+    composable(ROUTE_SCAN_CODE) { CodeDestination(CodeSide.Scan, navController) }
     composable(ROUTE_GUEST_LINK) { GuestLinkScreen(back) }
     composable(
         GUEST_JOIN_PATTERN,

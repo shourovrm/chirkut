@@ -11,6 +11,7 @@ import app.chirkut.community.StandbyConnection
 import app.chirkut.community.StandbyService
 import app.chirkut.community.fetchPushAddress
 import app.chirkut.community.isBatteryUnrestricted
+import app.chirkut.community.observeMuted
 import app.chirkut.community.publishPushAddress
 import app.chirkut.media.removeMediaOlderThan
 import app.chirkut.messaging.CHAT_FILES
@@ -24,6 +25,7 @@ import app.chirkut.storage.MAIN_DATABASE
 import app.chirkut.storage.openChirkutDatabase
 import app.chirkut.update.AppUpdates
 import java.io.File
+import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -128,6 +130,7 @@ class ChirkutApplication : Application() {
 
     private suspend fun notifyMessages(from: CommunityService, items: List<ChatItem>) {
         val chats = from.chats ?: return
+        if (from.observeMuted().first()) return
         val several = communities.all.value.count { it.chats != null } > 1
         val communityName = if (several) from.community.value?.name else null
         MessageNotifier(this, chats, communityName).notify(items, settings())

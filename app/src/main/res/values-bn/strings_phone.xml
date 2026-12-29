@@ -26,31 +26,22 @@
   <string name="settings_permissions">অনুমতি</string>
   <string name="calls_on_lock_screen">লক স্ক্রিনে দেখান</string>
   <string name="calls_autostart">অটোস্টার্ট</string>
-  <string name="calls_autostart_unknown">ফোনটি এটি জানায় না</string>
   <string name="calls_microphone">মাইক্রোফোন</string>
   <string name="calls_ringing">কলে রিং</string>
-  <string name="calls_in_quiet_hours">নীরব সময়ে রিং</string>
   <string name="calls_allowed">অনুমতি আছে</string>
-  <string name="calls_blocked">ফোনটি আটকে রেখেছে</string>
   <string name="calls_allow">অনুমতি দিন</string>
   <string name="calls_check">দেখুন</string>
-  <string name="calls_turn_on">চালু করুন</string>
-  <string name="calls_more">কলের সেটিংস</string>
-  <string name="calls_ring_phone">এই ফোনে রিং দিন</string>
+  <string name="calls_ring_phone">রিং পরীক্ষা</string>
   <string name="calls_ring_phone_hint">ফোন লক করুন। দশ সেকেন্ড পরে রিং হবে।</string>
   <string name="calls_hidden">লক থাকলে কল দেখা যায় না</string>
   <string name="calls_fix">ঠিক করুন</string>
-  <string name="calls_ready">প্রস্তুত</string>
-  <string name="calls_check_autostart">অটোস্টার্ট দেখুন</string>
-  <string name="calls_battery">ব্যাটারি ব্যবহার</string>
-  <string name="calls_battery_unrestricted">কোনো সীমা নেই</string>
-  <string name="calls_battery_limited">ফোনটি সীমিত রেখেছে</string>
   <string name="calls_stay_connected">সংযুক্ত থাকুন</string>
-  <string name="calls_stay_connected_hint">কল দ্রুত আসে। ব্যাটারি বেশি লাগে, একটি নোটিফিকেশন থাকে।</string>
+  <string name="calls_stay_connected_hint">ব্যাটারি বেশি খরচ হয়</string>
   <string name="standby_channel">সংযুক্ত থাকুন</string>
   <string name="standby_notification">চিরকুট সংযুক্ত আছে</string>
   <plurals name="calls_settings_to_change">
     <item quantity="one">%1$dটি সেটিং বদলাতে হবে</item>
     <item quantity="other">%1$dটি সেটিং বদলাতে হবে</item>
   </plurals>
+    <string name="calls_background">পেছনে চালু রাখুন</string>
 </resources>

@@ -23,7 +23,9 @@ import app.chirkut.community.CommunityException
 import app.chirkut.community.ContactCode
 import app.chirkut.community.Problem
 import app.chirkut.community.startChatWith
+import app.chirkut.messaging.toHex
 import app.chirkut.ui.components.Avatar
+import app.chirkut.ui.conversation.colorIndexOf
 import app.chirkut.ui.start.ProblemLine
 import app.chirkut.ui.start.rememberCommunities
 import app.chirkut.ui.theme.Sizes
@@ -69,7 +71,11 @@ private fun NewContact(code: ContactCode, onOpenChat: (String) -> Unit, modifier
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
     ) {
-        Avatar(code.name.take(1).uppercase(), colorIndex = 0, size = Sizes.largeAvatar)
+        Avatar(
+            code.name.take(1).uppercase(),
+            colorIndexOf(code.key.toHex()),
+            size = Sizes.largeAvatar
+        )
         Text(
             text = code.name,
             style = MaterialTheme.typography.headlineMedium,

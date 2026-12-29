@@ -32,7 +32,11 @@ import app.chirkut.ui.theme.Spacing
 
 /** Finds chats and members of every community by name. */
 @Composable
-fun SearchScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenMember: (Int) -> Unit) {
+fun SearchScreen(
+    onBack: () -> Unit,
+    onOpenChat: (String) -> Unit,
+    onOpenPerson: (memberKey: String) -> Unit
+) {
     var query by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -50,7 +54,7 @@ fun SearchScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenMember:
             ) {
                 InputField(query, onChange = { query = it }, label = R.string.field_name)
             }
-            SearchResults(query.trim(), onOpenChat, onOpenMember)
+            SearchResults(query.trim(), onOpenChat, onOpenPerson)
         }
     }
 }
@@ -58,7 +62,11 @@ fun SearchScreen(onBack: () -> Unit, onOpenChat: (String) -> Unit, onOpenMember:
 private class FoundMember(val part: CommunityRoster, val id: Int)
 
 @Composable
-private fun SearchResults(name: String, onOpenChat: (String) -> Unit, onOpenMember: (Int) -> Unit) {
+private fun SearchResults(
+    name: String,
+    onOpenChat: (String) -> Unit,
+    onOpenPerson: (memberKey: String) -> Unit
+) {
     val communities = rememberCommunities()
     val joined by rememberJoinedCommunities()
     val usable = joined.filter { it.chats != null }
@@ -85,7 +93,7 @@ private fun SearchResults(name: String, onOpenChat: (String) -> Unit, onOpenMemb
         items(found) { member ->
             CommunityMemberRow(member.part, member.id) {
                 communities.show(member.part.community.service)
-                onOpenMember(member.id)
+                onOpenPerson(member.part.roster.member(member.id).key)
             }
         }
     }

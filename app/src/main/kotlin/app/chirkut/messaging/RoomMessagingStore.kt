@@ -80,7 +80,8 @@ class RoomMessagingStore(
             people.outsider(memberKey)?.removed == true
 }
 
-private fun contentOf(item: ChatItem): Content? = try {
+/** What [item] says, or null when it is not readable. */
+internal fun contentOf(item: ChatItem): Content? = try {
     decodeContent(item.content)
 } catch (unreadable: JSONException) {
     Log.w(TAG, "an item of chat ${item.chatId} is not readable", unreadable)

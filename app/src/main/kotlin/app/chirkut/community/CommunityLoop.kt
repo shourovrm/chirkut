@@ -11,6 +11,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -96,7 +97,10 @@ class CommunityLoop(
             Log.w(LOG_TAG, "A request to the community failed: ${refused.status}", refused)
             val wasMember = record.standingOf() != Standing.Waiting
             // A backup home may not hold this member yet, which is no sign of a removal.
-            if (refused.status == FORBIDDEN && wasMember && !record.home.onBackup) members.leave()
+            if (refused.status == FORBIDDEN && wasMember && !record.home.onBackup) {
+                Log.w(LOG_TAG, "Forgetting the community: this member was removed")
+                Leaving(context).forget()
+            }
         }
     }
 
