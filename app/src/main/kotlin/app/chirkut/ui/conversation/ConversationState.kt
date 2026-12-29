@@ -29,6 +29,9 @@ class ConversationState(
     var menuFor by mutableStateOf<String?>(null)
     var linkToOpen by mutableStateOf<String?>(null)
     var fileToOpen by mutableStateOf<FileContent?>(null)
+
+    /** The photo or video that is open in full. */
+    var mediaToOpen by mutableStateOf<MessageContent?>(null)
     var confirmingDelete by mutableStateOf(false)
     var replyingTo by mutableStateOf<Quote?>(null)
     var draftPhoto by mutableStateOf<StoredAttachment?>(null)
@@ -63,6 +66,7 @@ class ConversationState(
         when (val content = message.content) {
             is LinkContent -> linkToOpen = content.address
             is FileContent -> fileToOpen = content
+            is PhotoContent, is VideoContent -> mediaToOpen = content
             else -> Unit
         }
     }

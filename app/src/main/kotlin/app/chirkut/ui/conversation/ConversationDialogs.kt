@@ -19,6 +19,7 @@ fun ConversationDialogs(state: ConversationState) {
     AttachSheets(state)
     state.linkToOpen?.let { address -> LinkDialog(address, state) }
     state.fileToOpen?.let { content -> FileSheet(content, state) }
+    state.mediaToOpen?.let { content -> OpenedMedia(content, state) }
     if (state.confirmingDelete) DeleteDialog(state)
     state.infoFor?.let { messageId -> MessageInfoSheet(messageId, state) }
 }

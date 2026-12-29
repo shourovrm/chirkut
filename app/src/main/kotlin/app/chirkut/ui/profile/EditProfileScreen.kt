@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.storage.OwnProfile
+import app.chirkut.ui.components.PagePhoto
 import app.chirkut.ui.people.BackTopBar
 import app.chirkut.ui.start.StartField
 import app.chirkut.ui.theme.Sizes
@@ -69,7 +70,7 @@ private fun PhotoSection(initials: String, photo: PhotoChoice) {
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        PhotoAvatar(photo.image, initials, Sizes.largeAvatar)
+        PagePhoto(photo.image) { PhotoAvatar(photo.image, initials, Sizes.largeAvatar) }
         TextButton(onClick = photo.choose) {
             Icon(
                 painter = painterResource(R.drawable.ic_add_a_photo),

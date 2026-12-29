@@ -74,7 +74,7 @@ private fun PhotoPicture(file: File?) {
             .fillMaxWidth()
             .heightIn(max = MediaSizes.photoMaxHeight)
             .clip(MaterialTheme.shapes.small),
-        contentScale = ContentScale.Crop
+        contentScale = ContentScale.FillWidth
     )
 }
 

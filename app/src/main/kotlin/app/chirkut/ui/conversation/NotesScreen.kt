@@ -9,8 +9,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import app.chirkut.R
 import app.chirkut.ui.components.PageHeader
+import app.chirkut.ui.components.PagePhoto
 import app.chirkut.ui.people.BackTopBar
 import app.chirkut.ui.profile.OwnAvatar
+import app.chirkut.ui.profile.rememberOwnPhoto
 import app.chirkut.ui.theme.Sizes
 
 /** The page of the chat with oneself. */
@@ -20,7 +22,7 @@ fun NotesScreen(chatId: String, navController: NavHostController) {
     Scaffold(topBar = { BackTopBar(onBack = { navController.popBackStack() }) }) { padding ->
         Column(Modifier.padding(padding)) {
             PageHeader(stringResource(R.string.chats_notes_to_yourself), line = "") {
-                OwnAvatar(Sizes.largeAvatar)
+                PagePhoto(rememberOwnPhoto()) { OwnAvatar(Sizes.largeAvatar) }
             }
             ChatLookRows(chat, navController)
         }

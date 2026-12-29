@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -26,10 +29,11 @@ import androidx.compose.ui.res.stringResource
 import app.chirkut.R
 import app.chirkut.media.copyIntoApp
 import app.chirkut.media.openOrNull
-import app.chirkut.media.openWithAnotherApp
 import app.chirkut.media.preparePhoto
+import app.chirkut.media.shareFile
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.SealedFile
+import app.chirkut.ui.conversation.FilePhotoViewer
 import app.chirkut.ui.conversation.ImageBlock
 import app.chirkut.ui.conversation.rememberPhoto
 import app.chirkut.ui.theme.ConversationSizes
@@ -70,6 +74,7 @@ fun NoticePhoto(photo: SealedFile) {
     val file by produceState<File?>(initialValue = null, photo, vault) {
         value = vault?.openOrNull(photo)
     }
+    var open by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints {
         val image = file?.let { rememberPhoto(it, constraints.maxWidth) }
         if (image == null) {
@@ -83,8 +88,15 @@ fun NoticePhoto(photo: SealedFile) {
                 .fillMaxWidth()
                 .heightIn(max = MediaSizes.photoMaxHeight)
                 .clip(MaterialTheme.shapes.small)
-                .clickable { file?.let { openWithAnotherApp(context, it) } },
+                .clickable { open = true },
             contentScale = ContentScale.FillWidth
+        )
+    }
+    if (open) {
+        FilePhotoViewer(
+            file,
+            onClose = { open = false },
+            onShare = { file?.let { shareFile(context, it) } }
         )
     }
 }

@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavHostController
 import app.chirkut.R
+import app.chirkut.messaging.ChatServices
 import app.chirkut.storage.CallHistoryEntry
 import app.chirkut.ui.calls.CallArrow
 import app.chirkut.ui.calls.direction
@@ -29,10 +30,12 @@ import app.chirkut.ui.components.ActionTiles
 import app.chirkut.ui.components.MemberAvatar
 import app.chirkut.ui.components.PageAction
 import app.chirkut.ui.components.PageHeader
+import app.chirkut.ui.components.PagePhoto
 import app.chirkut.ui.components.PageRow
 import app.chirkut.ui.components.RowLabel
 import app.chirkut.ui.components.RowValue
 import app.chirkut.ui.components.SectionHeader
+import app.chirkut.ui.components.rememberPhoto
 import app.chirkut.ui.conversation.ChatSettingRows
 import app.chirkut.ui.conversation.rememberChatWith
 import app.chirkut.ui.start.rememberCommunityService
@@ -58,7 +61,8 @@ fun PersonScreen(memberKey: String, navController: NavHostController) {
         LazyColumn(Modifier.padding(padding)) {
             item {
                 PageHeader(person.member.name, person.about) {
-                    MemberAvatar(person.member, Sizes.largeAvatar)
+                    val photo = rememberPhoto(person.member.photo, ChatServices.current?.vault)
+                    PagePhoto(photo) { MemberAvatar(person.member, Sizes.largeAvatar) }
                 }
             }
             item { PersonTiles(person, navController) }
