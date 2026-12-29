@@ -382,6 +382,20 @@ class MessengerTest {
     }
 
     @Test
+    fun aPersonIsAddedAlthoughAnOldMemberLeftTheCommunity() = runBlocking {
+        bob.messenger.publishKeyPackages(count = 1)
+        carol.messenger.publishKeyPackages(count = 1)
+        alice.messenger.startChat("chat-1", listOf(bob.identity.publicKey))
+
+        alice.store.gone += bob.identity.publicKey
+        alice.messenger.addMembers("chat-1", listOf(carol.identity.publicKey))
+        carol.messenger.collect()
+        alice.messenger.send("chat-1", hello, Delivery.Wake)
+
+        assertArrayEquals(hello, carol.messenger.collect().items.single().content)
+    }
+
+    @Test
     fun aPersonAddedLaterReadsWhatIsSentAfterwardsAndSoDoTheOldMembers() = runBlocking {
         bob.messenger.publishKeyPackages(count = 1)
         carol.messenger.publishKeyPackages(count = 1)

@@ -66,7 +66,7 @@ class Messenger(
             before to group.add(memberKeys, keyPackages).also { store.saveGroup(chatId, group) }
         }
         val commit = Envelope(EnvelopeKind.Chat, chatId, added.commit).encode()
-        for (key in oldMembers) leave(key, commit, Delivery.Quiet)
+        for (key in store.reachable(oldMembers)) leave(key, commit, Delivery.Quiet)
         val welcome = Envelope(EnvelopeKind.Welcome, chatId, added.welcome).encode()
         for (key in memberKeys) leave(key, welcome, Delivery.Quiet)
     }
@@ -84,7 +84,7 @@ class Messenger(
                 group.members().filterNot { it.contentEquals(self.publicKey) } to commit
             }
             val sealed = Envelope(EnvelopeKind.Chat, chatId, commit).encode()
-            for (key in staying) leave(key, sealed, Delivery.Quiet)
+            for (key in store.reachable(staying)) leave(key, sealed, Delivery.Quiet)
         }
 
     suspend fun send(chatId: String, content: ByteArray, delivery: Delivery) =
@@ -97,12 +97,8 @@ class Messenger(
             store.saveGroupState(chatId, group.save())
             Envelope(EnvelopeKind.Chat, chatId, encrypted).encode()
         }
-        // Someone who left the community stays in the chat until a member takes them out;
-        // until then nothing is left for them, as they have no mailbox any more.
-        val readers = store.chatMembers(chatId).filter {
-            !it.contentEquals(self.publicKey) && store.contact(it) != null
-        }
-        for (key in readers) leave(key, sealed, delivery)
+        val others = store.chatMembers(chatId).filterNot { it.contentEquals(self.publicKey) }
+        for (key in store.reachable(others)) leave(key, sealed, delivery)
     }
 
     /**
@@ -179,6 +175,11 @@ private suspend fun MessagingStore.open(chatId: String): GroupEncryption {
     val state = checkNotNull(groupState(chatId)) { "no chat with id $chatId" }
     return GroupEncryption.restore(state)
 }
+
+// Someone who left the community stays in the chat until a member takes them out; until then
+// nothing is left for them, as they have no mailbox any more.
+private suspend fun MessagingStore.reachable(members: List<ByteArray>): List<ByteArray> =
+    members.filter { contact(it) != null }
 
 private suspend fun MessagingStore.addressOf(memberKey: ByteArray): MailboxAddress {
     val contact = checkNotNull(contact(memberKey)) { "a chat member is not a known contact" }
