@@ -173,6 +173,10 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   Start.
 - Join a community: the invite link field with Paste, then Scan code. An opened or scanned
   link skips this screen: it shows the name of the community and Join.
+- Start a community: a person who has a home chooses between it and a new one. A new home
+  has one page for each step, with the count of steps on top: make an account, get the
+  code, paste it. Cloudflare's own buttons are shown as pictures, in its words. Setting up
+  lists its stages and marks the one that failed.
 - Invite people: the same link each time, for up to 50 people and 7 days, until the admin
   makes another with New link.
 - Settings: the profile, then one line for each group, with its icon. A row is one line:
@@ -194,7 +198,11 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   Delete, which also work on several messages. Each day has a heading. Three or more
   answered calls in a row fold into one line that a tap opens. Missed calls in a row
   share a line that stands out and has Call back.
-- Notices: a list, newest first, each with its text, then who posted it and when. Only an
+- Photos and videos: a tap opens them in full on black in both themes, with Back and, where
+  sharing makes sense, Share. Two fingers or a double tap zoom a photo. A video has play or
+  pause, a slider and the time. The photo on the page of a person and on the own profile
+  opens the same way.
+- Notices: a list, newest first, each with its text and photos, then who posted it and when. Only an
   admin sees the pencil button.
 - Call and Incoming call: full-screen, no app bar. The photo sits in the
   centre of the watermark, the name and one state line below it. At the bottom,

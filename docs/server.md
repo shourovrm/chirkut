@@ -190,10 +190,14 @@ gets one. A server that needs a new binding or migration cannot be updated this 
 ## Setup from the app
 
 While `CLOUDFLARE_CLIENT_ID` is empty, the setup opens Cloudflare's page for making an
-API token, with the permissions filled in (`community/CloudflareCode.kt`). The
-person makes the token, copies it and pastes it in the app, which calls it a
+API token, with the permissions filled in (`community/CloudflareCode.kt`). Before that,
+a page of its own helps a person without an account to sign up and confirm the email,
+because Cloudflare refuses the steps below until the email is confirmed
+(`Problem.EmailNotConfirmed`). The person makes the token, copies it and pastes it in the app, which calls it a
 "Cloudflare code". The app then does the steps below, except that it cannot give
-a pasted token back: it does not store it, and asks the person to delete it.
+a pasted token back: it does not store it, and asks the person to delete it. While it
+works, the app shows how far it is (`SetupStage`). After a failure, Try again uses the
+same code.
 
 With a client id, it opens Cloudflare's sign-in in the browser (OAuth with PKCE, no client
 secret). Cloudflare returns to `chirkut://cloudflare` with a one-time code, which
@@ -213,10 +217,11 @@ the app trades for an access token. With it the app:
 A server that already has a community is never changed. The phone keeps the address and
 owner code of each server the person owns. Servers in one account share its free limits.
 
-A call relay key needs Realtime to be activated in the Cloudflare account, which asks for
-a payment card. Only the person can do that, so the setup has a step that opens the page.
-When Cloudflare gives no key, the server is set up or updated without one
-and the app says so. Update home tries again.
+A call relay key needs Realtime to be activated in the Cloudflare account, which may ask
+for a payment card. Only the person can do that. When Cloudflare gives no key, the server
+is set up without one, and a page after the setup opens Realtime at Cloudflare. Once the
+person has turned it on, the app asks for the key again with the same code. The person can
+skip that page; Update home in Settings tries again later.
 
 `npm run build` in `server/` refreshes the copy of the program the app ships.
 Run it after every change to the server.
