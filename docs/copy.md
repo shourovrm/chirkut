@@ -10,8 +10,8 @@ Bangla. Bangla strings are written as Bangla, not translated word for word.
 | community | the group a person joined, such as a lane or a building |
 | admin | a member who approves people and posts notices |
 | member | anyone in the community |
-| Announcements | the place where admins post |
-| notice | one post in Announcements |
+| Notices | the place where admins post |
+| notice | one post in Notices |
 | chat | a conversation with one person or a group |
 | message | one item in a chat |
 | voice note | a recorded message |

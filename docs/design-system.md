@@ -32,7 +32,7 @@ Wallpaper-based dynamic colour is off: the palette below is the brand.
 | surfaceContainerLowest | #FFFFFF | #182626 | other people's messages, text fields |
 | surfaceContainerLow | #FAF8F3 | #152222 | bottom sheets |
 | surfaceContainer | #F2EEE5 | #152222 | navigation bar |
-| surfaceContainerHigh | #EEEAE0 | #223333 | file icon, poll track |
+| surfaceContainerHigh, surfaceContainerHighest | #EEEAE0 | #223333 | file icon, poll track, a switch that is off |
 | onSurface | #162524 | #E3EEEC | text |
 | onSurfaceVariant | #536563 | #9DB3B0 | second line, times, icons |
 | outlineVariant | #DDD8CC | #2C403F | lines |
@@ -164,7 +164,7 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   one community there is no All.
 - Chats: a pale strip with the last notice of a community, only where one was posted,
   then the chats. A call with a person counts as the latest event of their chat, and
-  missed calls not looked at yet count as unread. Announcements has a row in People.
+  missed calls not looked at yet count as unread. Notices are opened from the page of the community.
 - Above the chats, a pale strip stays for as long as the phone hides calls while locked.
   It opens Permissions.
 - While an admin has not let the person into their first community, Chats names it and says
@@ -175,10 +175,15 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   link skips this screen: it shows the name of the community and Join.
 - Invite people: the same link each time, for up to 50 people and 7 days, until the admin
   makes another with New link.
-- Settings: the profile, then the groups This phone and Chirkut. A row shows its present
-  value under its name.
-- New chat: a search field, four quiet shortcuts in one row, then the people of the
-  community, the person themselves first as You.
+- Settings: the profile, then one line for each group, with its icon. A row is one line:
+  what it is on the left, its present value or a switch at the right end. A second line
+  stands only where the effect would surprise, as at Stay connected.
+- Page of a person, a group or a community: photo, name and one line, then the main
+  actions as tiles, then rows. What loses something is last, in the error colour. A person's
+  page ends with the calls with them. A tap on the title of a chat opens it.
+- New chat: a search field, the rows New group, Scan code and Guest link, then Notes to
+  yourself and everyone by name.
+- Code: Scan and My code on one page.
 - Calls: a heading for each day. Calls in a row with one person and one result share a
   row with their count. The pale button at the end calls back.
 - Conversation: app bar with name, call and video; messages; a composer with one
@@ -189,8 +194,8 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   Delete, which also work on several messages. Each day has a heading. Three or more
   answered calls in a row fold into one line that a tap opens. Missed calls in a row
   share a line that stands out and has Call back.
-- Announcements: notices in a list, newest first. Only an admin sees the
-  New notice button.
+- Notices: a list, newest first, each with its text, then who posted it and when. Only an
+  admin sees the pencil button.
 - Call and Incoming call: full-screen, no app bar. The photo sits in the
   centre of the watermark, the name and one state line below it. At the bottom,
   Mute, Speaker, Video and Add stand in one row, and End call has a wide button
@@ -216,7 +221,6 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   and People names the call and its state. A tap on it returns to the call.
 - Without a call, a bar in `primaryContainer` in the same place offers a new
   version of the app and follows its download.
-- Profile: photo, name and about line, then Message, Call and Video.
 - Forms (Join, Your profile, New notice): fields from the top, the primary
   button at the bottom or in the app bar.
 

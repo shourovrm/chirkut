@@ -14,20 +14,18 @@ setting wherever a person could reasonably want a choice.
 
 ## Permissions
 
-The rows say what keeps a call from ringing here, and change it: Notifications, Show on
-lock screen, Autostart (its state cannot be read), Microphone and Ring in quiet hours.
-Ring for calls shows only while the Calls notifications are off. Ring this phone rings
-after ten seconds, so the person can lock the phone and see whether the call shows. It
-puts Chirkut in the background first, as it is when a real call comes.
-Call settings opens the choices under Calls below.
+Notifications, Show on lock screen, Autostart (only on phones that have it), Microphone and
+Run in background. A row has a tick when the phone allows it, else the button Allow.
+Autostart has Check, because its state cannot be read. Test ring rings after ten seconds,
+so the person can lock the phone and see whether the call shows. It puts Chirkut in the
+background first, as it is when a real call comes.
 
 | Setting | Choices | Default |
 |---|---|---|
-| Battery use | Unrestricted, or Limited by this phone with a button to allow it | as the phone has it |
 | Stay connected | on, off; keeps Chirkut running, with a notification | off |
 
-Limited battery use is advice, not a fault: it is not counted among the settings to
-change. Turning Stay connected on while battery use is limited also asks to allow it.
+A phone that limits running in the background is not counted among the settings to
+change. Turning Stay connected on while it does also asks to allow it.
 
 ## Chats
 
@@ -36,13 +34,10 @@ change. Turning Stay connected on while battery use is limited also asks to allo
 | Disappearing messages for new chats | Off, 1 hour, 1 day, 7 days, 30 days, 90 days, Other | Off |
 | Disappearing messages in one chat | the same list, set from the chat | the value above |
 | Read marks | on, off | on |
-| Send with Enter | on, off | off |
 | Link previews | on, off | on |
-| Ask before opening a link | on, off | on |
-| Download photos | Always, On Wi-Fi only, Never | On Wi-Fi only |
-| Download files and videos | Always, On Wi-Fi only, Ask each time | Ask each time |
-| Photo quality when sending | Smaller, Original | Smaller |
 | Save received photos to gallery | on, off | off |
+| Remove media after | 1 week, 1 month, 3 months, Never | Never |
+| Mute a person or a group, set from their page | on, off; silences messages, not calls | off |
 | Chat skin in one chat, for me only | Same as the chat, Chirkut, River, Mustard field, Flame tree, Tea garden, Dusk | Same as the chat |
 | Chat skin in one chat, for everyone in it | the six skins; any member may choose, none in the chat with oneself | none chosen |
 
@@ -50,32 +45,31 @@ change. Turning Stay connected on while battery use is limited also asks to allo
 
 | Setting | Choices | Default |
 |---|---|---|
-| Start video calls with camera off | on, off | off |
+| Ring for calls | on, off | on |
 | Hide my internet address | on, off | off |
 | Ringtone | the app's tone or a phone tone | the app's tone |
 | Vibrate | on, off | on |
-| Calls from people I have not chatted with | Ring, Silent | Ring |
+| Silence unknown callers | on, off | off |
+| Low data | Always, On mobile data only, Off | Off |
 
 ## Notifications
 
 | Setting | Choices | Default |
 |---|---|---|
-| Messages, Group messages, Announcements, Calls | on or off each, with a sound | all on |
-| Notification shows | Name and message, Name only, Nothing | Name and message; the lock screen shows only "New message" |
+| Messages, Groups, Notices | on or off each | all on |
+| Sound | the phone's tone or another one | the phone's tone |
+| Show | Name and message, Name only, Nothing | Name and message; the lock screen shows only "New message" |
 | Quiet hours | off, or a start and an end time | off |
 | Calls can ring during quiet hours | on, off | on |
-| Mute one chat | 1 hour, 8 hours, 1 week, Always | not muted |
 
-## Privacy and security
+## Privacy
 
 | Setting | Choices | Default |
 |---|---|---|
 | App lock | on, off; uses the phone's fingerprint or screen lock | off |
 | Lock after | At once, 1 minute, 5 minutes, 30 minutes | 1 minute |
 | Block screenshots | on, off | off |
-| Who sees my photo and about | Everyone in the community, People I have verified | Everyone in the community |
 | Blocked | a list of people | empty |
-| Tell me when a security code changes | on, off | on |
 
 ## Appearance
 
@@ -88,19 +82,19 @@ change. Turning Stay connected on while battery use is limited also asks to allo
 
 ## Community
 
-The Communities screen lists a person's communities and offers Join a
-community and Start a community. A member can
-mute or leave a community. An admin also has these.
+The Communities screen lists a person's communities and offers Join a community and
+Start a community. Each opens its own page, where any member finds Notices, Admins and
+these. Leave removes its chats from the phone. The only admin first makes someone else
+admin, unless nobody else is left.
 
 | Setting | Choices | Default |
 |---|---|---|
-| New members | An admin approves each one, Anyone with the link joins | An admin approves each one |
-| Invite link | make a new one, which ends the old one | for up to 50 people and 7 days |
-| Who can start a group | Everyone, Admins | Everyone |
-| Who can call everyone | Everyone, Admins | Admins |
-| Disappearing messages in groups | Each group decides, or one fixed time | Each group decides |
-| Admins | add or remove an admin | the founder |
-| Community skin | the six skins; only an admin chooses, and it travels in the announcements chat | none chosen |
+| Mute | on, off; silences messages, not calls | off |
+| Leave | an action, asked once | |
+| Name | text, for everyone; only the founder | asked at the start |
+| Admins | add or remove an admin; only an admin | the founder |
+| Skin | the six skins; only an admin chooses, and it travels in the notices | none chosen |
+| Invite link | New link on the Invite page ends the old one | for up to 50 people and 7 days |
 
 ## Test reports
 
@@ -110,17 +104,10 @@ Only in test builds, and removed with the feature.
 |---|---|---|
 | Send reports | on, off | asked once at first start |
 | Ask after each call | on, off | on |
-| What is sent | shows the last report in full | |
-| Send a report now | an action | |
 
-## Data and storage, phone and about
-
-| Setting | Choices | Default |
-|---|---|---|
-| Low data | Always, On mobile data only, Off | Off |
-| Remove media after | 1 week, 1 month, 3 months, Never | Never |
+## Media and about
 
 The app removes downloaded photos and files older than the chosen age each
 time it starts. A removed file downloads again when its message is opened.
-Move to a new phone starts the transfer. About shows the version, the
+About shows the version, the
 check for updates, the licences and the link to the source code.

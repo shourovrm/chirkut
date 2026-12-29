@@ -109,10 +109,17 @@ milliseconds) and `"kind"`:
 | `skin` | `skin`: the id of the chat's skin. Any member may set it. In the announcements chat only an admin may, and it is the skin of the whole community |
 | `notice` | `title`, `details`, optional `event` or `poll` |
 | `contact` | `code`: the sender's own contact code, for a person in another community |
+| `leave` | `remover`: the hex key of the member who takes the sender out of this group |
 | `call` | `call` (an id), `step` (offer, ringing, answer, candidate, hangup, decline, members, microphone), `data`; optional `with` and `starter` on an offer |
 
 A content of kind `call` is handed to the call engine and not stored. The phone
 that is called sends `ringing` when it starts to ring.
+
+A member cannot take their own key out of a group. They send `leave` and forget the
+group on their phone. The member they name in `remover` takes them out, so that two phones
+never do it at once. It is the one whose phone got their latest message, as that phone is
+the most likely to be on. Until it is, the others still list them. An older version stores
+it as an unknown message and removes nobody.
 
 People added to a chat later get its name and its skin again, because they
 cannot read what was sent before.
