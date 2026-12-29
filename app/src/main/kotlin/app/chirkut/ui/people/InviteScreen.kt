@@ -38,39 +38,44 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import app.chirkut.R
-import app.chirkut.community.InviteLifetime
 import app.chirkut.community.InvitePeople
-import app.chirkut.community.InviteTerms
+import app.chirkut.community.OpenInvite
 import app.chirkut.community.Problem
 import app.chirkut.qr.QrCode
 import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
-import app.chirkut.update.LATEST_APK
-import app.chirkut.update.LATEST_RELEASE
+import app.chirkut.update.APK_MOST_PHONES
+import app.chirkut.update.APK_OLDER_PHONES
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.launch
 
+/** The invite link as a code to show and a message to share. Only New link makes another one. */
 @Composable
 fun InviteScreen(onBack: () -> Unit) {
-    var lifetime by rememberSaveable { mutableStateOf(InviteLifetime.Day) }
-    var people by rememberSaveable { mutableStateOf(InvitePeople.One) }
-    val invite = rememberInvite(InviteTerms(lifetime, people))
-    val onChoose: (InviteTerms) -> Unit = { terms ->
-        lifetime = terms.lifetime
-        people = terms.people
-    }
+    val inviting = rememberInviting()
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val onNewLink = { choosing = true }
     Scaffold(topBar = { BackTopBar(onBack, stringResource(R.string.action_invite)) }) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            when (invite) {
-                is InviteState.Ready -> InviteContent(invite, onChoose)
-                InviteState.Making -> MakingInvite(InviteTerms(lifetime, people), onChoose)
+            when (val state = inviting.state) {
+                is InviteState.Ready -> InviteContent(state, onNewLink)
+                InviteState.Making -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 InviteState.AdminsOnly -> Notice(R.string.phone_admin_only_invite)
-                is InviteState.Failed -> FailedInvite(
-                    invite.problem,
-                    InviteTerms(lifetime, people),
-                    onChoose
-                )
+                is InviteState.Failed -> FailedInvite(state.problem, onNewLink)
             }
         }
+    }
+    if (choosing) {
+        NewLinkSheet(
+            onMake = { terms ->
+                choosing = false
+                inviting.makeNew(terms)
+            },
+            onDismiss = { choosing = false }
+        )
     }
 }
 
@@ -87,9 +92,8 @@ private fun BoxScope.Notice(@StringRes message: Int) {
 }
 
 @Composable
-private fun InviteContent(invite: InviteState.Ready, onChoose: (InviteTerms) -> Unit) {
+private fun InviteContent(ready: InviteState.Ready, onNewLink: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(Spacing.dp16)) {
-        TermsChoices(invite.terms, onChoose)
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -98,53 +102,44 @@ private fun InviteContent(invite: InviteState.Ready, onChoose: (InviteTerms) -> 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.dp16)
         ) {
-            QrCode(invite.link, Modifier.size(PeopleSizes.qrBlock))
-            Text(invite.communityName, style = MaterialTheme.typography.titleMedium)
-            TermsNotes(invite.terms)
+            Text(ready.communityName, style = MaterialTheme.typography.titleMedium)
+            QrCode(ready.invite.link, Modifier.size(PeopleSizes.qrBlock))
+            InviteNotes(ready.invite)
         }
-        InviteButtons(invite)
-    }
-}
-
-// The choices stay on screen while the new link is made, so the person sees what was chosen.
-@Composable
-private fun MakingInvite(terms: InviteTerms, onChoose: (InviteTerms) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(Spacing.dp16)) {
-        TermsChoices(terms, onChoose)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center))
+        ShareInviteButton(ready)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
+            CopyLinkButton(ready.invite.link, Modifier.weight(1f))
+            NewLinkButton(onNewLink, Modifier.weight(1f))
         }
     }
 }
 
-// The choices stay, because another choice may work where this one did not.
+// New link stays, because a link for one person may work where one for a group did not.
 @Composable
-private fun FailedInvite(problem: Problem, terms: InviteTerms, onChoose: (InviteTerms) -> Unit) {
+private fun FailedInvite(problem: Problem, onNewLink: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(Spacing.dp16)) {
-        TermsChoices(terms, onChoose)
         Box(Modifier.weight(1f).fillMaxWidth()) { Notice(problem.message) }
+        NewLinkButton(onNewLink, Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun TermsNotes(terms: InviteTerms) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.dp4)
-    ) {
-        val works = when (terms.people) {
-            InvitePeople.One -> R.string.people_invite_works
-            InvitePeople.Group -> R.string.people_invite_works_group
-        }
-        val lifetime = stringResource(terms.lifetime.label())
+private fun InviteNotes(invite: OpenInvite) {
+    val works = when (invite.people) {
+        InvitePeople.One -> R.string.people_invite_works
+        InvitePeople.Group -> R.string.people_invite_works_group
+    }
+    val ends = Instant.ofEpochMilli(invite.endsAt).atZone(ZoneId.systemDefault())
+    val until = ends.format(DateTimeFormatter.ofPattern("d MMM, H:mm", Locale.getDefault()))
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = stringResource(works, lifetime),
-            style = MaterialTheme.typography.bodyMedium,
+            text = stringResource(works, until),
+            style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center
         )
         Text(
-            text = stringResource(R.string.people_invite_replaces),
-            style = MaterialTheme.typography.bodySmall,
+            text = stringResource(R.string.people_invite_approves),
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
@@ -152,38 +147,30 @@ private fun TermsNotes(terms: InviteTerms) {
 }
 
 @Composable
-private fun InviteButtons(invite: InviteState.Ready) {
+private fun ShareInviteButton(ready: InviteState.Ready) {
     val context = LocalContext.current
-    val linkText = stringResource(
-        R.string.people_invite_link_text,
-        invite.communityName,
-        invite.link
-    )
-    val linkAndAppText = stringResource(
+    val message = stringResource(
         R.string.people_invite_text,
-        invite.communityName,
-        invite.link,
-        LATEST_APK,
-        LATEST_RELEASE
+        ready.communityName,
+        ready.invite.link,
+        APK_MOST_PHONES,
+        APK_OLDER_PHONES
     )
     Button(
-        onClick = { context.startActivity(shareIntent(linkAndAppText)) },
+        onClick = { context.startActivity(shareIntent(message)) },
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium
     ) {
         Icon(painter = painterResource(R.drawable.ic_share), contentDescription = null)
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-        Text(stringResource(R.string.people_share_link_and_app))
+        Text(stringResource(R.string.people_share_invite))
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.dp8)) {
-        FilledTonalButton(
-            onClick = { context.startActivity(shareIntent(linkText)) },
-            modifier = Modifier.weight(1f),
-            shape = MaterialTheme.shapes.medium
-        ) {
-            Text(stringResource(R.string.people_share_link))
-        }
-        CopyLinkButton(invite.link, Modifier.weight(1f))
+}
+
+@Composable
+private fun NewLinkButton(onClick: () -> Unit, modifier: Modifier) {
+    FilledTonalButton(onClick, modifier, shape = MaterialTheme.shapes.medium) {
+        Text(stringResource(R.string.people_new_link))
     }
 }
 

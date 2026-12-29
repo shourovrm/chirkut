@@ -8,14 +8,18 @@ import kotlinx.coroutines.withContext
 
 private const val RELEASES = "https://github.com/shourovrm/chirkut/releases"
 
-/** The page of the newest release, with the APK for every processor type. */
-const val LATEST_RELEASE = "$RELEASES/latest"
+// The page of the newest release.
+private const val LATEST_RELEASE = "$RELEASES/latest"
 
 /**
- * The APK for most phones in the newest release. GitHub serves a file of the latest release
- * at this address only under a name without the version, so each release carries this copy.
+ * The APK in the newest release for most phones. GitHub serves a file of the latest release at
+ * such an address only under a name without the version, so each release carries this copy.
  */
-const val LATEST_APK = "$RELEASES/latest/download/chirkut-arm64-v8a.apk"
+const val APK_MOST_PHONES = "$LATEST_RELEASE/download/chirkut-arm64-v8a.apk"
+
+/** The same for older phones, whose processor is 32-bit. */
+const val APK_OLDER_PHONES = "$LATEST_RELEASE/download/chirkut-armeabi-v7a.apk"
+
 private const val TIMEOUT_MILLIS = 20_000
 
 // A release is tagged with its version: v0.0.6.

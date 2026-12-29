@@ -31,7 +31,9 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
     val homes = HomeSwitch(context)
 
     private val members = CommunityMembers(context, Departures(context, profile), homes, backup)
-    private val invites = InviteMaker(context, backup)
+
+    /** The invite link an admin shares. */
+    val invites = InviteMaker(context, backup)
 
     private val loop = CommunityLoop(context, activator, members, profile, homes)
     private val starter = CommunityStarter(context)
@@ -75,9 +77,6 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
     suspend fun joinAsGuest(link: GuestLink, name: String) {
         activator.activate(starter.joinAsGuest(link, name))
     }
-
-    /** A new invite link for the admin to share. */
-    suspend fun inviteLink(terms: InviteTerms): String = guarded { invites.link(terms) }
 
     /** Gives the community another name. Throws CommunityException with the reason. */
     suspend fun rename(name: String) = guarded { members.rename(name) }

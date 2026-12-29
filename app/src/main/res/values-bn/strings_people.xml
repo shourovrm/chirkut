@@ -31,14 +31,8 @@
   <string name="people_numbers_match">নম্বর মিলেছে</string>
   <string name="people_qr_code">কিউআর কোড</string>
   <string name="people_share_link">লিংক শেয়ার করুন</string>
-  <string name="people_share_link_and_app">লিংক ও অ্যাপ শেয়ার করুন</string>
-  <string name="people_copy_link">লিংক কপি করুন</string>
-  <string name="people_invite_link_text">চিরকুটে %1$s-এ যোগ দিন।
-যোগ দিতে এই লিংক খুলুন: %2$s</string>
-  <string name="people_invite_text">চিরকুটে %1$s-এ যোগ দিন।
-ফোনে চিরকুট নেই? আগে অ্যাপটি ডাউনলোড করুন: %3$s
-অন্য ফোনের জন্য: %4$s
-তারপর যোগ দিতে এই লিংক খুলুন: %2$s</string>
+  <string name="people_copy_link">কপি করুন</string>
+  <string name="people_invite_text">চিরকুটে %1$s কমিউনিটিতে যোগ দিন\n\n১. অ্যাপ না থাকলে ডাউনলোড করুন:\n\n• বেশির ভাগ ফোন (v8a):\n%3$s\n\n• পুরোনো ফোন (৩২-বিট):\n%4$s\n\n২. এখানে ফিরে এসে এই লিংক খুলে যোগ দিন:\n%2$s</string>
   <string name="people_approve">অনুমোদন দিন</string>
   <string name="people_decline">বাদ দিন</string>
   <string name="people_nobody_waiting">কেউ অপেক্ষায় নেই।</string>
@@ -51,15 +45,14 @@
   <string name="people_invite_hour">১ ঘণ্টা</string>
   <string name="people_invite_day">১ দিন</string>
   <string name="people_invite_week">৭ দিন</string>
-  <string name="people_invite_works">একবার ব্যবহার করা যাবে, মেয়াদ %1$s।</string>
-  <string name="people_invite_replaces">প্রতিবার বদলালে নতুন লিংক তৈরি হয়। আগের লিংক আর কাজ করে না।</string>
+  <string name="people_invite_works">১ জনের জন্য, %1$s পর্যন্ত</string>
+  <string name="people_invite_replaces">আগের লিংক আর কাজ করবে না।</string>
   <string name="people_invite_one">১ জন</string>
   <string name="people_invite_group">সর্বোচ্চ ৫০ জন</string>
-  <string name="people_invite_works_group">৫০ জন ব্যবহার করতে পারবেন, মেয়াদ %1$s। একজন অ্যাডমিন প্রত্যেককে অনুমোদন দেন।</string>
+  <string name="people_invite_works_group">সর্বোচ্চ ৫০ জনের জন্য, %1$s পর্যন্ত</string>
   <string name="contact_my_code">আমার কোড</string>
   <string name="contact_my_code_hint">এই কোড যার কাছে আছে, সে আপনাকে বার্তা পাঠাতে ও কল করতে পারবে।</string>
-  <string name="contact_share_text">চিরকুটে %1$s-কে বার্তা পাঠান
-%2$s</string>
+  <string name="contact_share_text">চিরকুটে %1$s-কে বার্তা পাঠান\n\n%2$s</string>
   <string name="contact_add">নতুন পরিচিত</string>
   <string name="contact_remove">পরিচিতকে সরান</string>
   <string name="contact_remove_title">%1$s-কে সরাবেন?</string>
@@ -72,8 +65,7 @@
   <string name="guest_month">৩০ দিন</string>
   <string name="guest_create">লিংক বানান</string>
   <string name="guest_works">%1$s চলবে। তিনি শুধু আপনার সঙ্গে তাঁর চ্যাট দেখবেন।</string>
-  <string name="guest_share_text">কিছুদিন Chirkut-এ %1$s-এর সঙ্গে কথা বলুন
-%2$s</string>
+  <string name="guest_share_text">চিরকুটে %1$s-এর সঙ্গে কথা বলুন\n\n১. অ্যাপ না থাকলে ডাউনলোড করুন:\n\n• বেশির ভাগ ফোন (v8a):\n%3$s\n\n• পুরোনো ফোন (৩২-বিট):\n%4$s\n\n২. এখানে ফিরে এসে এই লিংক খুলে কথা বলুন:\n%2$s</string>
   <string name="guest_title">অতিথি হিসেবে চ্যাট</string>
   <string name="guest_join_body">%1$s আপনাকে কিছুদিন কথা বলতে ডেকেছেন। কমিউনিটি লাগবে না।</string>
   <string name="guest_name">আপনার নাম</string>
@@ -83,4 +75,8 @@
   <string name="guest_end">অতিথি চ্যাট শেষ করুন</string>
   <string name="guest_end_title">%1$s-এর সঙ্গে চ্যাট শেষ করবেন?</string>
   <string name="guest_end_body">তিনি আর আপনাকে লিখতে পারবেন না।</string>
+  <string name="people_invite_approves">একজন অ্যাডমিন প্রত্যেককে অনুমোদন দেন।</string>
+  <string name="people_share_invite">আমন্ত্রণ পাঠান</string>
+  <string name="people_new_link">নতুন লিংক</string>
+  <string name="people_make_link">নতুন লিংক তৈরি করুন</string>
 </resources>

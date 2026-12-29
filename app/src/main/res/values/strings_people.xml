@@ -31,14 +31,8 @@
   <string name="people_numbers_match">Numbers match</string>
   <string name="people_qr_code">QR code</string>
   <string name="people_share_link">Share link</string>
-  <string name="people_share_link_and_app">Share link and app</string>
   <string name="people_copy_link">Copy link</string>
-  <string name="people_invite_link_text">Join %1$s on Chirkut.
-Open this link to join: %2$s</string>
-  <string name="people_invite_text">Join %1$s on Chirkut.
-No Chirkut on your phone yet? Download the app first: %3$s
-Other phones: %4$s
-Then open this link to join: %2$s</string>
+  <string name="people_invite_text">Join %1$s on Chirkut\n\n1. Get the app, if you do not have it:\n\n• Most phones (v8a):\n%3$s\n\n• Older phones (32-bit):\n%4$s\n\n2. Come back here and open this link to join:\n%2$s</string>
   <string name="people_approve">Approve</string>
   <string name="people_decline">Decline</string>
   <string name="people_nobody_waiting">No one is waiting.</string>
@@ -51,15 +45,14 @@ Then open this link to join: %2$s</string>
   <string name="people_invite_hour">1 hour</string>
   <string name="people_invite_day">1 day</string>
   <string name="people_invite_week">7 days</string>
-  <string name="people_invite_works">Works once, for %1$s.</string>
-  <string name="people_invite_replaces">Each change makes a new link. The old link stops working.</string>
+  <string name="people_invite_works">For 1 person, until %1$s</string>
+  <string name="people_invite_replaces">The old link stops working.</string>
   <string name="people_invite_one">1 person</string>
   <string name="people_invite_group">Up to 50 people</string>
-  <string name="people_invite_works_group">Works for 50 people, for %1$s. An admin approves each one.</string>
+  <string name="people_invite_works_group">For up to 50 people, until %1$s</string>
   <string name="contact_my_code">My code</string>
   <string name="contact_my_code_hint">Anyone with this code can message and call you.</string>
-  <string name="contact_share_text">Message %1$s on Chirkut
-%2$s</string>
+  <string name="contact_share_text">Message %1$s on Chirkut\n\n%2$s</string>
   <string name="contact_add">New contact</string>
   <string name="contact_remove">Remove contact</string>
   <string name="contact_remove_title">Remove %1$s?</string>
@@ -72,10 +65,7 @@ Then open this link to join: %2$s</string>
   <string name="guest_month">30 days</string>
   <string name="guest_create">Create link</string>
   <string name="guest_works">Works for %1$s. They see only your chat with them.</string>
-  <string name="guest_share_text">Chat with %1$s on Chirkut for a while.
-No Chirkut on your phone yet? Download the app first: %3$s
-Other phones: %4$s
-Then open this link to chat: %2$s</string>
+  <string name="guest_share_text">Chat with %1$s on Chirkut\n\n1. Get the app, if you do not have it:\n\n• Most phones (v8a):\n%3$s\n\n• Older phones (32-bit):\n%4$s\n\n2. Come back here and open this link to chat:\n%2$s</string>
   <string name="guest_title">Chat as a guest</string>
   <string name="guest_join_body">%1$s invited you to chat for a while. You do not need a community.</string>
   <string name="guest_name">Your name</string>
@@ -85,4 +75,8 @@ Then open this link to chat: %2$s</string>
   <string name="guest_end">End guest chat</string>
   <string name="guest_end_title">End the chat with %1$s?</string>
   <string name="guest_end_body">They can no longer write to you.</string>
+  <string name="people_invite_approves">An admin approves each person.</string>
+  <string name="people_share_invite">Share invite</string>
+  <string name="people_new_link">New link</string>
+  <string name="people_make_link">Make new link</string>
 </resources>

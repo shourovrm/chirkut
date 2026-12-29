@@ -36,8 +36,8 @@ import app.chirkut.qr.QrCode
 import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.theme.PeopleSizes
 import app.chirkut.ui.theme.Spacing
-import app.chirkut.update.LATEST_APK
-import app.chirkut.update.LATEST_RELEASE
+import app.chirkut.update.APK_MOST_PHONES
+import app.chirkut.update.APK_OLDER_PHONES
 import kotlinx.coroutines.launch
 
 /** Makes a link that lets a person in no community chat with this member for a while. */
@@ -127,8 +127,8 @@ private fun MadeLink(link: GuestLink, lifetime: GuestLifetime) {
         R.string.guest_share_text,
         link.member.name,
         link.text(),
-        LATEST_APK,
-        LATEST_RELEASE
+        APK_MOST_PHONES,
+        APK_OLDER_PHONES
     )
     QrCode(link.text(), Modifier.size(PeopleSizes.qrBlock))
     Text(

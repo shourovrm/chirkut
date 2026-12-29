@@ -39,7 +39,6 @@ data class Member(
 )
 
 object SampleData {
-    const val COMMUNITY_NAME = "Shantibagh Lane 3"
 
     val chats = listOf(
         ChatSummary(

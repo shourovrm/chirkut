@@ -95,7 +95,7 @@ mute or leave a community. An admin also has these.
 | Setting | Choices | Default |
 |---|---|---|
 | New members | An admin approves each one, Anyone with the link joins | An admin approves each one |
-| Invite link | make a new one, which ends the old one | made when the community starts |
+| Invite link | make a new one, which ends the old one | for up to 50 people and 7 days |
 | Who can start a group | Everyone, Admins | Everyone |
 | Who can call everyone | Everyone, Admins | Admins |
 | Disappearing messages in groups | Each group decides, or one fixed time | Each group decides |
