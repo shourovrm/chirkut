@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -51,7 +50,6 @@ import app.chirkut.ui.start.EmptyHomeActions
 import app.chirkut.ui.start.HOW_IT_WORKS
 import app.chirkut.ui.start.JOIN_SCAN
 import app.chirkut.ui.start.START_GUIDE
-import app.chirkut.ui.start.WaitingHome
 import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.update.UpdateBar
@@ -61,9 +59,6 @@ private const val SCREEN_SLIDE_MILLIS = 200
 private val screenSlide = tween<IntOffset>(SCREEN_SLIDE_MILLIS, easing = FastOutSlowInEasing)
 
 internal const val WELCOME = "welcome"
-
-// The waiting screen, shown while an admin has not yet let the person in.
-internal const val NO_COMMUNITY = "no_community"
 
 @Composable
 fun ChirkutApp() {
@@ -89,7 +84,6 @@ fun ChirkutApp() {
         predictivePopExitTransition = { slideOutOfContainer(SlideDirection.Right, screenSlide) }
     ) {
         composable(WELCOME) { WelcomeDestination(navController) }
-        composable(NO_COMMUNITY) { WaitingScreen(navController) }
         // Moving between tabs swaps the screen in place; the bar stays put. Null keeps the
         // slide for every other screen.
         for (tab in Tab.entries) {
@@ -104,7 +98,6 @@ fun ChirkutApp() {
         featureScreens(navController, center)
         shareScreen(navController)
     }
-    ShowWaitingHome(navController)
     if (center != null) NavigateOnCall(navController, center)
     LinksOpenedWhileRunning(navController)
     OpenShareWhenShared(navController)
@@ -136,39 +129,21 @@ private fun NavHostController.leaveWelcome() {
     }
 }
 
-/** A person who joined a community and waits for an admin to let them in. */
-@Composable
-private fun WaitingScreen(navController: NavHostController) {
-    val community by rememberCommunity()
-    val standing = community?.standingOf()
-    // Once an admin has let the person in, the waiting screen gives way to the chats.
-    LaunchedEffect(standing) {
-        if (standing != null && standing != Standing.Waiting) {
-            navController.navigate(Tab.Chats.route) { popUpTo(NO_COMMUNITY) { inclusive = true } }
-        }
-    }
-    Scaffold { padding ->
-        val waitingFor = community?.takeIf { standing == Standing.Waiting }
-        if (waitingFor != null) {
-            WaitingHome(waitingFor.name, Modifier.padding(padding))
-        }
-    }
-}
-
 @Composable
 private fun TabScreen(tab: Tab, navController: NavHostController) {
     val community by rememberCommunity()
     val name = community?.name
-    if (name == null) {
-        NoCommunityTab(tab, navController)
+    if (name == null || community?.standingOf() == Standing.Waiting) {
+        NoCommunityTab(name, tab, navController)
     } else {
         CommunityTab(name, tab, navController)
     }
 }
 
-// A person in no community sees the two ways to get one on Chats, and empty Calls and People tabs.
+// A person in no community, or still waiting for an admin of [waitingFor], sees the two ways to
+// get one on Chats, and empty Calls and People tabs.
 @Composable
-private fun NoCommunityTab(tab: Tab, navController: NavHostController) {
+private fun NoCommunityTab(waitingFor: String?, tab: Tab, navController: NavHostController) {
     Scaffold(
         topBar = {
             NoCommunityTopBar(onOpenSettings = { navController.navigate(SETTINGS_ROUTE) })
@@ -177,14 +152,7 @@ private fun NoCommunityTab(tab: Tab, navController: NavHostController) {
     ) { padding ->
         val modifier = Modifier.padding(padding)
         when (tab) {
-            Tab.Chats -> EmptyHome(
-                EmptyHomeActions(
-                    onJoin = { navController.navigate(JOIN_SCAN) },
-                    onStart = { navController.navigate(START_GUIDE) },
-                    onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
-                ),
-                modifier
-            )
+            Tab.Chats -> EmptyHome(waitingFor, emptyHomeActions(navController), modifier)
             Tab.Calls, Tab.People -> Box(modifier)
         }
     }
@@ -226,6 +194,12 @@ private fun CommunityTab(communityName: String, tab: Tab, navController: NavHost
         }
     }
 }
+
+private fun emptyHomeActions(navController: NavHostController) = EmptyHomeActions(
+    onJoin = { navController.navigate(JOIN_SCAN) },
+    onStart = { navController.navigate(START_GUIDE) },
+    onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
+)
 
 private fun chatsActions(navController: NavHostController) = ChatsActions(
     onOpenChat = { navController.navigate(conversationRoute(it)) },

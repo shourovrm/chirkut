@@ -12,8 +12,10 @@ import app.chirkut.community.ContactCode
 import app.chirkut.community.SetupLink
 import app.chirkut.community.SignInAnswer
 import app.chirkut.qr.QrScannerScreen
+import app.chirkut.ui.Tab
 import app.chirkut.ui.people.ROUTE_INVITE
 import app.chirkut.ui.people.addContactRoute
+import app.chirkut.ui.settings.COMMUNITIES_ROUTE
 
 const val JOIN_LINK = "join_link"
 const val JOIN_SCAN = "join_scan"
@@ -71,7 +73,7 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
     val deepLinks = listOf(navDeepLink { uriPattern = JOIN_DEEP_LINK })
     composable(JOIN_LINK_PATTERN, arguments, deepLinks) { entry ->
         val link = entry.arguments?.getString(LINK).orEmpty()
-        JoinLinkRoute(link, onBack = back, onJoined = { navController.leave(JOIN_SCAN) })
+        JoinLinkRoute(link, onBack = back, onJoined = { navController.showJoined() })
     }
 }
 
@@ -156,9 +158,11 @@ private fun communityRouteOf(scanned: String): String = try {
     joinLinkRoute(scanned)
 }
 
-// Goes back to the screen that opened [route], or one step back when it is not on the stack.
-private fun NavHostController.leave(route: String) {
-    if (!popBackStack(route, inclusive = true)) popBackStack()
+// The list of communities says that the new one waits for an admin, so a person who came from
+// there returns to it. Everyone else goes to Chats, which says so in a first community.
+private fun NavHostController.showJoined() {
+    if (popBackStack(COMMUNITIES_ROUTE, inclusive = false)) return
+    navigate(Tab.Chats.route) { popUpTo(graph.id) { inclusive = true } }
 }
 
 // The last step of starting a community: invite people.

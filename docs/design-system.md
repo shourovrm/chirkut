@@ -164,6 +164,8 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   missed calls not looked at yet count as unread. Announcements has a row in People.
 - Above the chats, a pale strip stays for as long as the phone hides calls while locked.
   It opens Permissions.
+- While an admin has not let the person into their first community, Chats names it and says
+  that it waits. The tabs, Settings, Join and Start stay in reach.
 - Settings: the profile, then the groups This phone and Chirkut. A row shows its present
   value under its name.
 - New chat: a search field, four quiet shortcuts in one row, then the people of the

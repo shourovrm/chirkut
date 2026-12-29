@@ -34,9 +34,12 @@ import app.chirkut.ui.theme.StartCallsSizes
 /** The two colours of a choice tile: its ground and what is drawn on it. */
 private class TileColors(val container: Color, val content: Color)
 
-/** The Chats tab of a person in no community: the two ways to get one, and how they work. */
+/**
+ * The Chats tab of a person in no community: the two ways to get one, and how they work. Above
+ * them it names [waitingFor], the community whose admin has not let the person in yet.
+ */
 @Composable
-fun EmptyHome(actions: EmptyHomeActions, modifier: Modifier = Modifier) {
+fun EmptyHome(waitingFor: String?, actions: EmptyHomeActions, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -49,15 +52,39 @@ fun EmptyHome(actions: EmptyHomeActions, modifier: Modifier = Modifier) {
             modifier = Modifier.size(StartCallsSizes.emptyHomeLogo),
             ground = MaterialTheme.colorScheme.surface
         )
-        Text(
-            text = stringResource(R.string.empty_home_title),
-            style = MaterialTheme.typography.titleMedium
-        )
+        if (waitingFor == null) {
+            Text(
+                text = stringResource(R.string.empty_home_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+        } else {
+            WaitingLines(waitingFor)
+        }
         ChoiceTiles(actions)
         TextButton(onClick = actions.onHowItWorks) {
             Text(stringResource(R.string.start_action_how_it_works))
         }
         Spacer(Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun WaitingLines(communityName: String) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.dp8),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(communityName, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(R.string.waiting_for_approval),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            text = stringResource(R.string.phone_waiting_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
