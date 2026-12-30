@@ -88,10 +88,12 @@ private fun Tab.primaryAction() = when (this) {
     )
 }
 
-// Only an admin invites, and a guest has nobody else to write to or call.
-private fun Tab.isOpenTo(community: CommunityRecord): Boolean = when (this) {
-    Tab.Chats, Tab.Calls -> community.standingOf().isMember()
-    Tab.People -> community.mayInvite() && !community.home.gone
+// Only an admin invites, and a guest has nobody else to write to or call. In a deleted
+// community nothing can be started.
+private fun Tab.isOpenTo(community: CommunityRecord): Boolean = when {
+    community.home.gone -> false
+    this == Tab.People -> community.mayInvite()
+    else -> community.standingOf().isMember()
 }
 
 // The one primary action of each tab. It is for one community, so when it is possible in
@@ -102,11 +104,11 @@ internal fun TabAction(tab: Tab, navController: NavHostController) {
     val action = tab.primaryAction()
     val communities = rememberCommunities()
     val listed = rememberTabCommunities()
-    // The communities are still being loaded.
-    if (listed.isEmpty()) return
     val joined by rememberJoinedCommunities()
     val asked = if (tab == Tab.People) joined.filter { it.chats != null } else listed
     val possible = asked.filter { tab.isOpenTo(it.record) }
+    // None while the communities are still being loaded, or when all of them were deleted.
+    val first = possible.firstOrNull() ?: listed.find { !it.record.home.gone } ?: return
     var picking by remember { mutableStateOf(false) }
     val open: (JoinedCommunity) -> Unit = { community ->
         communities.show(community.service)
@@ -117,7 +119,7 @@ internal fun TabAction(tab: Tab, navController: NavHostController) {
         if (possible.size > 1) {
             picking = true
         } else {
-            open(possible.firstOrNull() ?: listed.first())
+            open(first)
         }
     }
     if (picking) {

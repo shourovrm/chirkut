@@ -35,12 +35,12 @@ internal fun copyState(recorded: CommunityAddress?, request: BackupStatus?): Cop
     return if (copy == null) CopyState.NoCopy else CopyState.At(copy.origin)
 }
 
-/** The copy of the shown community. A new [version] asks its home again. */
+/** The copy of the shown community. News from its home or a new [version] asks it again. */
 @Composable
 internal fun rememberCopyState(version: Int = 0): CopyState {
     val service = rememberCommunityService()
     val community by rememberCommunity()
-    val request by produceState<BackupStatus?>(null, service, version) {
+    val request by produceState<BackupStatus?>(null, service, version, community?.home) {
         // Without an answer the records still say where the copy is.
         value = try {
             service.backup.status()

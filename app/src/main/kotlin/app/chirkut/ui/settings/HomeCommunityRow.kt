@@ -40,7 +40,9 @@ internal fun HomeCommunityRow(page: HomePage, community: HomeCommunity) {
             page.nav.open(COMMUNITY_ROUTE)
         }
     }
-    val detail = detailOf(community)
+    // Once this phone uses the copy, it is the community itself.
+    val isCopy = community.isCopy && member == null
+    val detail = detailOf(community, isCopy)
     ListItem(
         headlineContent = { RowName(community.name) },
         supportingContent = if (detail.isEmpty()) null else ({ Text(detail) }),
@@ -66,8 +68,8 @@ private fun rememberMembership(page: HomePage, community: HomeCommunity): Joined
 }
 
 @Composable
-private fun detailOf(community: HomeCommunity): String {
-    val copy = stringResource(R.string.backup_copy).takeIf { community.isCopy }
+private fun detailOf(community: HomeCommunity, isCopy: Boolean): String {
+    val copy = stringResource(R.string.backup_copy).takeIf { isCopy }
     val asked = stringResource(R.string.copy_asked_unknown).takeIf { community.copyAskedBy != null }
     val ends = if (community.deletesAt > 0) {
         stringResource(R.string.home_ends_on, dayAndMonth(community.deletesAt))
