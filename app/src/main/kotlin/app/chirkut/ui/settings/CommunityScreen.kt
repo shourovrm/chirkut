@@ -72,13 +72,17 @@ fun CommunityScreen(nav: SettingsNav) {
                 community.name,
                 pluralStringResource(R.plurals.conversation_members, count, count)
             ) { CommunityAvatar(community, Sizes.largeAvatar) }
+            if (community.home.gone) {
+                RemoveFromPhoneRow(onRemoved = nav.toTabs)
+                return@Column
+            }
             CommunityTiles(community, nav)
             // Read first, so an owner is not offered for a moment what only others get.
             if (homes != null) EndingCard(community, owned, nav)
             if (owned != null) CopyRequestDialog(community, owned)
             CommunityRows(roster, owned, nav)
             LeaveCommunityRow(community.name, roster, nav)
-            if (owned != null && community.home.deletesAt <= 0 && !community.home.gone) {
+            if (owned != null && community.home.deletesAt <= 0) {
                 DeleteCommunityRow(owned, roster, nav)
             }
         }

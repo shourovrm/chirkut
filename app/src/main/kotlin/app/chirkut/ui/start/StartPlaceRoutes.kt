@@ -77,7 +77,7 @@ fun StartPlaceRoute(onBack: () -> Unit, onNewHome: () -> Unit, onReady: (SetupLi
 
 /** Takes the address and owner code of a home this phone did not set up, and checks them. */
 @Composable
-fun YourHomeRoute(onBack: () -> Unit, onScan: () -> Unit, onReady: (SetupLink) -> Unit) {
+fun YourHomeRoute(onBack: () -> Unit, onScan: (() -> Unit)?, onReady: (SetupLink) -> Unit) {
     val owned = rememberOwnedServers()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(FormState()) }
@@ -125,7 +125,14 @@ internal fun NavGraphBuilder.placeScreens(navController: NavHostController) {
         YourHomeRoute(
             onBack = back,
             onScan = { navController.navigate(JOIN_SCAN) },
-            onReady = { setup -> navController.homeReady(setup, YOUR_HOME) }
+            onReady = { setup -> navController.openName(setup, YOUR_HOME) }
+        )
+    }
+    composable(ADD_YOUR_HOME) {
+        YourHomeRoute(
+            onBack = back,
+            onScan = null,
+            onReady = { setup -> navController.homeReady(setup, ADD_YOUR_HOME) }
         )
     }
 }

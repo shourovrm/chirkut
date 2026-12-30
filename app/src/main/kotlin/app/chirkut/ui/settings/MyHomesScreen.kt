@@ -16,8 +16,8 @@ import app.chirkut.ui.components.RowDivider
 import app.chirkut.ui.components.RowLabel
 import app.chirkut.ui.components.RowName
 import app.chirkut.ui.components.shortAddress
-import app.chirkut.ui.start.START_GUIDE
-import app.chirkut.ui.start.YOUR_HOME
+import app.chirkut.ui.start.ADD_YOUR_HOME
+import app.chirkut.ui.start.SET_UP_HOME
 import app.chirkut.ui.start.rememberOwnedHomes
 
 /** The homes this phone owns, and the two ways to get another one. */
@@ -31,11 +31,11 @@ fun MyHomesScreen(nav: SettingsNav) {
         RowDivider()
         PageRow(
             RowLabel(R.string.home_set_up, R.drawable.ic_add),
-            onClick = { nav.open(START_GUIDE) }
+            onClick = { nav.open(SET_UP_HOME) }
         )
         PageRow(
             RowLabel(R.string.start_action_use_home, R.drawable.ic_key),
-            onClick = { nav.open(YOUR_HOME) }
+            onClick = { nav.open(ADD_YOUR_HOME) }
         )
     }
 }

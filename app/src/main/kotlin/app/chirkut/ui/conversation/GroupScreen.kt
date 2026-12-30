@@ -54,6 +54,7 @@ fun GroupScreen(chatId: String, navController: NavHostController) {
     val service = ChatServices.current ?: return
     val chat = rememberChatRow(chatId) ?: return
     val members = rememberGroupMembers(service, chatId)
+    val deleted = rememberDeletedCommunity()
     val back: () -> Unit = { navController.popBackStack() }
     // This member is in the group too.
     val count = members.size + 1
@@ -64,7 +65,9 @@ fun GroupScreen(chatId: String, navController: NavHostController) {
                     Avatar(chat.title.take(1).uppercase(), colorIndexOf(chat.id), Sizes.largeAvatar)
                 }
             }
-            item { GroupTiles(ChatLink(service, chatId, rememberSettings()), navController) }
+            if (deleted == null) {
+                item { GroupTiles(ChatLink(service, chatId, rememberSettings()), navController) }
+            }
             item { ChatSettingRows(chat, navController) }
             item {
                 SectionHeader(pluralStringResource(R.plurals.conversation_members, count, count))

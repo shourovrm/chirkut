@@ -40,14 +40,18 @@ sent it.
 | `POST /owner/sign-in` | holder of the owner code | checks the owner code and sets the session cookie |
 | `POST /owner/new-community` | owner | makes a one-time setup link and QR code for a new community |
 | `POST /owner/setup-code` | holder of the owner code (`Authorization: Bearer`) | returns a one-time setup code `{code}`; wrong codes share the owner sign-in limit |
+| `GET /owner/communities` | holder of the owner code (`Authorization: Bearer`) | the communities of this home: id, name, number of members, whether it is a backup copy, when it ends if a deletion is planned, and the admin who waits for a yes to a backup |
+| `POST /owner/communities/{id}/delete` | holder of the owner code | deletes a community, or plans it: see Deleting a community |
+| `POST /owner/communities/{id}/keep` | holder of the owner code | cancels a planned deletion |
+| `POST /owner/communities/{id}/backup` | holder of the owner code | answers the admin who asked for a backup, `{approve}` |
 | `POST /owner/recover` | owner | makes a one-time link that lets a new phone join a community as an approved admin; takes only the community id, and a body with `key` is refused |
-| `POST /owner/reset` | owner | deletes everything a community holds, after its name is typed |
+| `POST /owner/reset` | owner | deletes a community after its name is typed, by the same rule as the app |
 | `POST /owner/sign-out` | owner | clears the session cookie |
 | `GET /c/{c}` | anyone | name of the community and whether an invite is needed; a browser that opens an invite link or a contact code gets a page with Open in Chirkut |
 | `POST /c/{c}/invites` | admin | makes an invite code for an hour, a day (the default) or a week, and for 1 person (the default) or 50; the old one stops working |
 | `POST /c/{c}/join` | anyone with the invite code | asks to join with a member key and an encrypted profile; the owner's recovery code makes an admin at once |
 | `PUT /c/{c}/name` | founder | renames the community, here and on the owner page; any admin while there are no signed records |
-| `GET /c/{c}/members` | member | the community's name, and the members with role and encrypted profile; admins also see people waiting |
+| `GET /c/{c}/members` | member | the community's name, the members with role and encrypted profile, and `deletion: {at, by?}` while one is planned; admins also see people waiting, and `copyAskedBy` while a backup waits for the owner |
 | `POST /c/{c}/members/{key}/approve` | admin | lets a waiting person in |
 | `POST /c/{c}/members/{key}/remove` | admin, or the member themselves | removes a member |
 | `POST /c/{c}/members/{key}/role` | admin | makes a member an admin or an ordinary member |
@@ -104,8 +108,32 @@ decision to both, and each member's phone updates its own record on both.
 
 The backup address reaches phones only in a signed `add-backup` record. A phone
 moves to the backup at once when the main server's records do not verify or
-come back fewer than before, or after 3 days in which it did not answer.
-Messages still waiting on the old server are lost; chats on phones are kept.
+come back fewer than before, or when it says the community was deleted (410);
+after an hour in which the member list answered 404; and after 3 days in which
+the server did not answer. Messages still waiting on the old server are lost;
+chats on phones are kept.
+
+After a move the backup is the main home, and its admins can name a new backup.
+A newer `add-backup` record replaces the one before it.
+
+## Deleting a community
+
+Whoever holds the owner code of a home can delete a community in it. The home and
+its other communities stay.
+
+- With one member or none, or when the records name a backup on another home, the
+  community is deleted at once.
+- Otherwise it is planned for 7 days later. Every member's phone shows the date and
+  who asked for it, and the owner can cancel. During that time one admin is enough
+  to ask for a backup, and the server approves it by itself, so an admin can keep
+  the community against the owner's wish. The owner can still name an admin.
+
+When the time comes the object's alarm deletes everything but a mark, and the
+community answers 410 from then on. Phones with a backup move to it. Phones without
+one keep the chats for reading and say that the community was deleted.
+
+An owner can always delete the Worker itself at Cloudflare, with no notice. Only a
+backup made before protects against that.
 
 ## Guest passes
 

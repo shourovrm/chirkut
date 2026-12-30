@@ -37,9 +37,12 @@ class OwnedHomeTest {
         assertEquals("GET", asked.single().method)
         assertEquals("/owner/communities", asked.single().path)
         assertEquals("Bearer $ownerCode", asked.single().headers["Authorization"])
-        assertEquals(listOf("Family", 4, 9L, "k"), with(first) {
-            listOf(name, members, deletesAt, copyAskedBy)
-        })
+        assertEquals(
+            listOf("Family", 4, 9L, "k"),
+            with(first) {
+                listOf(name, members, deletesAt, copyAskedBy)
+            }
+        )
         assertEquals(true, second.isCopy)
         assertEquals(0L, second.deletesAt)
         assertNull(second.copyAskedBy)

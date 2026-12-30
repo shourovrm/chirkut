@@ -48,7 +48,9 @@ internal fun ChatSelectionBar(selection: ChatSelection, listed: List<JoinedCommu
             // It unmutes only when every picked chat is muted already.
             val mute = chosen.any { !it.item.row.facts.muted }
             val muteLabel = if (mute) R.string.settings_mute else R.string.chats_unmute
-            BarIconButton(R.drawable.ic_notifications, muteLabel) {
+            val muteIcon =
+                if (mute) R.drawable.ic_notifications_off else R.drawable.ic_notifications
+            BarIconButton(muteIcon, muteLabel) {
                 scope.launch {
                     setMuted(context, chosen, mute)
                     selection.clear()

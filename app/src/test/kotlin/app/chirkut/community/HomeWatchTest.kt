@@ -1,6 +1,9 @@
 package app.chirkut.community
 
 import app.chirkut.encryption.Identity
+import app.chirkut.storage.CommunityKeys
+import app.chirkut.storage.CommunityRecord
+import app.chirkut.storage.HomeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -80,17 +83,29 @@ class HomeWatchTest {
 
     @Test
     fun theBackupIsOfferedOnlyToAnAdminOfTwoWithRecords() {
-        assertTrue(canAddBackup(Standing.Admin, 2, true))
-        assertFalse(canAddBackup(Standing.Member, 2, true))
-        assertFalse(canAddBackup(Standing.Unconfirmed, 2, true))
-        assertFalse(canAddBackup(Standing.Admin, 1, true))
-        assertFalse(canAddBackup(Standing.Admin, 2, false))
+        val started = HomeState(recordCount = 1)
+
+        assertTrue(community(Standing.Admin, started).canAddBackup(admins = 2))
+        assertFalse(community(Standing.Member, started).canAddBackup(admins = 2))
+        assertFalse(community(Standing.Unconfirmed, started).canAddBackup(admins = 2))
+        assertFalse(community(Standing.Admin, started).canAddBackup(admins = 1))
+        assertFalse(community(Standing.Admin, HomeState()).canAddBackup(admins = 2))
     }
 
     @Test
     fun whileACommunityIsEndingOneAdminMayKeepACopy() {
-        assertTrue(canAddBackup(Standing.Admin, 1, true, ending = true))
-        assertFalse(canAddBackup(Standing.Member, 1, true, ending = true))
-        assertFalse(canAddBackup(Standing.Admin, 1, false, ending = true))
+        val ending = HomeState(recordCount = 1, deletesAt = DAY)
+        val withoutRecords = HomeState(deletesAt = DAY)
+
+        assertTrue(community(Standing.Admin, ending).canAddBackup(admins = 1))
+        assertFalse(community(Standing.Member, ending).canAddBackup(admins = 1))
+        assertFalse(community(Standing.Admin, withoutRecords).canAddBackup(admins = 1))
+    }
+
+    private fun community(standing: Standing, home: HomeState): CommunityRecord {
+        val none = ByteArray(0)
+        val keys = CommunityKeys(none, none, none, none)
+        return CommunityRecord("id", "https://home.test", "Family", keys, standing.name)
+            .withHome(home)
     }
 }

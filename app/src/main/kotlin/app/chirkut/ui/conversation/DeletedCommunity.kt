@@ -29,7 +29,8 @@ internal fun DeletedCommunityLine(name: String) {
     Text(
         text = stringResource(R.string.community_deleted, name),
         modifier = Modifier
-            .fillMaxWidth()            .padding(Spacing.dp16),
+            .fillMaxWidth()
+            .padding(Spacing.dp16),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center

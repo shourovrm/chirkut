@@ -59,7 +59,5 @@ internal fun rememberMayAddBackup(): Boolean {
     val members by rememberMembers()
     val community = shown ?: return false
     val admins = members.count { it.roleOf() == Standing.Admin }
-    val home = community.home
-    val ending = home.deletesAt > 0
-    return canAddBackup(community.standingOf(), admins, home.recordCount > 0, ending)
+    return community.canAddBackup(admins)
 }

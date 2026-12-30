@@ -2,12 +2,15 @@ package app.chirkut.ui.start
 
 import android.net.Uri
 import android.util.Log
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
+import app.chirkut.R
 import app.chirkut.community.CLOUDFLARE_CLIENT_ID
 import app.chirkut.community.ContactCode
 import app.chirkut.community.SetupLink
@@ -27,6 +30,10 @@ const val CLOUDFLARE_CODE = "cloudflare_code"
 const val HOW_IT_WORKS = "how_it_works"
 const val START_PLACE = "start_place"
 const val YOUR_HOME = "your_home"
+
+// The same two pages, for a home that gets no community yet.
+const val SET_UP_HOME = "set_up_home"
+const val ADD_YOUR_HOME = "add_your_home"
 
 private const val LOG_TAG = "StartNavigation"
 private const val LINK = "link"
@@ -87,19 +94,10 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
 private fun NavGraphBuilder.createScreens(navController: NavHostController) {
     val back: () -> Unit = { navController.popBackStack() }
     composable(START_GUIDE) {
-        val openCloudflare = rememberOpenCloudflare()
-        StartGuideScreen(
-            onBack = back,
-            onBegin = {
-                // A registered app signs in at Cloudflare. Until then the person makes a code.
-                if (CLOUDFLARE_CLIENT_ID.isEmpty()) {
-                    navController.navigate(CLOUDFLARE_ACCOUNT)
-                } else {
-                    openCloudflare()
-                }
-            },
-            onUseHome = { navController.navigate(YOUR_HOME) }
-        )
+        StartGuideRoute(R.string.start_action_start, YOUR_HOME, navController)
+    }
+    composable(SET_UP_HOME) {
+        StartGuideRoute(R.string.home_set_up, ADD_YOUR_HOME, navController)
     }
     val arguments = listOf(
         navArgument(SERVER) {
@@ -118,6 +116,28 @@ private fun NavGraphBuilder.createScreens(navController: NavHostController) {
         val setup = if (server.isEmpty() || code.isEmpty()) null else SetupLink(server, code)
         NameCommunityRoute(setup, onBack = back, onCreated = { navController.showInvite() })
     }
+}
+
+@Composable
+private fun StartGuideRoute(
+    @StringRes title: Int,
+    useHomeRoute: String,
+    navController: NavHostController
+) {
+    val openCloudflare = rememberOpenCloudflare()
+    val actions = StartGuideActions(
+        onBack = { navController.popBackStack() },
+        onBegin = {
+            // A registered app signs in at Cloudflare. Until then the person makes a code.
+            if (CLOUDFLARE_CLIENT_ID.isEmpty()) {
+                navController.navigate(CLOUDFLARE_ACCOUNT)
+            } else {
+                openCloudflare()
+            }
+        },
+        onUseHome = { navController.navigate(useHomeRoute) }
+    )
+    StartGuideScreen(title, actions)
 }
 
 private fun NavGraphBuilder.homeScreen(navController: NavHostController) {

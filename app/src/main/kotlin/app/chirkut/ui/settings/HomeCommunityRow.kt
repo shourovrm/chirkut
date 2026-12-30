@@ -69,15 +69,16 @@ private fun rememberMembership(page: HomePage, community: HomeCommunity): Joined
 @Composable
 private fun detailOf(community: HomeCommunity): String {
     val copy = stringResource(R.string.backup_copy).takeIf { community.isCopy }
+    val asked = stringResource(R.string.copy_asked_unknown).takeIf { community.copyAskedBy != null }
     val ends = if (community.deletesAt > 0) {
         stringResource(R.string.home_ends_on, dayAndMonth(community.deletesAt))
     } else {
         null
     }
-    return listOfNotNull(copy, ends).joinToString(" · ")
+    return listOfNotNull(copy, ends, asked).joinToString(" · ")
 }
 
-// Deleting is offered, or keeping when it is planned already.
+// An admin who waits is answered first. Else deleting is offered, or keeping when planned.
 @Composable
 private fun AskAboutDialog(page: HomePage, community: HomeCommunity, onClose: () -> Unit) {
     val perform = rememberToasting()
@@ -88,10 +89,14 @@ private fun AskAboutDialog(page: HomePage, community: HomeCommunity, onClose: ()
             page.onChanged()
         }
     }
-    if (community.deletesAt > 0) {
-        KeepDialog(community, onClose) { answer { it.keep(community.id) } }
-    } else {
-        DeleteHereDialog(community, onClose) { answer { it.delete(community.id) } }
+    when {
+        community.copyAskedBy != null -> CopyAskedDialog(
+            stringResource(R.string.copy_asked_unknown),
+            onClose
+        ) { approve -> answer { it.answerCopy(community.id, approve) } }
+        community.deletesAt > 0 ->
+            KeepDialog(community, onClose) { answer { it.keep(community.id) } }
+        else -> DeleteHereDialog(community, onClose) { answer { it.delete(community.id) } }
     }
 }
 
@@ -112,7 +117,7 @@ private fun DeleteHereDialog(community: HomeCommunity, onClose: () -> Unit, onDe
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(stringResource(R.string.delete_title, community.name)) },
-        text = { Text(stringResource(R.string.home_delete_text)) },
+        text = { if (!community.isCopy) Text(stringResource(R.string.home_delete_text)) },
         confirmButton = { LossButton(R.string.delete_action, onDelete) },
         dismissButton = { CancelButton(onClose) }
     )

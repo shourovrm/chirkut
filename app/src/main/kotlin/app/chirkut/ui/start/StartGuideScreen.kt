@@ -20,19 +20,22 @@ import app.chirkut.ui.theme.Spacing
 
 /** What a community needs before it can start, for a person without a home for it. */
 @Composable
-fun StartGuideScreen(onBack: () -> Unit, onBegin: () -> Unit, onUseHome: () -> Unit) {
-    StartScaffold(title = R.string.start_action_start, onBack = onBack) {
+fun StartGuideScreen(@StringRes title: Int, actions: StartGuideActions) {
+    StartScaffold(title = title, onBack = actions.onBack) {
         Text(stringResource(R.string.start_lead), style = MaterialTheme.typography.bodyLarge)
         Need(R.drawable.ic_mail, R.string.start_need_email)
         Need(R.drawable.ic_language, R.string.start_need_browser)
         Spacer(Modifier.weight(1f))
-        StartButton(label = R.string.start_action_begin, onClick = onBegin)
+        StartButton(label = R.string.start_action_begin, onClick = actions.onBegin)
         // A phone that did not set its home up has nothing saved to ask from.
-        TextButton(onClick = onUseHome, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = actions.onUseHome, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.start_action_use_home))
         }
     }
 }
+
+/** What the buttons of the first page do. */
+class StartGuideActions(val onBack: () -> Unit, val onBegin: () -> Unit, val onUseHome: () -> Unit)
 
 @Composable
 private fun Need(@DrawableRes icon: Int, @StringRes text: Int) {

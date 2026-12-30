@@ -50,4 +50,5 @@ private fun NavGraphBuilder.communityScreens(nav: SettingsNav) {
     composable(COMMUNITIES_ROUTE) { CommunitiesScreen(nav) }
     composable(COMMUNITY_ROUTE) { CommunityScreen(nav) }
     composable(COMMUNITY_SKIN_ROUTE) { CommunitySkinScreen(nav) }
-    composable(BACKUP_HOME_ROUTE) { BackupHomeScreen(nav) }}
+    composable(BACKUP_HOME_ROUTE) { BackupHomeScreen(nav) }
+}

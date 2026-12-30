@@ -503,6 +503,88 @@ function homePage(hasCommunity) {
 }
 __name(homePage, "homePage");
 
+// src/owner/code.ts
+var BEARER = "Bearer ";
+async function requireOwnerCode(request, env) {
+  const authorization = request.headers.get("Authorization") ?? "";
+  const attempt = authorization.startsWith(BEARER) ? authorization.slice(BEARER.length) : "";
+  const setup = env.SETUP.getByName("setup");
+  const outcome = await setup.signIn(request.headers.get("CF-Connecting-IP") ?? "unknown", attempt);
+  if (outcome === "limited") {
+    throw new HttpError(429, "too many wrong codes, try again in a while");
+  }
+  if (outcome === "wrong") {
+    throw new HttpError(403, "that is not the owner code");
+  }
+}
+__name(requireOwnerCode, "requireOwnerCode");
+
+// src/owner/communities.ts
+var COMMUNITIES_PATH = "/owner/communities";
+var ONE_COMMUNITY = /^\/owner\/communities\/([\w-]{22})\/(delete|keep|backup)$/;
+async function listed(env) {
+  const registered = await env.SETUP.getByName("setup").communities();
+  const communities = await Promise.all(
+    registered.map(async ({ id, name }) => {
+      const community = env.COMMUNITY.getByName(id);
+      const { members } = await community.summary();
+      const deletesAt = await community.deletesAt() ?? void 0;
+      const copyAskedBy = (await community.backupRequest())?.by;
+      return { id, name, members, isCopy: await community.isCopy(), deletesAt, copyAskedBy };
+    })
+  );
+  return json({ communities });
+}
+__name(listed, "listed");
+async function sentFields(request) {
+  const body = await readBody(request, JSON_BODY_MAX_BYTES);
+  return body.length === 0 ? {} : parseObject(body);
+}
+__name(sentFields, "sentFields");
+async function remove({ request, env, entry }) {
+  const { by } = await sentFields(request);
+  const outcome = await env.COMMUNITY.getByName(entry.id).requestDeletion({
+    id: entry.id,
+    origin: new URL(request.url).origin,
+    by: typeof by === "string" ? by : void 0
+  });
+  return json(outcome);
+}
+__name(remove, "remove");
+async function keep({ env, entry }) {
+  await env.COMMUNITY.getByName(entry.id).keep();
+  return json({ ok: true });
+}
+__name(keep, "keep");
+async function answerBackup({ request, env, entry }) {
+  const { approve } = await sentFields(request);
+  if (typeof approve !== "boolean") {
+    throw new HttpError(400, "approve must be true or false");
+  }
+  const community = env.COMMUNITY.getByName(entry.id);
+  if (await community.backupRequest() === null) {
+    throw new HttpError(404, "no backup waits for an answer");
+  }
+  await community.answerBackup(approve);
+  return json({ ok: true });
+}
+__name(answerBackup, "answerBackup");
+var ACTIONS = { delete: remove, keep, backup: answerBackup };
+async function handleCommunities(request, env) {
+  await requireOwnerCode(request, env);
+  const { pathname } = new URL(request.url);
+  if (pathname === COMMUNITIES_PATH && request.method === "GET") {
+    return listed(env);
+  }
+  const [, id, action] = ONE_COMMUNITY.exec(pathname) ?? [];
+  const entry = (await env.SETUP.getByName("setup").communities()).find((community) => community.id === id);
+  if (!entry || request.method !== "POST") {
+    throw new HttpError(404, "no such community");
+  }
+  return ACTIONS[action]({ request, env, entry });
+}
+__name(handleCommunities, "handleCommunities");
+
 // src/owner/pages.ts
 var BACK = '<p><a href="/owner">Back to the communities</a></p>';
 var SPLIT_LINK = `
@@ -566,11 +648,24 @@ function backupForm(row, request) {
 </form>`;
 }
 __name(backupForm, "backupForm");
+function dateOf(time) {
+  return new Date(time).toISOString().slice(0, 10);
+}
+__name(dateOf, "dateOf");
+function keepForm(row) {
+  if (row.deletesAt === null) return "";
+  return `<form method="post" action="/owner/keep">${idField(row.id)}
+<p>This community will be deleted on ${dateOf(row.deletesAt)}.</p>
+<button>Keep community</button>
+</form>`;
+}
+__name(keepForm, "keepForm");
 function communitySection(row) {
-  const created = new Date(row.createdAt).toISOString().slice(0, 10);
+  const created = dateOf(row.createdAt);
   return `<section>
 <h2>${escapeHtml(row.name)}</h2>
 <p>Created ${created}. ${row.summary.members} members, ${row.summary.admins} admins, ${row.summary.waiting} waiting.</p>
+${keepForm(row)}
 ${backupForm(row, row.backupRequest)}
 <form class="recover" method="post" action="/owner/recover">${idField(row.id)}
 <label>An old invite link of this community, or its community key<input data-link autocomplete="off" required></label>
@@ -579,7 +674,8 @@ ${backupForm(row, row.backupRequest)}
 </form>
 <form method="post" action="/owner/reset">${idField(row.id)}
 <label>Type the community name to delete everything it holds<input name="name" autocomplete="off" required></label>
-<button class="danger">Reset community</button>
+<p>If others are in it and there is no backup copy, it is deleted after 7 days.</p>
+<button class="danger">Delete community</button>
 </form>
 </section>`;
 }
@@ -617,7 +713,6 @@ __name(recoveryPage, "recoveryPage");
 var COOKIE = "__Host-owner";
 var COMMUNITY_ID = /^[\w-]{22}$/;
 var SETUP_CODE_PATH = "/owner/setup-code";
-var BEARER = "Bearer ";
 async function formOf(request) {
   return new URLSearchParams(new TextDecoder().decode(await readBody(request, JSON_BODY_MAX_BYTES)));
 }
@@ -661,7 +756,12 @@ async function listCommunities(env) {
   return Promise.all(
     registered.map(async (entry) => {
       const community = env.COMMUNITY.getByName(entry.id);
-      return { ...entry, summary: await community.summary(), backupRequest: await community.backupRequest() };
+      return {
+        ...entry,
+        summary: await community.summary(),
+        backupRequest: await community.backupRequest(),
+        deletesAt: await community.deletesAt()
+      };
     })
   );
 }
@@ -690,21 +790,26 @@ async function recover(request, env) {
   return recoveryPage({ origin: new URL(request.url).origin, id: entry.id, name: entry.name, code });
 }
 __name(recover, "recover");
-async function answerBackup(request, env) {
+async function answerBackup2(request, env) {
   const form = await formOf(request);
   const entry = await registeredCommunity(env, form);
   await env.COMMUNITY.getByName(entry.id).answerBackup(form.get("answer") === "yes");
   return redirectToOwner();
 }
-__name(answerBackup, "answerBackup");
+__name(answerBackup2, "answerBackup");
+async function keep2(request, env) {
+  const entry = await registeredCommunity(env, await formOf(request));
+  await env.COMMUNITY.getByName(entry.id).keep();
+  return redirectToOwner();
+}
+__name(keep2, "keep");
 async function reset(request, env) {
   const form = await formOf(request);
   const entry = await registeredCommunity(env, form);
   if (form.get("name") !== entry.name) {
     throw new HttpError(400, "The name did not match, so nothing was deleted.");
   }
-  await env.COMMUNITY.getByName(entry.id).reset();
-  await env.SETUP.getByName("setup").forget(entry.id);
+  await env.COMMUNITY.getByName(entry.id).requestDeletion({ id: entry.id, origin: new URL(request.url).origin });
   return redirectToOwner();
 }
 __name(reset, "reset");
@@ -721,9 +826,11 @@ async function signedIn(request, env, method, pathname) {
     case "/owner/recover":
       return recover(request, env);
     case "/owner/backup":
-      return answerBackup(request, env);
+      return answerBackup2(request, env);
     case "/owner/reset":
       return reset(request, env);
+    case "/owner/keep":
+      return keep2(request, env);
     case "/owner/sign-out":
       return redirectToOwner(cookie("", 0));
     default:
@@ -749,22 +856,17 @@ async function issueSetupCode(request, env) {
   if (request.method !== "POST") {
     throw new HttpError(405, "method not allowed here");
   }
-  const authorization = request.headers.get("Authorization") ?? "";
-  const attempt = authorization.startsWith(BEARER) ? authorization.slice(BEARER.length) : "";
-  const setup = env.SETUP.getByName("setup");
-  const outcome = await setup.signIn(request.headers.get("CF-Connecting-IP") ?? "unknown", attempt);
-  if (outcome === "limited") {
-    throw new HttpError(429, "too many wrong codes, try again in a while");
-  }
-  if (outcome === "wrong") {
-    throw new HttpError(403, "that is not the owner code");
-  }
-  return json({ code: await setup.issueCode() });
+  await requireOwnerCode(request, env);
+  return json({ code: await env.SETUP.getByName("setup").issueCode() });
 }
 __name(issueSetupCode, "issueSetupCode");
 async function handleOwner(request, env) {
-  if (new URL(request.url).pathname === SETUP_CODE_PATH) {
+  const { pathname } = new URL(request.url);
+  if (pathname === SETUP_CODE_PATH) {
     return issueSetupCode(request, env);
+  }
+  if (pathname === COMMUNITIES_PATH || pathname.startsWith(`${COMMUNITIES_PATH}/`)) {
+    return handleCommunities(request, env);
   }
   if (!env.OWNER_CODE) {
     return notConfiguredPage();
@@ -784,10 +886,15 @@ __name(handleOwner, "handleOwner");
 import { DurableObject } from "cloudflare:workers";
 
 // src/community/cleanup.ts
-async function scheduleCleanup(state) {
-  if (await state.storage.getAlarm() === null) {
-    await state.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
+async function alarmBy(state, time) {
+  const pending = await state.storage.getAlarm();
+  if (pending === null || pending > time) {
+    await state.storage.setAlarm(time);
   }
+}
+__name(alarmBy, "alarmBy");
+async function scheduleCleanup(state) {
+  await alarmBy(state, Date.now() + CLEANUP_INTERVAL_MS);
 }
 __name(scheduleCleanup, "scheduleCleanup");
 function holdsExpirable(sql) {
@@ -903,8 +1010,137 @@ function dropGuestsOf(sql, memberKey) {
 }
 __name(dropGuestsOf, "dropGuestsOf");
 
+// src/community/wake.ts
+async function wake(env, pushAddress, urgent) {
+  if (!env.RELAY_URL) {
+    return;
+  }
+  try {
+    const response = await fetch(new URL("/wake", env.RELAY_URL), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(urgent ? { pushAddress, urgent } : { pushAddress }),
+      signal: AbortSignal.timeout(3e3)
+    });
+    if (!response.ok) {
+      console.error("push relay refused the wake-up", response.status);
+    }
+  } catch (error) {
+    console.error("push relay unreachable", error instanceof Error ? error.name : "unknown error");
+  }
+}
+__name(wake, "wake");
+
+// src/community/schema.ts
+var STATEMENTS = [
+  "CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL)",
+  // role is 'admin', 'member' or 'pending' (asked to join, not yet approved)
+  `CREATE TABLE IF NOT EXISTS members (
+    public_key TEXT PRIMARY KEY,
+    role TEXT NOT NULL,
+    profile TEXT NOT NULL,
+    token_hash TEXT,
+    push_address TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipient TEXT NOT NULL,
+    body BLOB NOT NULL,
+    received_at INTEGER NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS messages_by_recipient ON messages (recipient, id)",
+  `CREATE TABLE IF NOT EXISTS mailbox_rate (
+    recipient TEXT PRIMARY KEY,
+    minute INTEGER NOT NULL,
+    sent INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS key_packages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner TEXT NOT NULL,
+    data TEXT NOT NULL
+  )`,
+  "CREATE INDEX IF NOT EXISTS key_packages_by_owner ON key_packages (owner, id)",
+  // Handed out again and again when no ordinary package is left; one per member.
+  "CREATE TABLE IF NOT EXISTS last_resort_key_packages (owner TEXT PRIMARY KEY, data TEXT NOT NULL)",
+  // Takes of one member's packages by one taker in one hour; taker is a member key or 'token'.
+  `CREATE TABLE IF NOT EXISTS key_package_takes (
+    owner TEXT NOT NULL,
+    taker TEXT NOT NULL,
+    hour INTEGER NOT NULL,
+    taken INTEGER NOT NULL,
+    PRIMARY KEY (owner, taker)
+  )`,
+  // A member's loan of a mailbox. guest_key and token_hash are set when the guest uses the pass.
+  `CREATE TABLE IF NOT EXISTS guests (
+    pass_hash TEXT PRIMARY KEY,
+    member_key TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    guest_key TEXT,
+    token_hash TEXT
+  )`,
+  "CREATE INDEX IF NOT EXISTS guests_by_guest ON guests (guest_key)",
+  // Signed admin decisions, in order; seq counts from 0. See records.ts.
+  `CREATE TABLE IF NOT EXISTS admin_records (
+    seq INTEGER PRIMARY KEY,
+    action TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    signer TEXT NOT NULL,
+    data TEXT NOT NULL DEFAULT '',
+    signature TEXT NOT NULL
+  )`,
+  "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
+  // Who stored a file and how big it is, for the quotas; apart from files so old data needs no migration.
+  "CREATE TABLE IF NOT EXISTS file_owners (file_id TEXT PRIMARY KEY, owner TEXT NOT NULL, size INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS file_owners_by_owner ON file_owners (owner)",
+  `CREATE TABLE IF NOT EXISTS file_chunks (
+    file_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    data BLOB NOT NULL,
+    PRIMARY KEY (file_id, seq)
+  )`
+];
+function createTables(sql) {
+  for (const statement of STATEMENTS) {
+    sql.exec(statement);
+  }
+}
+__name(createTables, "createTables");
+
+// src/community/owner.ts
+var RECOVERY_HASH = "recovery_hash";
+function count(sql, where) {
+  return sql.exec(`SELECT count(*) AS total FROM members WHERE ${where}`).one().total;
+}
+__name(count, "count");
+function summarize(sql) {
+  return {
+    members: count(sql, "role IN ('member', 'admin')"),
+    admins: count(sql, "role = 'admin'"),
+    waiting: count(sql, "role = 'pending'")
+  };
+}
+__name(summarize, "summarize");
+async function issueRecovery(sql) {
+  const code = randomToken(16);
+  const hash = toBase64Url(await sha256(new TextEncoder().encode(code)));
+  sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", RECOVERY_HASH, hash);
+  return code;
+}
+__name(issueRecovery, "issueRecovery");
+var DELETED_MARK = "deleted";
+async function wipe(state) {
+  for (const socket of state.getWebSockets()) {
+    socket.close(1e3, "community removed");
+  }
+  await state.storage.deleteAlarm();
+  await state.storage.deleteAll();
+  createTables(state.storage.sql);
+  state.storage.sql.exec("INSERT INTO meta (name, value) VALUES (?, '1')", DELETED_MARK);
+}
+__name(wipe, "wipe");
+
 // src/community/records.ts
-var ACTIONS = ["approve", "remove", "make-admin", "remove-admin", "bootstrap", "add-backup"];
+var ACTIONS2 = ["approve", "remove", "make-admin", "remove-admin", "bootstrap", "add-backup"];
 var DATA_MAX_CHARS = 8192;
 var SIGNATURE_PATTERN = /^[\w-]{86}$/;
 var COMMUNITY_IN_PATH = /^\/c\/([\w-]{22})/;
@@ -934,8 +1170,8 @@ function wholeNumber(value) {
 }
 __name(wholeNumber, "wholeNumber");
 function knownAction(value) {
-  if (typeof value !== "string" || !ACTIONS.includes(value)) {
-    throw new HttpError(400, `record action must be one of ${ACTIONS.join(", ")}`);
+  if (typeof value !== "string" || !ACTIONS2.includes(value)) {
+    throw new HttpError(400, `record action must be one of ${ACTIONS2.join(", ")}`);
   }
   return value;
 }
@@ -972,8 +1208,8 @@ function parseRecord(value) {
 __name(parseRecord, "parseRecord");
 var ORIGIN_ID = "origin_id";
 function signedCommunityId(call) {
-  const stored = call.sql.exec("SELECT value FROM meta WHERE name = ?", ORIGIN_ID).toArray()[0]?.value;
-  return stored ?? COMMUNITY_IN_PATH.exec(new URL(call.request.url).pathname)?.[1] ?? "";
+  const stored2 = call.sql.exec("SELECT value FROM meta WHERE name = ?", ORIGIN_ID).toArray()[0]?.value;
+  return stored2 ?? COMMUNITY_IN_PATH.exec(new URL(call.request.url).pathname)?.[1] ?? "";
 }
 __name(signedCommunityId, "signedCommunityId");
 async function signatureHolds(call, record, communityId = signedCommunityId(call)) {
@@ -1042,6 +1278,98 @@ function refuseFounderChange(sql, member, target) {
 }
 __name(refuseFounderChange, "refuseFounderChange");
 
+// src/community/deletion.ts
+var DELETES_AT = "deletes_at";
+var DELETED_BY = "deleted_by";
+var COMMUNITY_ID2 = "community_id";
+var NOTICE_MS = 7 * 24 * 60 * 60 * 1e3;
+function stored(sql, name) {
+  return sql.exec("SELECT value FROM meta WHERE name = ?", name).toArray()[0]?.value;
+}
+__name(stored, "stored");
+function store(sql, name, value) {
+  sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", name, value);
+}
+__name(store, "store");
+function plannedDeletion(sql) {
+  const at = stored(sql, DELETES_AT);
+  return at === void 0 ? null : { at: Number(at), by: stored(sql, DELETED_BY) };
+}
+__name(plannedDeletion, "plannedDeletion");
+function keepCommunity(sql) {
+  sql.exec("DELETE FROM meta WHERE name IN (?, ?)", DELETES_AT, DELETED_BY);
+}
+__name(keepCommunity, "keepCommunity");
+function losesNothing(sql, request) {
+  if (summarize(sql).members <= 1) return true;
+  const backup = sql.exec("SELECT data FROM admin_records WHERE action = 'add-backup' ORDER BY seq DESC LIMIT 1").toArray()[0]?.data;
+  if (backup === `${request.origin}/c/${request.id}`) return false;
+  return backup !== void 0 || stored(sql, ORIGIN_ID) !== void 0;
+}
+__name(losesNothing, "losesNothing");
+async function deleteCommunity(state, env) {
+  const id = stored(state.storage.sql, COMMUNITY_ID2);
+  await env.SETUP.getByName("setup").forget(id);
+  await wipe(state);
+}
+__name(deleteCommunity, "deleteCommunity");
+async function wakeMembers(sql, env) {
+  const rows = sql.exec("SELECT push_address FROM members WHERE role != 'pending' AND push_address IS NOT NULL").toArray();
+  await Promise.all(rows.map((row) => wake(env, row.push_address, false)));
+}
+__name(wakeMembers, "wakeMembers");
+async function requestDeletion(state, env, request) {
+  const sql = state.storage.sql;
+  store(sql, COMMUNITY_ID2, request.id);
+  if (losesNothing(sql, request)) {
+    await deleteCommunity(state, env);
+    return { deleted: true };
+  }
+  const planned = plannedDeletion(sql);
+  if (planned !== null) return { deletesAt: planned.at };
+  const deletesAt = Date.now() + NOTICE_MS;
+  store(sql, DELETES_AT, String(deletesAt));
+  const role = request.by === void 0 ? null : roleOf(sql, request.by);
+  if (role === "admin" || role === "member") {
+    store(sql, DELETED_BY, request.by);
+  }
+  await alarmBy(state, deletesAt);
+  await wakeMembers(sql, env);
+  return { deletesAt };
+}
+__name(requestDeletion, "requestDeletion");
+
+// src/community/logo.ts
+var LOGO = `<svg class="logo" viewBox="0 0 875 909" aria-hidden="true"><g transform="matrix(1 0 0 -1 0 909)">
+<path fill="#03918D" d="M434 904 c-14 -23 -37 -41 -68 -53 -42 -17 -72 -40 -86 -65 -17 -30 -16 -72 0 -106 3 -6 3 -7 3 -11 -1 -2 -1 -10 -1 -16 l1 -11 -4 2 c-2 0 -7 1 -11 2 -4 1 -11 3 -17 6 -51 24 -114 9 -148 -35 -10 -14 -17 -26 -27 -53 -18 -45 -37 -73 -62 -88 -17 -10 -16 -9 -5 -18 28 -26 41 -48 58 -97 17 -51 39 -77 81 -94 23 -9 60 -13 86 -9 4 1 14 1 23 2 12 1 17 1 21 3 7 3 7 3 7 -3 0 -4 -1 -7 -3 -11 -19 -34 -25 -73 -16 -103 12 -37 36 -59 88 -80 43 -17 63 -32 78 -58 6 -10 7 -10 12 -1 16 28 33 40 86 62 39 17 61 35 75 63 16 32 12 80 -10 116 -5 8 -6 19 -1 17 5 -3 15 -5 24 -5 5 0 14 -1 20 -1 37 -6 71 -1 102 13 34 17 53 43 69 91 15 46 29 69 57 93 12 11 12 9 -5 20 -23 15 -42 41 -57 76 -19 48 -28 64 -44 79 -38 35 -94 43 -139 20 -4 -2 -10 -4 -13 -5 -4 -1 -9 -2 -11 -3 -4 -1 -4 -1 -3 4 1 6 1 18 0 22 -1 3 -1 4 1 8 17 30 19 74 5 104 -14 30 -33 44 -90 71 -36 16 -50 27 -65 49 -6 9 -7 10 -11 3z M186 783 c-39 -11 -51 -58 -22 -86 10 -9 20 -13 44 -18 24 -4 35 -8 51 -17 13 -7 14 -7 10 7 -1 4 -4 16 -6 26 -9 46 -14 62 -28 75 -13 13 -32 18 -49 13z M667 783 c-28 -6 -41 -28 -52 -84 -2 -8 -4 -20 -6 -27 -4 -16 -3 -18 3 -13 14 9 34 17 59 21 24 4 35 9 45 19 34 38 0 96 -49 84z M264 249 c-12 -6 -32 -10 -55 -11 -27 -2 -34 -3 -45 -10 -45 -30 -17 -103 34 -89 24 6 34 19 53 64 4 11 11 26 14 33 8 17 8 17 -1 13z M607 250 c-1 0 1 -5 4 -11 2 -6 8 -20 13 -32 18 -43 25 -54 43 -64 49 -26 92 38 53 78 -10 11 -23 15 -52 17 -23 1 -43 6 -59 12 -1 1 -2 1 -2 0z"/>
+<path fill="#FDE504" d="M430 851 c-15 -6 -21 -25 -14 -46 2 -5 5 -14 8 -22 3 -7 7 -19 9 -25 5 -14 6 -14 10 0 2 5 7 17 10 27 9 22 11 31 11 40 -1 19 -18 31 -34 26z M370 807 c-22 -5 -26 -33 -6 -41 2 -1 8 -2 14 -3 16 -3 28 -8 38 -16 7 -5 7 -3 4 9 -9 33 -32 55 -50 51z M495 807 c-16 -6 -30 -25 -38 -50 -4 -13 -3 -15 5 -9 11 7 23 13 37 15 14 2 22 7 25 14 8 17 -11 35 -29 30z M186 783 c-39 -11 -51 -58 -22 -86 10 -9 20 -13 44 -18 24 -4 35 -8 51 -17 13 -7 14 -7 10 7 -1 4 -4 16 -6 26 -9 46 -14 62 -28 75 -13 13 -32 18 -49 13z M667 783 c-28 -6 -41 -28 -52 -84 -2 -8 -4 -20 -6 -27 -4 -16 -3 -18 3 -13 14 9 34 17 59 21 24 4 35 9 45 19 34 38 0 96 -49 84z M430 734 c-18 -3 -34 -15 -42 -31 l-4 -8 -2 3 c-2 2 -6 6 -10 8 -39 27 -89 0 -89 -50 l0 -14 -4 2 c-56 19 -103 -42 -68 -89 l5 -5 -7 -2 c-45 -11 -58 -67 -22 -94 l5 -3 -8 -8 c-31 -31 -17 -85 25 -93 12 -2 11 -2 8 -6 -18 -24 -12 -60 13 -76 13 -8 34 -11 48 -5 3 1 6 2 6 2 1 0 1 -4 1 -8 -1 -52 58 -79 94 -43 l6 6 3 -7 c20 -42 80 -42 100 -1 l4 8 4 -4 c34 -39 95 -13 95 39 0 11 0 11 3 10 13 -7 34 -7 49 1 27 14 35 50 17 76 -4 6 -4 7 2 7 44 3 63 61 30 94 l-8 8 4 3 c39 26 23 88 -23 95 l-5 0 3 3 c40 46 -12 115 -68 90 -2 0 -2 0 -2 2 2 4 2 20 1 27 -12 44 -63 61 -95 30 l-7 -6 -2 5 c-8 23 -35 38 -60 34z M114 542 c-12 -5 -17 -19 -11 -32 7 -14 26 -28 49 -35 11 -3 12 -2 6 6 -6 9 -11 19 -14 33 -5 26 -15 35 -30 28z M747 541 c-6 -3 -11 -12 -12 -23 -2 -14 -9 -30 -16 -39 -4 -4 -3 -6 1 -5 29 6 55 26 57 44 2 17 -15 30 -30 23z M75 485 c-28 -7 -30 -39 -4 -49 11 -4 20 -3 48 8 9 3 22 8 29 10 9 2 14 4 14 5 0 2 -1 2 -20 8 -8 2 -20 7 -27 10 -20 8 -31 10 -40 8z M781 483 c-4 -1 -13 -4 -21 -8 -14 -5 -29 -10 -39 -13 -8 -2 -6 -4 8 -8 6 -2 19 -6 29 -10 38 -14 53 -13 62 5 12 23 -12 42 -39 34z M151 443 c-42 -14 -62 -42 -43 -61 15 -16 31 -7 36 20 3 15 7 25 15 36 6 9 5 10 -8 5z M716 445 c-1 -1 1 -4 3 -6 7 -9 12 -21 15 -38 5 -24 21 -33 35 -20 20 19 -2 50 -43 62 -9 3 -10 3 -10 2z M264 249 c-12 -6 -32 -10 -55 -11 -27 -2 -34 -3 -45 -10 -45 -30 -17 -103 34 -89 24 6 34 19 53 64 4 11 11 26 14 33 8 17 8 17 -1 13z M607 250 c-1 0 1 -5 4 -11 2 -6 8 -20 13 -32 18 -43 25 -54 43 -64 49 -26 92 38 53 78 -10 11 -23 15 -52 17 -23 1 -43 6 -59 12 -1 1 -2 1 -2 0z M415 170 c-9 -7 -21 -11 -38 -14 -25 -5 -34 -24 -20 -38 21 -21 52 2 64 46 3 11 2 12 -6 6z M455 172 c-3 -8 13 -40 25 -52 19 -17 46 -10 46 12 0 14 -6 19 -27 24 -18 4 -26 7 -36 14 -7 4 -7 4 -8 2z M434 160 c-2 -6 -7 -20 -11 -31 -11 -30 -12 -40 -8 -51 7 -20 32 -24 44 -7 8 13 8 25 -4 55 -3 8 -7 21 -10 29 -6 18 -7 19 -11 5z"/>
+<path fill="#FB046B" d="M187 783 c-39 -9 -52 -56 -24 -85 10 -10 21 -14 48 -19 21 -4 35 -9 51 -18 10 -6 10 -5 7 8 -1 4 -4 17 -6 28 -7 37 -12 50 -19 62 -13 20 -35 30 -57 24z M667 783 c-15 -3 -28 -14 -36 -29 -7 -14 -10 -23 -20 -75 -2 -10 -4 -18 -5 -19 -1 -3 3 -3 8 0 15 10 30 15 55 20 30 5 39 9 50 24 29 38 -6 91 -52 79z M412 669 c-134 -16 -222 -159 -175 -285 61 -165 280 -190 378 -43 99 148 -26 350 -203 328z m-41 -69 c8 -4 14 -12 28 -36 20 -35 19 -39 -8 -60 -21 -15 -21 -15 -11 -33 14 -28 45 -59 72 -74 12 -6 13 -6 22 6 30 36 36 37 74 8 38 -29 42 -49 13 -80 -28 -31 -64 -33 -115 -7 -99 49 -177 175 -147 234 15 31 51 52 72 42z M264 249 c-13 -6 -31 -10 -56 -11 -21 -1 -29 -3 -39 -7 -54 -27 -22 -111 34 -91 20 8 32 23 49 67 4 8 10 22 13 29 7 16 7 16 -1 13z M607 250 c-1 0 0 -4 2 -8 4 -9 8 -17 17 -39 17 -42 28 -56 50 -64 45 -15 79 45 45 81 -11 12 -23 16 -53 18 -23 1 -40 5 -56 11 -3 1 -5 2 -5 1z"/>
+</g></svg>`;
+
+// src/community/link-page.ts
+var DOWNLOAD = "https://github.com/shourovrm/chirkut/releases/latest/download";
+var OPEN_IN_APP = `
+const kind = ["contact", "guest"].find((name) => location.hash.startsWith("#" + name + "=")) ?? "invite";
+document.getElementById(kind).hidden = false;
+const targets = { invite: "chirkut://join?link=", contact: "chirkut://contact?link=", guest: "chirkut://guest?link=" };
+document.getElementById("open").href = targets[kind] + encodeURIComponent(location.href);`;
+function linkPage(communityName2) {
+  const name = escapeHtml(communityName2);
+  const body = `<main>${LOGO}<div id="invite" hidden><h1>Join ${name}</h1>
+<p>A community on Chirkut, a private messenger.</p></div>
+<div id="contact" hidden><h1>New contact</h1>
+<p>Someone wants to chat with you on Chirkut, a private messenger.</p></div>
+<div id="guest" hidden><h1>Chat as a guest</h1>
+<p>Someone invited you to chat with them for a while on Chirkut, a private messenger.</p></div>
+<p><a class="open" id="open" href="#">Open in Chirkut</a></p>
+<p>No Chirkut yet?</p>
+<p><a class="get" href="${DOWNLOAD}/chirkut-arm64-v8a.apk">Most phones (v8a)</a></p>
+<p><a class="get" href="${DOWNLOAD}/chirkut-armeabi-v7a.apk">Older phones (32-bit)</a></p>
+<p>Then come back to this page.</p></main>`;
+  return pageWithScript("Chirkut", body, OPEN_IN_APP);
+}
+__name(linkPage, "linkPage");
+
 // src/community/name.ts
 function communityName(sql) {
   return sql.exec("SELECT value FROM meta WHERE name = 'name'").one().value;
@@ -1057,18 +1385,305 @@ async function renameCommunity(call, member) {
 }
 __name(renameCommunity, "renameCommunity");
 
+// src/community/invites.ts
+var INVITE_HASH = "invite_hash";
+var INVITE_SEPARATOR = ":";
+function describeCommunity(call) {
+  const name = communityName(call.sql);
+  if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
+    return linkPage(name);
+  }
+  return json({ name, inviteRequired: true });
+}
+__name(describeCommunity, "describeCommunity");
+function oneOf(value, name, allowed) {
+  if (typeof value !== "number" || !allowed.includes(value)) {
+    throw new HttpError(400, `${name} must be one of ${allowed.join(", ")}`);
+  }
+  return value;
+}
+__name(oneOf, "oneOf");
+function inviteTerms(body) {
+  if (body.length === 0) return { seconds: INVITE_DEFAULT_SECONDS, uses: 1 };
+  const { expiresInSeconds, uses = 1 } = parseObject(body);
+  return {
+    seconds: oneOf(expiresInSeconds, "expiresInSeconds", INVITE_LIFETIMES_SECONDS),
+    uses: oneOf(uses, "uses", INVITE_USES)
+  };
+}
+__name(inviteTerms, "inviteTerms");
+function storeInvite(sql, invite) {
+  const value = [invite.hash, invite.expiresAt, invite.usesLeft].join(INVITE_SEPARATOR);
+  sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", INVITE_HASH, value);
+}
+__name(storeInvite, "storeInvite");
+async function createInvite(call) {
+  const terms = inviteTerms(call.body);
+  const expiresAt = Date.now() + terms.seconds * 1e3;
+  const code = randomToken(16);
+  const hash = toBase64Url(await sha256(new TextEncoder().encode(code)));
+  storeInvite(call.sql, { hash, expiresAt, usesLeft: terms.uses });
+  return json({ inviteCode: code, expiresAt, uses: terms.uses }, 201);
+}
+__name(createInvite, "createInvite");
+function storedValue(sql, name) {
+  return sql.exec("SELECT value FROM meta WHERE name = ?", name).toArray()[0]?.value;
+}
+__name(storedValue, "storedValue");
+async function recoveryOpens(sql, codeHash) {
+  const hash = storedValue(sql, RECOVERY_HASH);
+  return hash !== void 0 && await sameSecret(hash, codeHash);
+}
+__name(recoveryOpens, "recoveryOpens");
+function inviteOpenedBy(sql, codeHash) {
+  const [hash, expiresAt, usesLeft = "1"] = (storedValue(sql, INVITE_HASH) ?? "").split(INVITE_SEPARATOR);
+  if (hash !== codeHash || !(Date.now() < Number(expiresAt))) return null;
+  return { hash, expiresAt: Number(expiresAt), usesLeft: Number(usesLeft) };
+}
+__name(inviteOpenedBy, "inviteOpenedBy");
+function useInvite(sql, invite) {
+  if (invite.usesLeft > 1) {
+    storeInvite(sql, { ...invite, usesLeft: invite.usesLeft - 1 });
+  } else {
+    sql.exec("DELETE FROM meta WHERE name = ?", INVITE_HASH);
+  }
+}
+__name(useInvite, "useInvite");
+async function join(call) {
+  const body = parseObject(call.body);
+  const code = textField(body, "inviteCode", 64);
+  const memberKey = keyField(body, "memberKey");
+  const profile = base64urlField(body, "profile", PROFILE_MAX_CHARS);
+  const codeHash = toBase64Url(await sha256(new TextEncoder().encode(code)));
+  const recovering = await recoveryOpens(call.sql, codeHash);
+  const invite = inviteOpenedBy(call.sql, codeHash);
+  if (!recovering && !invite) {
+    throw new HttpError(403, "the invite code is wrong, already used or expired");
+  }
+  if (roleOf(call.sql, memberKey) !== null) {
+    throw new HttpError(409, "that key is already a member or waiting");
+  }
+  const role = invite ? "pending" : "admin";
+  call.sql.exec("INSERT INTO members (public_key, role, profile) VALUES (?, ?, ?)", memberKey, role, profile);
+  if (invite) {
+    useInvite(call.sql, invite);
+    return json({ status: "waiting" }, 202);
+  }
+  call.sql.exec("DELETE FROM meta WHERE name = ?", RECOVERY_HASH);
+  return json({ status: "admin" }, 201);
+}
+__name(join, "join");
+
+// src/community/backup.ts
+var BACKUP_REQUEST = "backup_request";
+var BACKUP_APPROVED = "backup_approved";
+var ADDRESS_PATTERN = /^https:\/\/[^/\s#?]+\/c\/[\w-]{22}$/;
+var INVITE_VALUE_PATTERN = /^[\w-]{43}:\d+(:\d+)?$/;
+var KEY_PATTERN2 = /^[\w-]{43}$/;
+var MIRROR_MAX_BYTES = 1024 * 1024;
+function storedValue2(sql, name) {
+  return sql.exec("SELECT value FROM meta WHERE name = ?", name).toArray()[0]?.value;
+}
+__name(storedValue2, "storedValue");
+function countAdmins(sql) {
+  return sql.exec("SELECT count(*) AS total FROM members WHERE role = 'admin'").one().total;
+}
+__name(countAdmins, "countAdmins");
+function pendingBackup(sql) {
+  const stored2 = storedValue2(sql, BACKUP_REQUEST);
+  return stored2 === void 0 ? null : JSON.parse(stored2);
+}
+__name(pendingBackup, "pendingBackup");
+function decideBackup(sql, approve) {
+  const request = pendingBackup(sql);
+  if (request === null) {
+    throw new HttpError(404, "no backup waits for an answer");
+  }
+  sql.exec("DELETE FROM meta WHERE name = ?", BACKUP_REQUEST);
+  if (approve) {
+    sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", BACKUP_APPROVED, request.address);
+  }
+}
+__name(decideBackup, "decideBackup");
+function requestBackup(call, member) {
+  const address = parseObject(call.body).address;
+  if (typeof address !== "string" || !ADDRESS_PATTERN.test(address)) {
+    throw new HttpError(400, "address must be https://host/c/{community}");
+  }
+  const ending = plannedDeletion(call.sql) !== null;
+  if (!ending && countAdmins(call.sql) < 2 || nextSeq(call.sql) === 0) {
+    throw new HttpError(409, "a backup needs at least two admins and the signed records");
+  }
+  if (ending) {
+    call.sql.exec("DELETE FROM meta WHERE name = ?", BACKUP_REQUEST);
+    call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", BACKUP_APPROVED, address);
+    return json({ status: "approved" }, 202);
+  }
+  const request = { address, by: member.publicKey };
+  call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", BACKUP_REQUEST, JSON.stringify(request));
+  call.sql.exec("DELETE FROM meta WHERE name = ?", BACKUP_APPROVED);
+  return json({ status: "waiting" }, 202);
+}
+__name(requestBackup, "requestBackup");
+function backupStatus(call) {
+  const approved = storedValue2(call.sql, BACKUP_APPROVED);
+  if (approved !== void 0) return json({ status: "approved", address: approved });
+  const request = pendingBackup(call.sql);
+  return request === null ? json({ status: "none" }) : json({ status: "waiting", address: request.address });
+}
+__name(backupStatus, "backupStatus");
+function keyList(text) {
+  const keys = text === "" ? [] : text.split(",");
+  if (!keys.every((key) => KEY_PATTERN2.test(key))) {
+    throw new HttpError(400, "bootstrap data must list keys");
+  }
+  return keys;
+}
+__name(keyList, "keyList");
+function checkGenesis(call, record) {
+  if (nextSeq(call.sql) !== 0 || countAdmins(call.sql) !== 1) {
+    throw new HttpError(409, "the first record is only taken from a community with one admin and no records");
+  }
+  if (record.seq !== 0 || record.subject !== record.signer) {
+    throw new HttpError(400, "the first record must make its signer an admin");
+  }
+}
+__name(checkGenesis, "checkGenesis");
+function checkBootstrap(call, record) {
+  if (nextSeq(call.sql) !== 0) {
+    throw new HttpError(409, "the community has records already");
+  }
+  const [admins, members, ...extra] = record.data.split("|");
+  if (record.seq !== 0 || record.subject !== record.signer || members === void 0 || extra.length > 0) {
+    throw new HttpError(400, "a bootstrap record is number 0, for its signer, and lists admins and members");
+  }
+  if (!keyList(admins).includes(record.signer)) {
+    throw new HttpError(400, "a bootstrap record must list its signer among the admins");
+  }
+  keyList(members);
+}
+__name(checkBootstrap, "checkBootstrap");
+function checkBackup(call, record) {
+  if (record.subject !== record.signer) {
+    throw new HttpError(400, "a backup record is for its signer");
+  }
+  if (record.data !== storedValue2(call.sql, BACKUP_APPROVED)) {
+    throw new HttpError(403, "the owner of this server has not approved that backup");
+  }
+}
+__name(checkBackup, "checkBackup");
+async function addRecord(call, member) {
+  const record = await checkedRecord(call, member, parseObject(call.body).record);
+  if (record.action === "make-admin") {
+    checkGenesis(call, record);
+  } else if (record.action === "bootstrap") {
+    checkBootstrap(call, record);
+  } else if (record.action === "add-backup") {
+    checkBackup(call, record);
+  } else {
+    throw new HttpError(400, "this record is sent with the decision it belongs to");
+  }
+  keepRecord(call.sql, record);
+  if (record.action === "add-backup") {
+    call.sql.exec("DELETE FROM meta WHERE name = ?", BACKUP_APPROVED);
+  }
+  return json({ ok: true }, 201);
+}
+__name(addRecord, "addRecord");
+function mirroredMember(item) {
+  const fields = typeof item === "object" && item !== null ? item : {};
+  if (fields.role !== "admin" && fields.role !== "member") {
+    throw new HttpError(400, "a role is admin or member");
+  }
+  return { key: keyField(fields, "key"), role: fields.role, profile: base64urlValue(fields.profile, "profile", PROFILE_MAX_CHARS) };
+}
+__name(mirroredMember, "mirroredMember");
+function mirroredMembers(value) {
+  if (!Array.isArray(value) || value.length === 0) {
+    throw new HttpError(400, "members must be a list");
+  }
+  return value.map(mirroredMember);
+}
+__name(mirroredMembers, "mirroredMembers");
+async function newMirroredRecords(call, value, communityId) {
+  if (!Array.isArray(value)) {
+    throw new HttpError(400, "records must be a list");
+  }
+  const records = value.map(parseRecord);
+  const held = call.sql.exec("SELECT signature FROM admin_records ORDER BY seq").toArray();
+  if (records.length < held.length) {
+    throw new HttpError(409, "the records are fewer than the ones held here");
+  }
+  for (const [seq, record] of records.entries()) {
+    const continues = record.seq === seq && (seq >= held.length || held[seq].signature === record.signature);
+    if (!continues || !await signatureHolds(call, record, communityId)) {
+      throw new HttpError(409, "the records do not continue the ones held here");
+    }
+  }
+  return records.slice(held.length);
+}
+__name(newMirroredRecords, "newMirroredRecords");
+function replaceMembers(call, members) {
+  for (const listed2 of members) {
+    call.sql.exec(
+      "INSERT INTO members (public_key, role, profile) VALUES (?, ?, ?) ON CONFLICT (public_key) DO UPDATE SET role = excluded.role, profile = excluded.profile",
+      listed2.key,
+      listed2.role,
+      listed2.profile
+    );
+  }
+  const kept = members.map((listed2) => listed2.key);
+  const marks = kept.map(() => "?").join(", ");
+  call.sql.exec(`DELETE FROM messages WHERE recipient NOT IN (${marks})`, ...kept);
+  call.sql.exec(`DELETE FROM members WHERE public_key NOT IN (${marks})`, ...kept);
+}
+__name(replaceMembers, "replaceMembers");
+function originalId(call, sent) {
+  if (typeof sent !== "string" || !/^[\w-]{22}$/.test(sent)) {
+    throw new HttpError(400, "community must be the 22 character community id");
+  }
+  if (signedCommunityId(call) !== sent && nextSeq(call.sql) > 0) {
+    throw new HttpError(409, "this server holds another community under that address");
+  }
+  return sent;
+}
+__name(originalId, "originalId");
+async function mirror(call, member) {
+  const body = parseObject(call.body);
+  const members = mirroredMembers(body.members);
+  const communityId = originalId(call, body.community);
+  const added = await newMirroredRecords(call, body.records, communityId);
+  const invite = body.invite;
+  if (invite !== void 0 && (typeof invite !== "string" || !INVITE_VALUE_PATTERN.test(invite))) {
+    throw new HttpError(400, "invite is not an invite value");
+  }
+  if (!members.some((listed2) => listed2.key === member.publicKey && listed2.role === "admin")) {
+    throw new HttpError(409, "the list must keep the admin who sends it");
+  }
+  call.state.storage.transactionSync(() => {
+    call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", ORIGIN_ID, communityId);
+    replaceMembers(call, members);
+    added.forEach((record) => keepRecord(call.sql, record));
+    if (invite !== void 0) {
+      call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", INVITE_HASH, invite);
+    }
+  });
+  return json({ ok: true });
+}
+__name(mirror, "mirror");
+
 // src/community/members.ts
 function roleOf(sql, publicKey) {
   const rows = sql.exec("SELECT role FROM members WHERE public_key = ?", publicKey).toArray();
   return rows[0]?.role ?? null;
 }
 __name(roleOf, "roleOf");
-function countAdmins(sql) {
+function countAdmins2(sql) {
   return sql.exec("SELECT count(*) AS total FROM members WHERE role = 'admin'").one().total;
 }
-__name(countAdmins, "countAdmins");
+__name(countAdmins2, "countAdmins");
 function requireAnotherAdmin(sql) {
-  if (countAdmins(sql) <= 1) {
+  if (countAdmins2(sql) <= 1) {
     throw new HttpError(409, "a community must keep at least one admin");
   }
 }
@@ -1078,11 +1693,13 @@ function listMembers(call, member) {
   const members = rows.filter((row) => row.role !== "pending").map((row) => ({ key: row.public_key, role: row.role, profile: row.profile }));
   const records = listRecords(call.sql);
   const name = communityName(call.sql);
+  const deletion = plannedDeletion(call.sql) ?? void 0;
   if (member.role !== "admin") {
-    return json({ name, members, records });
+    return json({ name, members, records, deletion });
   }
   const waiting = rows.filter((row) => row.role === "pending").map((row) => ({ key: row.public_key, profile: row.profile }));
-  return json({ name, members, waiting, records });
+  const copyAskedBy = pendingBackup(call.sql)?.by;
+  return json({ name, members, waiting, records, deletion, copyAskedBy });
 }
 __name(listMembers, "listMembers");
 async function approveMember(call, member) {
@@ -1229,431 +1846,13 @@ async function holdsDeliveryToken(call, memberKey) {
     return false;
   }
   const rows = call.sql.exec("SELECT token_hash FROM members WHERE public_key = ? AND role != 'pending'", memberKey).toArray();
-  const stored = rows[0]?.token_hash ?? guestTokenHash(call.sql, memberKey);
-  if (!stored) {
+  const stored2 = rows[0]?.token_hash ?? guestTokenHash(call.sql, memberKey);
+  if (!stored2) {
     return false;
   }
-  return toBase64Url(await sha256(fromBase64Url(token))) === stored;
+  return toBase64Url(await sha256(fromBase64Url(token))) === stored2;
 }
 __name(holdsDeliveryToken, "holdsDeliveryToken");
-
-// src/community/logo.ts
-var LOGO = `<svg class="logo" viewBox="0 0 875 909" aria-hidden="true"><g transform="matrix(1 0 0 -1 0 909)">
-<path fill="#03918D" d="M434 904 c-14 -23 -37 -41 -68 -53 -42 -17 -72 -40 -86 -65 -17 -30 -16 -72 0 -106 3 -6 3 -7 3 -11 -1 -2 -1 -10 -1 -16 l1 -11 -4 2 c-2 0 -7 1 -11 2 -4 1 -11 3 -17 6 -51 24 -114 9 -148 -35 -10 -14 -17 -26 -27 -53 -18 -45 -37 -73 -62 -88 -17 -10 -16 -9 -5 -18 28 -26 41 -48 58 -97 17 -51 39 -77 81 -94 23 -9 60 -13 86 -9 4 1 14 1 23 2 12 1 17 1 21 3 7 3 7 3 7 -3 0 -4 -1 -7 -3 -11 -19 -34 -25 -73 -16 -103 12 -37 36 -59 88 -80 43 -17 63 -32 78 -58 6 -10 7 -10 12 -1 16 28 33 40 86 62 39 17 61 35 75 63 16 32 12 80 -10 116 -5 8 -6 19 -1 17 5 -3 15 -5 24 -5 5 0 14 -1 20 -1 37 -6 71 -1 102 13 34 17 53 43 69 91 15 46 29 69 57 93 12 11 12 9 -5 20 -23 15 -42 41 -57 76 -19 48 -28 64 -44 79 -38 35 -94 43 -139 20 -4 -2 -10 -4 -13 -5 -4 -1 -9 -2 -11 -3 -4 -1 -4 -1 -3 4 1 6 1 18 0 22 -1 3 -1 4 1 8 17 30 19 74 5 104 -14 30 -33 44 -90 71 -36 16 -50 27 -65 49 -6 9 -7 10 -11 3z M186 783 c-39 -11 -51 -58 -22 -86 10 -9 20 -13 44 -18 24 -4 35 -8 51 -17 13 -7 14 -7 10 7 -1 4 -4 16 -6 26 -9 46 -14 62 -28 75 -13 13 -32 18 -49 13z M667 783 c-28 -6 -41 -28 -52 -84 -2 -8 -4 -20 -6 -27 -4 -16 -3 -18 3 -13 14 9 34 17 59 21 24 4 35 9 45 19 34 38 0 96 -49 84z M264 249 c-12 -6 -32 -10 -55 -11 -27 -2 -34 -3 -45 -10 -45 -30 -17 -103 34 -89 24 6 34 19 53 64 4 11 11 26 14 33 8 17 8 17 -1 13z M607 250 c-1 0 1 -5 4 -11 2 -6 8 -20 13 -32 18 -43 25 -54 43 -64 49 -26 92 38 53 78 -10 11 -23 15 -52 17 -23 1 -43 6 -59 12 -1 1 -2 1 -2 0z"/>
-<path fill="#FDE504" d="M430 851 c-15 -6 -21 -25 -14 -46 2 -5 5 -14 8 -22 3 -7 7 -19 9 -25 5 -14 6 -14 10 0 2 5 7 17 10 27 9 22 11 31 11 40 -1 19 -18 31 -34 26z M370 807 c-22 -5 -26 -33 -6 -41 2 -1 8 -2 14 -3 16 -3 28 -8 38 -16 7 -5 7 -3 4 9 -9 33 -32 55 -50 51z M495 807 c-16 -6 -30 -25 -38 -50 -4 -13 -3 -15 5 -9 11 7 23 13 37 15 14 2 22 7 25 14 8 17 -11 35 -29 30z M186 783 c-39 -11 -51 -58 -22 -86 10 -9 20 -13 44 -18 24 -4 35 -8 51 -17 13 -7 14 -7 10 7 -1 4 -4 16 -6 26 -9 46 -14 62 -28 75 -13 13 -32 18 -49 13z M667 783 c-28 -6 -41 -28 -52 -84 -2 -8 -4 -20 -6 -27 -4 -16 -3 -18 3 -13 14 9 34 17 59 21 24 4 35 9 45 19 34 38 0 96 -49 84z M430 734 c-18 -3 -34 -15 -42 -31 l-4 -8 -2 3 c-2 2 -6 6 -10 8 -39 27 -89 0 -89 -50 l0 -14 -4 2 c-56 19 -103 -42 -68 -89 l5 -5 -7 -2 c-45 -11 -58 -67 -22 -94 l5 -3 -8 -8 c-31 -31 -17 -85 25 -93 12 -2 11 -2 8 -6 -18 -24 -12 -60 13 -76 13 -8 34 -11 48 -5 3 1 6 2 6 2 1 0 1 -4 1 -8 -1 -52 58 -79 94 -43 l6 6 3 -7 c20 -42 80 -42 100 -1 l4 8 4 -4 c34 -39 95 -13 95 39 0 11 0 11 3 10 13 -7 34 -7 49 1 27 14 35 50 17 76 -4 6 -4 7 2 7 44 3 63 61 30 94 l-8 8 4 3 c39 26 23 88 -23 95 l-5 0 3 3 c40 46 -12 115 -68 90 -2 0 -2 0 -2 2 2 4 2 20 1 27 -12 44 -63 61 -95 30 l-7 -6 -2 5 c-8 23 -35 38 -60 34z M114 542 c-12 -5 -17 -19 -11 -32 7 -14 26 -28 49 -35 11 -3 12 -2 6 6 -6 9 -11 19 -14 33 -5 26 -15 35 -30 28z M747 541 c-6 -3 -11 -12 -12 -23 -2 -14 -9 -30 -16 -39 -4 -4 -3 -6 1 -5 29 6 55 26 57 44 2 17 -15 30 -30 23z M75 485 c-28 -7 -30 -39 -4 -49 11 -4 20 -3 48 8 9 3 22 8 29 10 9 2 14 4 14 5 0 2 -1 2 -20 8 -8 2 -20 7 -27 10 -20 8 -31 10 -40 8z M781 483 c-4 -1 -13 -4 -21 -8 -14 -5 -29 -10 -39 -13 -8 -2 -6 -4 8 -8 6 -2 19 -6 29 -10 38 -14 53 -13 62 5 12 23 -12 42 -39 34z M151 443 c-42 -14 -62 -42 -43 -61 15 -16 31 -7 36 20 3 15 7 25 15 36 6 9 5 10 -8 5z M716 445 c-1 -1 1 -4 3 -6 7 -9 12 -21 15 -38 5 -24 21 -33 35 -20 20 19 -2 50 -43 62 -9 3 -10 3 -10 2z M264 249 c-12 -6 -32 -10 -55 -11 -27 -2 -34 -3 -45 -10 -45 -30 -17 -103 34 -89 24 6 34 19 53 64 4 11 11 26 14 33 8 17 8 17 -1 13z M607 250 c-1 0 1 -5 4 -11 2 -6 8 -20 13 -32 18 -43 25 -54 43 -64 49 -26 92 38 53 78 -10 11 -23 15 -52 17 -23 1 -43 6 -59 12 -1 1 -2 1 -2 0z M415 170 c-9 -7 -21 -11 -38 -14 -25 -5 -34 -24 -20 -38 21 -21 52 2 64 46 3 11 2 12 -6 6z M455 172 c-3 -8 13 -40 25 -52 19 -17 46 -10 46 12 0 14 -6 19 -27 24 -18 4 -26 7 -36 14 -7 4 -7 4 -8 2z M434 160 c-2 -6 -7 -20 -11 -31 -11 -30 -12 -40 -8 -51 7 -20 32 -24 44 -7 8 13 8 25 -4 55 -3 8 -7 21 -10 29 -6 18 -7 19 -11 5z"/>
-<path fill="#FB046B" d="M187 783 c-39 -9 -52 -56 -24 -85 10 -10 21 -14 48 -19 21 -4 35 -9 51 -18 10 -6 10 -5 7 8 -1 4 -4 17 -6 28 -7 37 -12 50 -19 62 -13 20 -35 30 -57 24z M667 783 c-15 -3 -28 -14 -36 -29 -7 -14 -10 -23 -20 -75 -2 -10 -4 -18 -5 -19 -1 -3 3 -3 8 0 15 10 30 15 55 20 30 5 39 9 50 24 29 38 -6 91 -52 79z M412 669 c-134 -16 -222 -159 -175 -285 61 -165 280 -190 378 -43 99 148 -26 350 -203 328z m-41 -69 c8 -4 14 -12 28 -36 20 -35 19 -39 -8 -60 -21 -15 -21 -15 -11 -33 14 -28 45 -59 72 -74 12 -6 13 -6 22 6 30 36 36 37 74 8 38 -29 42 -49 13 -80 -28 -31 -64 -33 -115 -7 -99 49 -177 175 -147 234 15 31 51 52 72 42z M264 249 c-13 -6 -31 -10 -56 -11 -21 -1 -29 -3 -39 -7 -54 -27 -22 -111 34 -91 20 8 32 23 49 67 4 8 10 22 13 29 7 16 7 16 -1 13z M607 250 c-1 0 0 -4 2 -8 4 -9 8 -17 17 -39 17 -42 28 -56 50 -64 45 -15 79 45 45 81 -11 12 -23 16 -53 18 -23 1 -40 5 -56 11 -3 1 -5 2 -5 1z"/>
-</g></svg>`;
-
-// src/community/link-page.ts
-var DOWNLOAD = "https://github.com/shourovrm/chirkut/releases/latest/download";
-var OPEN_IN_APP = `
-const kind = ["contact", "guest"].find((name) => location.hash.startsWith("#" + name + "=")) ?? "invite";
-document.getElementById(kind).hidden = false;
-const targets = { invite: "chirkut://join?link=", contact: "chirkut://contact?link=", guest: "chirkut://guest?link=" };
-document.getElementById("open").href = targets[kind] + encodeURIComponent(location.href);`;
-function linkPage(communityName2) {
-  const name = escapeHtml(communityName2);
-  const body = `<main>${LOGO}<div id="invite" hidden><h1>Join ${name}</h1>
-<p>A community on Chirkut, a private messenger.</p></div>
-<div id="contact" hidden><h1>New contact</h1>
-<p>Someone wants to chat with you on Chirkut, a private messenger.</p></div>
-<div id="guest" hidden><h1>Chat as a guest</h1>
-<p>Someone invited you to chat with them for a while on Chirkut, a private messenger.</p></div>
-<p><a class="open" id="open" href="#">Open in Chirkut</a></p>
-<p>No Chirkut yet?</p>
-<p><a class="get" href="${DOWNLOAD}/chirkut-arm64-v8a.apk">Most phones (v8a)</a></p>
-<p><a class="get" href="${DOWNLOAD}/chirkut-armeabi-v7a.apk">Older phones (32-bit)</a></p>
-<p>Then come back to this page.</p></main>`;
-  return pageWithScript("Chirkut", body, OPEN_IN_APP);
-}
-__name(linkPage, "linkPage");
-
-// src/community/schema.ts
-var STATEMENTS = [
-  "CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT NOT NULL)",
-  // role is 'admin', 'member' or 'pending' (asked to join, not yet approved)
-  `CREATE TABLE IF NOT EXISTS members (
-    public_key TEXT PRIMARY KEY,
-    role TEXT NOT NULL,
-    profile TEXT NOT NULL,
-    token_hash TEXT,
-    push_address TEXT
-  )`,
-  `CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    recipient TEXT NOT NULL,
-    body BLOB NOT NULL,
-    received_at INTEGER NOT NULL
-  )`,
-  "CREATE INDEX IF NOT EXISTS messages_by_recipient ON messages (recipient, id)",
-  `CREATE TABLE IF NOT EXISTS mailbox_rate (
-    recipient TEXT PRIMARY KEY,
-    minute INTEGER NOT NULL,
-    sent INTEGER NOT NULL
-  )`,
-  `CREATE TABLE IF NOT EXISTS key_packages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    owner TEXT NOT NULL,
-    data TEXT NOT NULL
-  )`,
-  "CREATE INDEX IF NOT EXISTS key_packages_by_owner ON key_packages (owner, id)",
-  // Handed out again and again when no ordinary package is left; one per member.
-  "CREATE TABLE IF NOT EXISTS last_resort_key_packages (owner TEXT PRIMARY KEY, data TEXT NOT NULL)",
-  // Takes of one member's packages by one taker in one hour; taker is a member key or 'token'.
-  `CREATE TABLE IF NOT EXISTS key_package_takes (
-    owner TEXT NOT NULL,
-    taker TEXT NOT NULL,
-    hour INTEGER NOT NULL,
-    taken INTEGER NOT NULL,
-    PRIMARY KEY (owner, taker)
-  )`,
-  // A member's loan of a mailbox. guest_key and token_hash are set when the guest uses the pass.
-  `CREATE TABLE IF NOT EXISTS guests (
-    pass_hash TEXT PRIMARY KEY,
-    member_key TEXT NOT NULL,
-    expires_at INTEGER NOT NULL,
-    guest_key TEXT,
-    token_hash TEXT
-  )`,
-  "CREATE INDEX IF NOT EXISTS guests_by_guest ON guests (guest_key)",
-  // Signed admin decisions, in order; seq counts from 0. See records.ts.
-  `CREATE TABLE IF NOT EXISTS admin_records (
-    seq INTEGER PRIMARY KEY,
-    action TEXT NOT NULL,
-    subject TEXT NOT NULL,
-    signer TEXT NOT NULL,
-    data TEXT NOT NULL DEFAULT '',
-    signature TEXT NOT NULL
-  )`,
-  "CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
-  // Who stored a file and how big it is, for the quotas; apart from files so old data needs no migration.
-  "CREATE TABLE IF NOT EXISTS file_owners (file_id TEXT PRIMARY KEY, owner TEXT NOT NULL, size INTEGER NOT NULL)",
-  "CREATE INDEX IF NOT EXISTS file_owners_by_owner ON file_owners (owner)",
-  `CREATE TABLE IF NOT EXISTS file_chunks (
-    file_id TEXT NOT NULL,
-    seq INTEGER NOT NULL,
-    data BLOB NOT NULL,
-    PRIMARY KEY (file_id, seq)
-  )`
-];
-function createTables(sql) {
-  for (const statement of STATEMENTS) {
-    sql.exec(statement);
-  }
-}
-__name(createTables, "createTables");
-
-// src/community/owner.ts
-var RECOVERY_HASH = "recovery_hash";
-function count(sql, where) {
-  return sql.exec(`SELECT count(*) AS total FROM members WHERE ${where}`).one().total;
-}
-__name(count, "count");
-function summarize(sql) {
-  return {
-    members: count(sql, "role IN ('member', 'admin')"),
-    admins: count(sql, "role = 'admin'"),
-    waiting: count(sql, "role = 'pending'")
-  };
-}
-__name(summarize, "summarize");
-async function issueRecovery(sql) {
-  const code = randomToken(16);
-  const hash = toBase64Url(await sha256(new TextEncoder().encode(code)));
-  sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", RECOVERY_HASH, hash);
-  return code;
-}
-__name(issueRecovery, "issueRecovery");
-async function wipe(state) {
-  for (const socket of state.getWebSockets()) {
-    socket.close(1e3, "community removed");
-  }
-  await state.storage.deleteAlarm();
-  await state.storage.deleteAll();
-  createTables(state.storage.sql);
-}
-__name(wipe, "wipe");
-
-// src/community/invites.ts
-var INVITE_HASH = "invite_hash";
-var INVITE_SEPARATOR = ":";
-function describeCommunity(call) {
-  const name = communityName(call.sql);
-  if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
-    return linkPage(name);
-  }
-  return json({ name, inviteRequired: true });
-}
-__name(describeCommunity, "describeCommunity");
-function oneOf(value, name, allowed) {
-  if (typeof value !== "number" || !allowed.includes(value)) {
-    throw new HttpError(400, `${name} must be one of ${allowed.join(", ")}`);
-  }
-  return value;
-}
-__name(oneOf, "oneOf");
-function inviteTerms(body) {
-  if (body.length === 0) return { seconds: INVITE_DEFAULT_SECONDS, uses: 1 };
-  const { expiresInSeconds, uses = 1 } = parseObject(body);
-  return {
-    seconds: oneOf(expiresInSeconds, "expiresInSeconds", INVITE_LIFETIMES_SECONDS),
-    uses: oneOf(uses, "uses", INVITE_USES)
-  };
-}
-__name(inviteTerms, "inviteTerms");
-function storeInvite(sql, invite) {
-  const value = [invite.hash, invite.expiresAt, invite.usesLeft].join(INVITE_SEPARATOR);
-  sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", INVITE_HASH, value);
-}
-__name(storeInvite, "storeInvite");
-async function createInvite(call) {
-  const terms = inviteTerms(call.body);
-  const expiresAt = Date.now() + terms.seconds * 1e3;
-  const code = randomToken(16);
-  const hash = toBase64Url(await sha256(new TextEncoder().encode(code)));
-  storeInvite(call.sql, { hash, expiresAt, usesLeft: terms.uses });
-  return json({ inviteCode: code, expiresAt, uses: terms.uses }, 201);
-}
-__name(createInvite, "createInvite");
-function storedValue(sql, name) {
-  return sql.exec("SELECT value FROM meta WHERE name = ?", name).toArray()[0]?.value;
-}
-__name(storedValue, "storedValue");
-async function recoveryOpens(sql, codeHash) {
-  const hash = storedValue(sql, RECOVERY_HASH);
-  return hash !== void 0 && await sameSecret(hash, codeHash);
-}
-__name(recoveryOpens, "recoveryOpens");
-function inviteOpenedBy(sql, codeHash) {
-  const [hash, expiresAt, usesLeft = "1"] = (storedValue(sql, INVITE_HASH) ?? "").split(INVITE_SEPARATOR);
-  if (hash !== codeHash || !(Date.now() < Number(expiresAt))) return null;
-  return { hash, expiresAt: Number(expiresAt), usesLeft: Number(usesLeft) };
-}
-__name(inviteOpenedBy, "inviteOpenedBy");
-function useInvite(sql, invite) {
-  if (invite.usesLeft > 1) {
-    storeInvite(sql, { ...invite, usesLeft: invite.usesLeft - 1 });
-  } else {
-    sql.exec("DELETE FROM meta WHERE name = ?", INVITE_HASH);
-  }
-}
-__name(useInvite, "useInvite");
-async function join(call) {
-  const body = parseObject(call.body);
-  const code = textField(body, "inviteCode", 64);
-  const memberKey = keyField(body, "memberKey");
-  const profile = base64urlField(body, "profile", PROFILE_MAX_CHARS);
-  const codeHash = toBase64Url(await sha256(new TextEncoder().encode(code)));
-  const recovering = await recoveryOpens(call.sql, codeHash);
-  const invite = inviteOpenedBy(call.sql, codeHash);
-  if (!recovering && !invite) {
-    throw new HttpError(403, "the invite code is wrong, already used or expired");
-  }
-  if (roleOf(call.sql, memberKey) !== null) {
-    throw new HttpError(409, "that key is already a member or waiting");
-  }
-  const role = invite ? "pending" : "admin";
-  call.sql.exec("INSERT INTO members (public_key, role, profile) VALUES (?, ?, ?)", memberKey, role, profile);
-  if (invite) {
-    useInvite(call.sql, invite);
-    return json({ status: "waiting" }, 202);
-  }
-  call.sql.exec("DELETE FROM meta WHERE name = ?", RECOVERY_HASH);
-  return json({ status: "admin" }, 201);
-}
-__name(join, "join");
-
-// src/community/backup.ts
-var BACKUP_REQUEST = "backup_request";
-var BACKUP_APPROVED = "backup_approved";
-var ADDRESS_PATTERN = /^https:\/\/[^/\s#?]+\/c\/[\w-]{22}$/;
-var INVITE_VALUE_PATTERN = /^[\w-]{43}:\d+(:\d+)?$/;
-var KEY_PATTERN2 = /^[\w-]{43}$/;
-var MIRROR_MAX_BYTES = 1024 * 1024;
-function storedValue2(sql, name) {
-  return sql.exec("SELECT value FROM meta WHERE name = ?", name).toArray()[0]?.value;
-}
-__name(storedValue2, "storedValue");
-function countAdmins2(sql) {
-  return sql.exec("SELECT count(*) AS total FROM members WHERE role = 'admin'").one().total;
-}
-__name(countAdmins2, "countAdmins");
-function pendingBackup(sql) {
-  const stored = storedValue2(sql, BACKUP_REQUEST);
-  return stored === void 0 ? null : JSON.parse(stored);
-}
-__name(pendingBackup, "pendingBackup");
-function decideBackup(sql, approve) {
-  const request = pendingBackup(sql);
-  if (request === null) {
-    throw new HttpError(404, "no backup waits for an answer");
-  }
-  sql.exec("DELETE FROM meta WHERE name = ?", BACKUP_REQUEST);
-  if (approve) {
-    sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", BACKUP_APPROVED, request.address);
-  }
-}
-__name(decideBackup, "decideBackup");
-function requestBackup(call, member) {
-  const address = parseObject(call.body).address;
-  if (typeof address !== "string" || !ADDRESS_PATTERN.test(address)) {
-    throw new HttpError(400, "address must be https://host/c/{community}");
-  }
-  if (countAdmins2(call.sql) < 2 || nextSeq(call.sql) === 0) {
-    throw new HttpError(409, "a backup needs at least two admins and the signed records");
-  }
-  const request = { address, by: member.publicKey };
-  call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", BACKUP_REQUEST, JSON.stringify(request));
-  call.sql.exec("DELETE FROM meta WHERE name = ?", BACKUP_APPROVED);
-  return json({ status: "waiting" }, 202);
-}
-__name(requestBackup, "requestBackup");
-function backupStatus(call) {
-  const approved = storedValue2(call.sql, BACKUP_APPROVED);
-  if (approved !== void 0) return json({ status: "approved", address: approved });
-  const request = pendingBackup(call.sql);
-  return request === null ? json({ status: "none" }) : json({ status: "waiting", address: request.address });
-}
-__name(backupStatus, "backupStatus");
-function keyList(text) {
-  const keys = text === "" ? [] : text.split(",");
-  if (!keys.every((key) => KEY_PATTERN2.test(key))) {
-    throw new HttpError(400, "bootstrap data must list keys");
-  }
-  return keys;
-}
-__name(keyList, "keyList");
-function checkGenesis(call, record) {
-  if (nextSeq(call.sql) !== 0 || countAdmins2(call.sql) !== 1) {
-    throw new HttpError(409, "the first record is only taken from a community with one admin and no records");
-  }
-  if (record.seq !== 0 || record.subject !== record.signer) {
-    throw new HttpError(400, "the first record must make its signer an admin");
-  }
-}
-__name(checkGenesis, "checkGenesis");
-function checkBootstrap(call, record) {
-  if (nextSeq(call.sql) !== 0) {
-    throw new HttpError(409, "the community has records already");
-  }
-  const [admins, members, ...extra] = record.data.split("|");
-  if (record.seq !== 0 || record.subject !== record.signer || members === void 0 || extra.length > 0) {
-    throw new HttpError(400, "a bootstrap record is number 0, for its signer, and lists admins and members");
-  }
-  if (!keyList(admins).includes(record.signer)) {
-    throw new HttpError(400, "a bootstrap record must list its signer among the admins");
-  }
-  keyList(members);
-}
-__name(checkBootstrap, "checkBootstrap");
-function checkBackup(call, record) {
-  if (record.subject !== record.signer) {
-    throw new HttpError(400, "a backup record is for its signer");
-  }
-  if (record.data !== storedValue2(call.sql, BACKUP_APPROVED)) {
-    throw new HttpError(403, "the owner of this server has not approved that backup");
-  }
-}
-__name(checkBackup, "checkBackup");
-async function addRecord(call, member) {
-  const record = await checkedRecord(call, member, parseObject(call.body).record);
-  if (record.action === "make-admin") {
-    checkGenesis(call, record);
-  } else if (record.action === "bootstrap") {
-    checkBootstrap(call, record);
-  } else if (record.action === "add-backup") {
-    checkBackup(call, record);
-  } else {
-    throw new HttpError(400, "this record is sent with the decision it belongs to");
-  }
-  keepRecord(call.sql, record);
-  if (record.action === "add-backup") {
-    call.sql.exec("DELETE FROM meta WHERE name = ?", BACKUP_APPROVED);
-  }
-  return json({ ok: true }, 201);
-}
-__name(addRecord, "addRecord");
-function mirroredMember(item) {
-  const fields = typeof item === "object" && item !== null ? item : {};
-  if (fields.role !== "admin" && fields.role !== "member") {
-    throw new HttpError(400, "a role is admin or member");
-  }
-  return { key: keyField(fields, "key"), role: fields.role, profile: base64urlValue(fields.profile, "profile", PROFILE_MAX_CHARS) };
-}
-__name(mirroredMember, "mirroredMember");
-function mirroredMembers(value) {
-  if (!Array.isArray(value) || value.length === 0) {
-    throw new HttpError(400, "members must be a list");
-  }
-  return value.map(mirroredMember);
-}
-__name(mirroredMembers, "mirroredMembers");
-async function newMirroredRecords(call, value, communityId) {
-  if (!Array.isArray(value)) {
-    throw new HttpError(400, "records must be a list");
-  }
-  const records = value.map(parseRecord);
-  const held = call.sql.exec("SELECT signature FROM admin_records ORDER BY seq").toArray();
-  if (records.length < held.length) {
-    throw new HttpError(409, "the records are fewer than the ones held here");
-  }
-  for (const [seq, record] of records.entries()) {
-    const continues = record.seq === seq && (seq >= held.length || held[seq].signature === record.signature);
-    if (!continues || !await signatureHolds(call, record, communityId)) {
-      throw new HttpError(409, "the records do not continue the ones held here");
-    }
-  }
-  return records.slice(held.length);
-}
-__name(newMirroredRecords, "newMirroredRecords");
-function replaceMembers(call, members) {
-  for (const listed of members) {
-    call.sql.exec(
-      "INSERT INTO members (public_key, role, profile) VALUES (?, ?, ?) ON CONFLICT (public_key) DO UPDATE SET role = excluded.role, profile = excluded.profile",
-      listed.key,
-      listed.role,
-      listed.profile
-    );
-  }
-  const kept = members.map((listed) => listed.key);
-  const marks = kept.map(() => "?").join(", ");
-  call.sql.exec(`DELETE FROM messages WHERE recipient NOT IN (${marks})`, ...kept);
-  call.sql.exec(`DELETE FROM members WHERE public_key NOT IN (${marks})`, ...kept);
-}
-__name(replaceMembers, "replaceMembers");
-function originalId(call, sent) {
-  if (typeof sent !== "string" || !/^[\w-]{22}$/.test(sent)) {
-    throw new HttpError(400, "community must be the 22 character community id");
-  }
-  if (signedCommunityId(call) !== sent && nextSeq(call.sql) > 0) {
-    throw new HttpError(409, "this server holds another community under that address");
-  }
-  return sent;
-}
-__name(originalId, "originalId");
-async function mirror(call, member) {
-  const body = parseObject(call.body);
-  const members = mirroredMembers(body.members);
-  const communityId = originalId(call, body.community);
-  const added = await newMirroredRecords(call, body.records, communityId);
-  const invite = body.invite;
-  if (invite !== void 0 && (typeof invite !== "string" || !INVITE_VALUE_PATTERN.test(invite))) {
-    throw new HttpError(400, "invite is not an invite value");
-  }
-  if (!members.some((listed) => listed.key === member.publicKey && listed.role === "admin")) {
-    throw new HttpError(409, "the list must keep the admin who sends it");
-  }
-  call.state.storage.transactionSync(() => {
-    call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", ORIGIN_ID, communityId);
-    replaceMembers(call, members);
-    added.forEach((record) => keepRecord(call.sql, record));
-    if (invite !== void 0) {
-      call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", INVITE_HASH, invite);
-    }
-  });
-  return json({ ok: true });
-}
-__name(mirror, "mirror");
 
 // src/community/files.ts
 function storedBytes(sql, where, ...values) {
@@ -1721,8 +1920,8 @@ function uploadKeyPackages(call, member) {
   if (packages.length === 0 && lastResort === null) {
     throw new HttpError(400, "send keyPackages, lastResort or both");
   }
-  const stored = call.sql.exec("SELECT count(*) AS total FROM key_packages WHERE owner = ?", member.publicKey).one().total;
-  if (stored + packages.length > KEY_PACKAGES_MAX_STORED) {
+  const stored2 = call.sql.exec("SELECT count(*) AS total FROM key_packages WHERE owner = ?", member.publicKey).one().total;
+  if (stored2 + packages.length > KEY_PACKAGES_MAX_STORED) {
     throw new HttpError(409, `at most ${KEY_PACKAGES_MAX_STORED} key packages can be stored`);
   }
   for (const data of packages) {
@@ -1731,7 +1930,7 @@ function uploadKeyPackages(call, member) {
   if (lastResort !== null) {
     call.sql.exec("INSERT OR REPLACE INTO last_resort_key_packages (owner, data) VALUES (?, ?)", member.publicKey, lastResort);
   }
-  return json({ stored: stored + packages.length }, 201);
+  return json({ stored: stored2 + packages.length }, 201);
 }
 __name(uploadKeyPackages, "uploadKeyPackages");
 function countTake(call, owner, taker) {
@@ -1807,27 +2006,6 @@ function isListening(state, socket) {
   return Date.now() - (pingedAt ?? openedAt ?? 0) < QUIET_AFTER_MS;
 }
 __name(isListening, "isListening");
-
-// src/community/wake.ts
-async function wake(env, pushAddress, urgent) {
-  if (!env.RELAY_URL) {
-    return;
-  }
-  try {
-    const response = await fetch(new URL("/wake", env.RELAY_URL), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(urgent ? { pushAddress, urgent } : { pushAddress }),
-      signal: AbortSignal.timeout(3e3)
-    });
-    if (!response.ok) {
-      console.error("push relay refused the wake-up", response.status);
-    }
-  } catch (error) {
-    console.error("push relay unreachable", error instanceof Error ? error.name : "unknown error");
-  }
-}
-__name(wake, "wake");
 
 // src/community/mailbox.ts
 function countAgainstRateLimit(sql, recipient) {
@@ -2044,8 +2222,18 @@ var Community = class extends DurableObject {
   recoveryCode() {
     return issueRecovery(this.ctx.storage.sql);
   }
-  reset() {
-    return wipe(this.ctx);
+  // True when this object holds a mirrored copy of a community from another home.
+  isCopy() {
+    return this.ctx.storage.sql.exec("SELECT 1 FROM meta WHERE name = ?", ORIGIN_ID).toArray().length > 0;
+  }
+  deletesAt() {
+    return plannedDeletion(this.ctx.storage.sql)?.at ?? null;
+  }
+  requestDeletion(request) {
+    return requestDeletion(this.ctx, this.env, request);
+  }
+  keep() {
+    keepCommunity(this.ctx.storage.sql);
   }
   async fetch(request) {
     try {
@@ -2060,6 +2248,9 @@ var Community = class extends DurableObject {
   }
   async handle(request) {
     const sql = this.ctx.storage.sql;
+    if (sql.exec("SELECT 1 FROM meta WHERE name = ?", DELETED_MARK).toArray().length > 0) {
+      throw new HttpError(410, "this community was deleted");
+    }
     if (sql.exec("SELECT 1 FROM meta WHERE name = 'name'").toArray().length === 0) {
       throw new HttpError(404, "no such community");
     }
@@ -2080,7 +2271,15 @@ var Community = class extends DurableObject {
     return await route2.handler(call, member);
   }
   async alarm() {
+    const planned = plannedDeletion(this.ctx.storage.sql);
+    if (planned !== null && planned.at <= Date.now()) {
+      await deleteCommunity(this.ctx, this.env);
+      return;
+    }
     await runCleanup(this.ctx);
+    if (planned !== null) {
+      await alarmBy(this.ctx, planned.at);
+    }
   }
   webSocketMessage(socket) {
     socket.close(1008, "this channel only sends");

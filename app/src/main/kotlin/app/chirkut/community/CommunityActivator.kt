@@ -10,10 +10,7 @@ private const val FORBIDDEN = 403
 private const val KEY_PACKAGES_AT_START = 20
 
 /** Turns a member who was let in into an active one, with a Session. */
-class CommunityActivator(
-    private val context: CommunityContext,
-    private val homes: HomeSwitch
-) {
+class CommunityActivator(private val context: CommunityContext, private val homes: HomeSwitch) {
     private val resuming = Mutex()
 
     /**

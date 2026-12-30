@@ -35,15 +35,17 @@ fun YourHomeScreen(actions: YourHomeActions, state: FormState) {
             enabled = address.isNotBlank() && ownerCode.isNotBlank() && !state.busy
         )
         // The setup page shows a code that opens the next step on this phone.
-        TextButton(onClick = actions.onScan, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.join_action_scan))
+        if (actions.onScan != null) {
+            TextButton(onClick = actions.onScan, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.join_action_scan))
+            }
         }
     }
 }
 
-/** What the buttons of Your home do. */
+/** What the buttons of Your home do. [onScan] is null where no community is to be started. */
 class YourHomeActions(
     val onBack: () -> Unit,
-    val onScan: () -> Unit,
+    val onScan: (() -> Unit)?,
     val onContinue: (address: String, ownerCode: String) -> Unit
 )

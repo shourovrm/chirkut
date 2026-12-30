@@ -41,6 +41,7 @@ import app.chirkut.ui.conversation.conversationRoute
 import app.chirkut.ui.people.PeopleActions
 import app.chirkut.ui.people.PeopleScreen
 import app.chirkut.ui.people.ROUTE_APPROVALS
+import app.chirkut.ui.people.ROUTE_EDIT_PROFILE
 import app.chirkut.ui.people.personRoute
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
 import app.chirkut.ui.settings.COMMUNITY_ROUTE
@@ -207,10 +208,7 @@ private fun emptyHomeActions(navController: NavHostController) = EmptyHomeAction
     onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
 )
 
-private fun chatsActions(
-    navController: NavHostController,
-    selection: ChatSelection
-) = ChatsActions(
+private fun chatsActions(navController: NavHostController, selection: ChatSelection) = ChatsActions(
     onOpenChat = { navController.navigate(conversationRoute(it)) },
     onOpenAnnouncements = { navController.navigate(ANNOUNCEMENTS_ROUTE) },
     onFixCalls = { navController.navigate(PERMISSIONS_ROUTE) },
@@ -219,6 +217,7 @@ private fun chatsActions(
 )
 
 private fun peopleActions(navController: NavHostController) = PeopleActions(
+    onOpenProfile = { navController.navigate(ROUTE_EDIT_PROFILE) },
     onOpenCommunity = { navController.navigate(COMMUNITY_ROUTE) },
     onOpenPerson = { navController.navigate(personRoute(it)) },
     onOpenApprovals = { navController.navigate(ROUTE_APPROVALS) }

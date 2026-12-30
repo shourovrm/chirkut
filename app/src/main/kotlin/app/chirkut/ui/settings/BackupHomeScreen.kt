@@ -25,7 +25,7 @@ import app.chirkut.ui.components.OptionText
 import app.chirkut.ui.components.shortAddress
 import app.chirkut.ui.start.FormState
 import app.chirkut.ui.start.ProblemLine
-import app.chirkut.ui.start.START_GUIDE
+import app.chirkut.ui.start.SET_UP_HOME
 import app.chirkut.ui.start.StartButton
 import app.chirkut.ui.start.attempt
 import app.chirkut.ui.start.rememberCommunity
@@ -87,7 +87,7 @@ private fun CopyPlaces(nav: SettingsNav, onAdded: () -> Unit) {
         label = R.string.home_continue,
         onClick = {
             val home = offered.find { it.origin == place }
-            if (home == null) nav.open(START_GUIDE) else adding.add(home)
+            if (home == null) nav.open(SET_UP_HOME) else adding.add(home)
         },
         enabled = !adding.state.busy
     )

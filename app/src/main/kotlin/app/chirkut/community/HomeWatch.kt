@@ -75,12 +75,10 @@ private fun movedTo(home: HomeState, backup: CommunityAddress) = home.copy(
 fun knowsItsMembers(home: HomeState): Boolean = home.movedTo == null || home.recordCount > 0
 
 /**
- * Only an admin sees the offer, and only once the records are started. It takes two admins,
- * unless the community is [ending].
+ * Only an admin sees the offer, and only once the signed records are started. It takes two
+ * [admins], unless the community is about to end.
  */
-fun canAddBackup(
-    standing: Standing,
-    admins: Int,
-    recordsStarted: Boolean,
-    ending: Boolean = false
-): Boolean = standing == Standing.Admin && (admins >= 2 || ending) && recordsStarted
+fun CommunityRecord.canAddBackup(admins: Int): Boolean {
+    val enoughAdmins = admins >= 2 || home.deletesAt > 0
+    return standingOf() == Standing.Admin && enoughAdmins && home.recordCount > 0
+}

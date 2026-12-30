@@ -2,9 +2,6 @@ package app.chirkut.ui.chats
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +15,6 @@ import app.chirkut.community.Standing
 import app.chirkut.community.canAddBackup
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.ui.components.ActionButton
-import app.chirkut.ui.components.LossButton
 import app.chirkut.ui.components.Strip
 import app.chirkut.ui.components.StripBar
 import app.chirkut.ui.components.StripCard
@@ -26,6 +22,7 @@ import app.chirkut.ui.components.dayAndMonth
 import app.chirkut.ui.conversation.BarIconButton
 import app.chirkut.ui.settings.BACKUP_HOME_ROUTE
 import app.chirkut.ui.settings.COMMUNITY_ROUTE
+import app.chirkut.ui.settings.RemoveFromPhoneDialog
 import app.chirkut.ui.settings.copyAskedTitle
 import app.chirkut.ui.start.rememberMembers
 import app.chirkut.ui.start.rememberOwnedHomes
@@ -45,10 +42,15 @@ internal fun communityNews(record: CommunityRecord, viewer: NewsViewer): Communi
         home.deletesAt > 0 -> CommunityNews.Ending
         viewer.ownsHome && home.copyAskedBy != null -> CommunityNews.CopyAsked
         home.moveNotice -> CommunityNews.Moved
-        viewer.mayKeepCopy && record.backup() == null && !home.copyHintSeen ->
-            CommunityNews.CopyHint
+        viewer.mayKeepCopy && isCopyHintDue(record) -> CommunityNews.CopyHint
         else -> null
     }
+}
+
+// A copy that waits for the owner's yes needs no reminder.
+private fun isCopyHintDue(record: CommunityRecord): Boolean {
+    val home = record.home
+    return record.backup() == null && home.copyAskedBy == null && !home.copyHintSeen
 }
 
 /** At most one strip for each of the [listed] communities. */
@@ -70,13 +72,8 @@ private fun CommunityStrip(community: JoinedCommunity, onOpen: (route: String) -
     val owned = homes?.find { it.origin == record.address().origin }
     if (homes == null) return
     val admins = members.count { it.roleOf() == Standing.Admin }
-    val mayKeepCopy = canAddBackup(
-        record.standingOf(),
-        admins,
-        record.home.recordCount > 0,
-        record.home.deletesAt > 0
-    )
-    when (communityNews(record, NewsViewer(owned != null, mayKeepCopy))) {
+    val viewer = NewsViewer(owned != null, record.canAddBackup(admins))
+    when (communityNews(record, viewer)) {
         CommunityNews.Gone -> GoneStrip(community)
         CommunityNews.Ending -> EndingStrip(community, owned, onOpen)
         CommunityNews.CopyAsked -> CopyAskedStrip(community) { onOpen(COMMUNITY_ROUTE) }
@@ -97,28 +94,7 @@ private fun GoneStrip(community: JoinedCommunity) {
     StripCard(strip) {
         ActionButton(R.string.community_remove) { asking = true }
     }
-    if (asking) RemoveFromPhoneDialog(community) { asking = false }
-}
-
-@Composable
-private fun RemoveFromPhoneDialog(community: JoinedCommunity, onClose: () -> Unit) {
-    val perform = rememberToasting()
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = {
-            Text(stringResource(R.string.community_remove_title, community.record.name))
-        },
-        text = { Text(stringResource(R.string.community_remove_text)) },
-        confirmButton = {
-            LossButton(R.string.people_remove) {
-                onClose()
-                perform { community.service.removeFromPhone() }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onClose) { Text(stringResource(R.string.settings_cancel)) }
-        }
-    )
+    if (asking) RemoveFromPhoneDialog(community.service, community.record.name) { asking = false }
 }
 
 @Composable

@@ -70,5 +70,6 @@ class CommunityNewsTest {
 
         assertNull(communityNews(record(closed), admin))
         assertNull(communityNews(record(copied), admin))
+        assertNull(communityNews(record(HomeState(copyAskedBy = asker)), admin))
     }
 }
