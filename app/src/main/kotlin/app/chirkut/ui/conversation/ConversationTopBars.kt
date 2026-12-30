@@ -52,7 +52,7 @@ fun ChatTopBar(opened: OpenChat, actions: ChatBarActions) {
             BarIconButton(R.drawable.ic_arrow_back, R.string.action_back, actions.onBack)
         },
         actions = {
-            if (!opened.selfChat) {
+            if (!opened.selfChat && rememberDeletedCommunity() == null) {
                 BarIconButton(R.drawable.ic_call, R.string.action_call, actions.onCall)
                 BarIconButton(
                     R.drawable.ic_videocam,

@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
@@ -29,6 +30,8 @@ import app.chirkut.ui.call.LIVE_CALL_ROUTE
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.call.NavigateOnCall
 import app.chirkut.ui.calls.CallsScreen
+import app.chirkut.ui.chats.ChatSelection
+import app.chirkut.ui.chats.ChatSelectionBar
 import app.chirkut.ui.chats.ChatsActions
 import app.chirkut.ui.chats.ChatsScreen
 import app.chirkut.ui.chats.SEARCH_ROUTE
@@ -149,16 +152,16 @@ private fun NoCommunityTab(waitingFor: String?, tab: Tab, navController: NavHost
 @Composable
 private fun CommunityTab(tab: Tab, navController: NavHostController) {
     val listed = rememberTabCommunities()
+    // Only the Chats tab selects, so it stays empty on the others.
+    val selection = remember { ChatSelection() }
     Scaffold(
         topBar = {
             Column {
-                CommunityTopBar(
-                    CommunityTopBarActions(
-                        onOpenCommunities = { navController.navigate(COMMUNITIES_ROUTE) },
-                        onOpenSearch = { navController.navigate(SEARCH_ROUTE) },
-                        onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }
-                    )
-                )
+                if (selection.active) {
+                    ChatSelectionBar(selection, listed)
+                } else {
+                    TabTopBar(navController)
+                }
                 CallBar(
                     onReturn = {
                         navController.navigate(LIVE_CALL_ROUTE) { launchSingleTop = true }
@@ -174,7 +177,8 @@ private fun CommunityTab(tab: Tab, navController: NavHostController) {
         // A tab starts anew when the person chooses other communities.
         key(listed.map { it.record.id }) {
             when (tab) {
-                Tab.Chats -> ChatsScreen(listed, chatsActions(navController), modifier)
+                Tab.Chats ->
+                    ChatsScreen(listed, chatsActions(navController, selection), modifier)
                 Tab.Calls -> CallsScreen(
                     listed,
                     onOpenCall = { navController.navigate(personRoute(it)) },
@@ -186,16 +190,32 @@ private fun CommunityTab(tab: Tab, navController: NavHostController) {
     }
 }
 
+@Composable
+private fun TabTopBar(navController: NavHostController) {
+    CommunityTopBar(
+        CommunityTopBarActions(
+            onOpenCommunities = { navController.navigate(COMMUNITIES_ROUTE) },
+            onOpenSearch = { navController.navigate(SEARCH_ROUTE) },
+            onOpenSettings = { navController.navigate(SETTINGS_ROUTE) }
+        )
+    )
+}
+
 private fun emptyHomeActions(navController: NavHostController) = EmptyHomeActions(
     onJoin = { navController.navigate(JOIN_LINK) },
     onStart = { navController.navigate(START_PLACE) },
     onHowItWorks = { navController.navigate(HOW_IT_WORKS) }
 )
 
-private fun chatsActions(navController: NavHostController) = ChatsActions(
+private fun chatsActions(
+    navController: NavHostController,
+    selection: ChatSelection
+) = ChatsActions(
     onOpenChat = { navController.navigate(conversationRoute(it)) },
     onOpenAnnouncements = { navController.navigate(ANNOUNCEMENTS_ROUTE) },
-    onFixCalls = { navController.navigate(PERMISSIONS_ROUTE) }
+    onFixCalls = { navController.navigate(PERMISSIONS_ROUTE) },
+    onOpenRoute = { navController.navigate(it) },
+    selection = selection
 )
 
 private fun peopleActions(navController: NavHostController) = PeopleActions(

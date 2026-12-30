@@ -83,7 +83,8 @@ private fun ConversationBody(state: ConversationState, choices: ChatChoices, mod
             }
         }
         if (state.preparingVideo) PreparingVideo()
-        Composer(state)
+        val deleted = rememberDeletedCommunity()
+        if (deleted == null) Composer(state) else DeletedCommunityLine(deleted)
     }
 }
 

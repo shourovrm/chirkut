@@ -58,11 +58,18 @@ fun answersCall(intent: Intent, callId: String): Boolean =
 class IncomingCallNotification(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
+    private companion object {
+        // Shared by every instance: the ringing screen withdraws what CallAlert posted.
+        @Volatile
+        var posted = false
+    }
+
     /**
      * Shows the notification through the call service, so that the phone does not stop the
      * app while it rings. Where Android refuses the service, the notification stands alone.
      */
     fun show(ringing: CurrentCall.Ringing) {
+        posted = true
         createChannel()
         val notification = build(ringing)
         try {
@@ -73,7 +80,13 @@ class IncomingCallNotification(private val context: Context) {
         }
     }
 
+    /** Posts it again after [cancel]. One that is still up is not posted a second time. */
+    fun showIfWithdrawn(ringing: CurrentCall.Ringing) {
+        if (!posted) show(ringing)
+    }
+
     fun cancel() {
+        posted = false
         CallService.stopRinging(context)
         manager.cancel(INCOMING_NOTIFICATION_ID)
     }

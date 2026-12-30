@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.util.Log
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -14,14 +13,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.chirkut.R
-import app.chirkut.media.startIfPossible
 import app.chirkut.settings.AppSettings
 import app.chirkut.settings.SettingsRepository
 import app.chirkut.ui.components.ActionButton
 import app.chirkut.ui.start.rememberCommunity
 import kotlinx.coroutines.launch
-
-private const val TAG = "AutostartGuide"
 
 private val brandsWithAutostart = setOf(
     "xiaomi", "redmi", "poco",
@@ -73,16 +69,8 @@ val phoneNeedsAutostart: Boolean =
 
 /** Opens the Autostart list, or the app's own page where no such list can be opened. */
 fun openAutostartSettings(context: Context) {
-    if (autostartLists.any { opens(context, it) }) return
+    if (autostartLists.any { opensPage(context, Intent().setComponent(it)) }) return
     openAppPage(context)
-}
-
-// Some makers have the list but let no other app open it.
-private fun opens(context: Context, list: ComponentName): Boolean = try {
-    startIfPossible(context, Intent().setComponent(list))
-} catch (refused: SecurityException) {
-    Log.w(TAG, "the phone does not let the app open its Autostart list", refused)
-    false
 }
 
 /** Asks once, on a phone that needs it, to turn Autostart on. An app cannot do it itself. */

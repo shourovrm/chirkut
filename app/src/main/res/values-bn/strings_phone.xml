@@ -44,4 +44,7 @@
     <item quantity="other">%1$dটি সেটিং বদলাতে হবে</item>
   </plurals>
     <string name="calls_background">পেছনে চালু রাখুন</string>
+  <string name="calls_open">খুলুন</string>
+  <string name="phone_vivo_lock_hint">“Display on lock screen” আর “Background pop-ups” চালু করুন</string>
+  <string name="phone_xiaomi_lock_hint">“Show on Lock screen” আর “Open new windows while running in the background” চালু করুন</string>
 </resources>

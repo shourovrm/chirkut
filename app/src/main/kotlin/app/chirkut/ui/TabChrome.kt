@@ -29,6 +29,7 @@ import app.chirkut.ui.components.CommunityPicker
 import app.chirkut.ui.people.ROUTE_INVITE
 import app.chirkut.ui.people.mayInvite
 import app.chirkut.ui.start.rememberCommunities
+import app.chirkut.ui.start.rememberJoinedCommunities
 import app.chirkut.ui.start.rememberTabCommunities
 
 @Composable
@@ -71,23 +72,31 @@ internal fun NoCommunityTopBar(onOpenSettings: () -> Unit) {
 private data class PrimaryAction(
     @DrawableRes val icon: Int,
     @StringRes val label: Int,
-    val route: String
+    val route: String,
+    // What the list of communities is headed with.
+    @StringRes val question: Int = label
 )
 
 private fun Tab.primaryAction() = when (this) {
     Tab.Chats -> PrimaryAction(R.drawable.ic_edit_square, R.string.action_new_chat, NEW_CHAT_ROUTE)
     Tab.Calls -> PrimaryAction(R.drawable.ic_add_call, R.string.action_new_call, ROUTE_NEW_CALL)
-    Tab.People -> PrimaryAction(R.drawable.ic_person_add, R.string.action_invite, ROUTE_INVITE)
+    Tab.People -> PrimaryAction(
+        R.drawable.ic_person_add,
+        R.string.action_invite,
+        ROUTE_INVITE,
+        question = R.string.chats_invite_to
+    )
 }
 
 // Only an admin invites, and a guest has nobody else to write to or call.
 private fun Tab.isOpenTo(community: CommunityRecord): Boolean = when (this) {
     Tab.Chats, Tab.Calls -> community.standingOf().isMember()
-    Tab.People -> community.mayInvite()
+    Tab.People -> community.mayInvite() && !community.home.gone
 }
 
-// The one primary action of each tab. It is for one community, so when the tab lists several
-// that it is possible in, the person says which first.
+// The one primary action of each tab. It is for one community, so when it is possible in
+// several, the person says which first. Inviting asks among all joined communities, also when the
+// tab shows only one, so that nobody sends a link to the wrong one.
 @Composable
 internal fun TabAction(tab: Tab, navController: NavHostController) {
     val action = tab.primaryAction()
@@ -95,21 +104,34 @@ internal fun TabAction(tab: Tab, navController: NavHostController) {
     val listed = rememberTabCommunities()
     // The communities are still being loaded.
     if (listed.isEmpty()) return
-    val possible = listed.filter { tab.isOpenTo(it.record) }
+    val joined by rememberJoinedCommunities()
+    val asked = if (tab == Tab.People) joined.filter { it.chats != null } else listed
+    val possible = asked.filter { tab.isOpenTo(it.record) }
     var picking by remember { mutableStateOf(false) }
     val open: (JoinedCommunity) -> Unit = { community ->
         communities.show(community.service)
         navController.navigate(action.route)
     }
+    ActionFab(action) {
+        // Where it is possible in none, its screen says why.
+        if (possible.size > 1) {
+            picking = true
+        } else {
+            open(possible.firstOrNull() ?: listed.first())
+        }
+    }
+    if (picking) {
+        CommunityPicker(action.question, possible) { picked ->
+            picking = false
+            picked?.let(open)
+        }
+    }
+}
+
+@Composable
+private fun ActionFab(action: PrimaryAction, onClick: () -> Unit) {
     FloatingActionButton(
-        onClick = {
-            // Where it is possible in none, its screen says why.
-            if (possible.size > 1) {
-                picking = true
-            } else {
-                open(possible.firstOrNull() ?: listed.first())
-            }
-        },
+        onClick = onClick,
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary
     ) {
@@ -117,11 +139,5 @@ internal fun TabAction(tab: Tab, navController: NavHostController) {
             painter = painterResource(action.icon),
             contentDescription = stringResource(action.label)
         )
-    }
-    if (picking) {
-        CommunityPicker(action.label, possible) { picked ->
-            picking = false
-            picked?.let(open)
-        }
     }
 }

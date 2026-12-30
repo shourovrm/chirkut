@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="chats_unmute">Unmute</string>
+  <string name="chats_muted">Muted</string>
+  <string name="chats_unmuted">Unmuted</string>
+  <string name="chats_delete_title">Delete the chat with %1$s?</string>
+  <string name="chats_delete_effect">Its messages go from this phone. %1$s keeps theirs.</string>
+  <plurals name="chats_delete_several_title">
+    <item quantity="one">Delete %1$d chat?</item>
+    <item quantity="other">Delete %1$d chats?</item>
+  </plurals>
+  <plurals name="chats_delete_several_effect">
+    <item quantity="one">Its messages go from this phone.</item>
+    <item quantity="other">Their messages go from this phone.</item>
+  </plurals>
+  <string name="chats_invite_to">Invite to</string>
+</resources>

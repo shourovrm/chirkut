@@ -57,8 +57,6 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         startedCount += 1
         app.onScreen.value = !isInPictureInPictureMode
-        // On screen, the app's own ringing screen replaces the call notification.
-        callNotification.cancel()
         app.updates.checkWhenDue()
     }
 
@@ -78,9 +76,18 @@ class MainActivity : ComponentActivity() {
             app.onScreen.value = false
             // Off screen, a call that is still ringing needs its notification to be seen.
             val ringing = app.callCenter.current.value as? CurrentCall.Ringing
-            ringing?.let { callNotification.show(it) }
+            ringing?.let { callNotification.showIfWithdrawn(it) }
         }
         super.onStop()
+    }
+
+    // The app's own ringing screen replaces the call notification only once the person can see
+    // it, which is when its window gets the focus. Not when the activity starts: a phone that
+    // keeps the call screen behind its lock starts it and stops it again at once, and
+    // withdrawing and posting the notification each time loops without anyone seeing the call.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) callNotification.cancel()
     }
 
     // The chats cannot be seen in the small window of a call, so messages notify as usual.

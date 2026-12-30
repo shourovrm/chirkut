@@ -19,11 +19,21 @@ class ChatStorage(private val database: ChirkutDatabase) {
 
     /** Removes a chat and everything in it from this phone. */
     suspend fun forget(chatId: String) = database.withTransaction {
+        clear(chatId, personKey = null)
         members.clear(chatId)
+        chats.deleteChat(chatId)
+    }
+
+    /**
+     * Removes what was said in a chat, and the calls with [personKey]. The chat keeps its
+     * members and its encrypted state: without them nothing the other phone sends later could
+     * be read. A chat with nothing in it is not listed until something arrives.
+     */
+    suspend fun clear(chatId: String, personKey: String?) = database.withTransaction {
         chats.deleteVotes(chatId)
         chats.deleteMessages(chatId)
         votes.deleteOrphanReactions()
-        chats.deleteChat(chatId)
+        personKey?.let { chats.deleteCallsWith(it) }
     }
 
     /**

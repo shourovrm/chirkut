@@ -36,6 +36,12 @@
     android:name="android.hardware.microphone"
     android:required="false" />
 
+  <!-- vivo and iQOO keep here whether an app may show calls on the lock screen. -->
+  <queries>
+    <package android:name="com.vivo.permissionmanager" />
+    <provider android:authorities="com.vivo.permissionmanager.provider.permission" />
+  </queries>
+
   <application
     android:name=".ChirkutApplication"
     android:allowBackup="false"
@@ -132,6 +138,9 @@
     </service>
     <receiver
       android:name=".community.StandbyAlarm"
+      android:exported="false" />
+    <receiver
+      android:name=".call.RingTestAlarm"
       android:exported="false" />
     <receiver
       android:name=".messaging.ReplyReceiver"

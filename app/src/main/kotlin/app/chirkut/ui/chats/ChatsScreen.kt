@@ -1,7 +1,9 @@
 package app.chirkut.ui.chats
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -10,11 +12,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -29,7 +31,6 @@ import app.chirkut.ui.components.StripBar
 import app.chirkut.ui.start.rememberCommunities
 import app.chirkut.ui.theme.Sizes
 import app.chirkut.ui.theme.Spacing
-import kotlinx.coroutines.launch
 
 /**
  * The chats of the [listed] communities in one list. With more than one community each row
@@ -48,7 +49,10 @@ fun ChatsScreen(
     val lists = rememberCommunityChats(listed)
     LazyColumn(modifier) {
         item { CallsHiddenStrip(actions.onFixCalls) }
-        items(listed.filter { it.record.home.moveNotice }) { moved -> MovedRow(moved, several) }
+        communityStrips(listed) { community, route ->
+            communities.show(community.service)
+            actions.onOpenRoute(route)
+        }
         items(lists) { list ->
             NoticeStrip(list, several) {
                 communities.show(list.community.service)
@@ -56,24 +60,28 @@ fun ChatsScreen(
             }
         }
         items(lists.merged()) { chat ->
-            ChatRow(chat, several) {
+            val press = pressOf(chat.item.openId, actions.selection) {
                 communities.show(chat.community.service)
                 actions.onOpenChat(chat.item.openId)
             }
+            ChatEntry(chat, several, press)
         }
     }
 }
 
-// Says once that the phone moved to the backup home; a tap clears it.
-@Composable
-private fun MovedRow(community: JoinedCommunity, several: Boolean) {
-    val scope = rememberCoroutineScope()
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.chats_moved_home)) },
-        modifier = Modifier.clickable { scope.launch { community.service.homes.dismissNotice() } },
-        supportingContent = if (several) ({ Text(community.record.name) }) else null
-    )
-}
+// Holding a row starts selecting; while chats are selected a tap picks instead of opening.
+private fun pressOf(id: String, selection: ChatSelection, open: () -> Unit) = ChatPress(
+    onClick = { if (selection.active) selection.toggle(id) else open() },
+    onLongClick = { selection.toggle(id) },
+    selected = id in selection.ids
+)
+
+/** What pressing a chat row does, and whether it is picked. */
+private class ChatPress(
+    val onClick: () -> Unit,
+    val onLongClick: (() -> Unit)? = null,
+    val selected: Boolean = false
+)
 
 @Composable
 private fun CommunityName(community: JoinedCommunity) {
@@ -96,15 +104,49 @@ private fun NoticeStrip(list: CommunityChats, several: Boolean, onClick: () -> U
 
 @Composable
 internal fun ChatRow(row: CommunityChat, several: Boolean, onClick: () -> Unit) {
+    ChatEntry(row, several, ChatPress(onClick))
+}
+
+@Composable
+private fun ChatEntry(row: CommunityChat, several: Boolean, press: ChatPress) {
     val chat = row.item.summary
+    val colors = MaterialTheme.colorScheme
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.combinedClickable(
+            onClick = press.onClick,
+            onLongClick = press.onLongClick
+        ),
+        colors = ListItemDefaults.colors(
+            containerColor = if (press.selected) colors.primaryContainer else colors.surface
+        ),
         overlineContent = if (several) ({ CommunityName(row.community) }) else null,
         headlineContent = { RowName(chat.name) },
         supportingContent = { LastLine(chat) },
-        leadingContent = { ChatAvatar(chat, row.item.openId, row.community.service) },
+        leadingContent = {
+            if (press.selected) {
+                SelectedMark()
+            } else {
+                ChatAvatar(chat, row.item.openId, row.community.service)
+            }
+        },
         trailingContent = { TimeAndUnread(chat.time, chat.unread) }
     )
+}
+
+@Composable
+private fun SelectedMark() {
+    Box(
+        modifier = Modifier
+            .size(Sizes.avatar)
+            .background(MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_check),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary
+        )
+    }
 }
 
 @Composable
