@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import app.chirkut.R
 import app.chirkut.community.JoinedCommunity
+import app.chirkut.community.Standing
 import app.chirkut.storage.CommunityRecord
 import app.chirkut.ui.components.CommunityAvatar
 import app.chirkut.ui.components.CountBadge
@@ -23,7 +24,10 @@ import app.chirkut.ui.components.RowDivider
 import app.chirkut.ui.components.RowLabel
 import app.chirkut.ui.components.RowName
 import app.chirkut.ui.components.RowValue
+import app.chirkut.ui.profile.OwnAvatar
+import app.chirkut.ui.profile.rememberOwnName
 import app.chirkut.ui.start.rememberCommunities
+import app.chirkut.ui.theme.Sizes
 
 /**
  * The people of the [listed] communities, each under the row that opens the page of their
@@ -55,6 +59,7 @@ private fun LazyListScope.communityPart(
 ) {
     val roster = part.roster
     item { CommunityRow(part.community.record) { onOpen { onOpenCommunity() } } }
+    item { OwnRow(part.community.record) { onOpen { onOpenProfile() } } }
     if (roster.waiting.isNotEmpty()) {
         item { WaitingRow(roster.waiting.size) { onOpen { onOpenApprovals() } } }
     }
@@ -77,6 +82,18 @@ private fun CommunityRow(community: CommunityRecord, onClick: () -> Unit) {
         modifier = Modifier.clickable(onClick = onClick),
         leadingContent = { CommunityAvatar(community) },
         trailingContent = { OpensMark() }
+    )
+}
+
+// This member, who is first in each community. A tap opens the own profile.
+@Composable
+private fun OwnRow(community: CommunityRecord, onClick: () -> Unit) {
+    val isAdmin = community.standingOf() == Standing.Admin
+    ListItem(
+        headlineContent = { RowName(stringResource(R.string.people_me, rememberOwnName())) },
+        modifier = Modifier.clickable(onClick = onClick),
+        leadingContent = { OwnAvatar(Sizes.avatar) },
+        trailingContent = if (isAdmin) ({ RowValue(stringResource(R.string.admin)) }) else null
     )
 }
 

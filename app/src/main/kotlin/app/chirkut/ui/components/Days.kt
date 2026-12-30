@@ -16,6 +16,10 @@ private const val DAYS_IN_WEEK = 7L
 fun dayOf(millis: Long): LocalDate =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
 
+/** A day and its month, in the language of the phone: 6 January. */
+fun dayAndMonth(millis: Long): String =
+    dayOf(millis).format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
+
 /** The heading over what happened on [day]: Today, Yesterday, Monday within a week, 12 November. */
 @Composable
 fun dayLabel(day: LocalDate): String {

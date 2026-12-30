@@ -43,6 +43,7 @@ private val groups = listOf(
     SettingsGroup(R.string.settings_appearance, R.drawable.ic_palette, APPEARANCE_ROUTE),
     SettingsGroup(R.string.settings_permissions, R.drawable.ic_key, PERMISSIONS_ROUTE),
     SettingsGroup(R.string.settings_communities, R.drawable.ic_apartment, COMMUNITIES_ROUTE),
+    SettingsGroup(R.string.settings_homes, R.drawable.ic_home, MY_HOMES_ROUTE),
     SettingsGroup(R.string.settings_about, R.drawable.ic_info, ABOUT_ROUTE)
 )
 

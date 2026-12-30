@@ -81,7 +81,10 @@ private fun OwnCode() {
 
 /** The one filled button of a page whose code or link can be sent. */
 @Composable
-internal fun ShareButton(onClick: () -> Unit) {
+internal fun ShareButton(
+    label: String = stringResource(R.string.conversation_share),
+    onClick: () -> Unit
+) {
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -89,6 +92,6 @@ internal fun ShareButton(onClick: () -> Unit) {
     ) {
         Icon(painter = painterResource(R.drawable.ic_share), contentDescription = null)
         Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-        Text(stringResource(R.string.conversation_share))
+        Text(label)
     }
 }

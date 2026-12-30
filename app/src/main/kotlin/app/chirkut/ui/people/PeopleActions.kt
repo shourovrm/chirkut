@@ -4,5 +4,6 @@ package app.chirkut.ui.people
 data class PeopleActions(
     val onOpenCommunity: () -> Unit,
     val onOpenPerson: (memberKey: String) -> Unit,
-    val onOpenApprovals: () -> Unit
+    val onOpenApprovals: () -> Unit,
+    val onOpenProfile: () -> Unit
 )

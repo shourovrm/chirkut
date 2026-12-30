@@ -151,7 +151,8 @@ private fun ShareInviteButton(ready: InviteState.Ready) {
         APK_MOST_PHONES,
         APK_OLDER_PHONES
     )
-    ShareButton { context.startActivity(shareIntent(message)) }
+    val label = stringResource(R.string.people_share_link, ready.communityName)
+    ShareButton(label) { context.startActivity(shareIntent(message)) }
 }
 
 @Composable
