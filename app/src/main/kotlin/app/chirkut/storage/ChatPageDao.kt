@@ -19,4 +19,7 @@ interface ChatPageDao {
 
     @Query("DELETE FROM vote WHERE chatId = :chatId")
     suspend fun deleteVotes(chatId: String)
+
+    @Query("DELETE FROM call_history WHERE memberKey = :memberKey")
+    suspend fun deleteCallsWith(memberKey: String)
 }

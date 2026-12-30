@@ -105,8 +105,10 @@ fun MissedCallsItem(row: MissedCallsRow, link: ChatLink) {
                         stringResource(R.string.call_tile_label, missed, time)
                     )
                 }
-                TextButton(onClick = { callBack(latest.kind.video) }) {
-                    Text(stringResource(R.string.call_back))
+                if (rememberDeletedCommunity() == null) {
+                    TextButton(onClick = { callBack(latest.kind.video) }) {
+                        Text(stringResource(R.string.call_back))
+                    }
                 }
             }
         }

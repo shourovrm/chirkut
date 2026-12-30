@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="chats_unmute">আনমিউট করুন</string>
+  <string name="chats_muted">মিউট করা হলো</string>
+  <string name="chats_unmuted">আনমিউট করা হলো</string>
+  <string name="chats_delete_title">%1$s-এর সঙ্গে চ্যাট মুছবেন?</string>
+  <string name="chats_delete_effect">এই ফোন থেকে এর মেসেজগুলো মুছে যাবে। %1$s-এর ফোনে থেকে যাবে।</string>
+  <plurals name="chats_delete_several_title">
+    <item quantity="one">%1$dটি চ্যাট মুছবেন?</item>
+    <item quantity="other">%1$dটি চ্যাট মুছবেন?</item>
+  </plurals>
+  <plurals name="chats_delete_several_effect">
+    <item quantity="one">এই ফোন থেকে এর মেসেজগুলো মুছে যাবে।</item>
+    <item quantity="other">এই ফোন থেকে এগুলোর মেসেজ মুছে যাবে।</item>
+  </plurals>
+  <string name="chats_invite_to">আমন্ত্রণ জানান</string>
+</resources>

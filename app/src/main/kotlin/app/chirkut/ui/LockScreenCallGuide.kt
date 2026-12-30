@@ -1,10 +1,8 @@
 package app.chirkut.ui
 
-import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,36 +28,38 @@ import kotlinx.coroutines.launch
 private const val LOCK_SCREEN_CALL_SWITCH =
     "android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT"
 
-/** Opens the switch for calls over the lock screen, or else the app's own page. */
+/**
+ * Opens Android's switch for calls over the lock screen while that is off, otherwise the
+ * maker's own page where there is one, or else the app's own page.
+ */
 fun openLockScreenCallSettings(context: Context) {
-    val page = Uri.fromParts("package", context.packageName, null)
-    if (!startIfPossible(context, Intent(LOCK_SCREEN_CALL_SWITCH, page))) openAppPage(context)
-}
-
-/** Whether this phone keeps calls off the lock screen. Before Android 14 none did. */
-fun blocksLockScreenCalls(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
-    return !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+    val brand = lockScreenBrand
+    if (brand == null || androidBlocksLockScreenCalls(context)) {
+        val page = Uri.fromParts("package", context.packageName, null)
+        if (!startIfPossible(context, Intent(LOCK_SCREEN_CALL_SWITCH, page))) openAppPage(context)
+    } else if (!opensPage(context, brand.settingsPage(context.packageName))) {
+        openAppPage(context)
+    }
 }
 
 /**
- * Asks, on a phone that keeps calls off the lock screen, to allow them there, until they are
- * allowed or the person says not now. It waits for the Autostart guide, so only one shows at a
- * time, and for the end of a call.
+ * Asks, on a phone that keeps calls off the lock screen or does not say whether it does, to
+ * allow them there, until they are known to be allowed or the person says not now. It waits for
+ * the Autostart guide, so only one shows at a time, and for the end of a call.
  */
 @Composable
 fun LockScreenCallGuide(settings: AppSettings, repository: SettingsRepository) {
     val context = LocalContext.current
     val community by rememberCommunity()
-    var blocked by remember { mutableStateOf(blocksLockScreenCalls(context)) }
+    var access by remember { mutableStateOf(lockScreenAccess(context)) }
     // The person may come back from the phone's settings with the switch on, or still off.
     LifecycleResumeEffect(Unit) {
-        blocked = blocksLockScreenCalls(context)
+        access = lockScreenAccess(context)
         onPauseOrDispose {}
     }
     val autostartFirst = phoneNeedsAutostart && !settings.autostartGuideShown
     if (settings.lockScreenCallGuideShown || autostartFirst || community == null) return
-    if (isInCall() || !blocked) return
+    if (isInCall() || access == LockScreenAccess.Allowed) return
     val scope = rememberCoroutineScope()
     val notNow: () -> Unit = {
         scope.launch { repository.update { it.copy(lockScreenCallGuideShown = true) } }
@@ -67,7 +67,7 @@ fun LockScreenCallGuide(settings: AppSettings, repository: SettingsRepository) {
     AlertDialog(
         onDismissRequest = notNow,
         title = { Text(stringResource(R.string.phone_lock_screen_calls)) },
-        text = { Text(stringResource(R.string.phone_lock_screen_calls_text)) },
+        text = { Text(stringResource(guideText(context))) },
         dismissButton = {
             TextButton(onClick = notNow) { Text(stringResource(R.string.phone_autostart_later)) }
         },
@@ -75,4 +75,14 @@ fun LockScreenCallGuide(settings: AppSettings, repository: SettingsRepository) {
             ActionButton(R.string.phone_autostart_open) { openLockScreenCallSettings(context) }
         }
     )
+}
+
+// Android's own switch comes first: the maker's switches do nothing while it is off.
+private fun guideText(context: Context): Int {
+    val brand = lockScreenBrand
+    return if (brand == null || androidBlocksLockScreenCalls(context)) {
+        R.string.phone_lock_screen_calls_text
+    } else {
+        brand.hint
+    }
 }

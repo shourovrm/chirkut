@@ -50,7 +50,7 @@ fun ChatListRow.toSummary(context: Context): ChatSummary {
 fun ChatListRow.toItem(context: Context, calls: List<CallHistoryEntry>): ChatListItem {
     val lastMessageAt = last.lastAt ?: 0
     val call = calls.firstOrNull()?.takeIf { it.timing.startedAtMillis > lastMessageAt }
-    if (call == null) return ChatListItem(id, toSummary(context), lastMessageAt)
+    if (call == null) return ChatListItem(id, toSummary(context), lastMessageAt, this)
     val notSeen = calls.takeWhile { it.timing.missed && !it.seen }.size
     val missed = notSeen.coerceAtLeast(1)
     val summary = toSummary(context).copy(
@@ -63,7 +63,7 @@ fun ChatListRow.toItem(context: Context, calls: List<CallHistoryEntry>): ChatLis
         lineIcon = iconOf(call),
         unread = facts.unread + notSeen
     )
-    return ChatListItem(id, summary, call.timing.startedAtMillis)
+    return ChatListItem(id, summary, call.timing.startedAtMillis, this)
 }
 
 @DrawableRes

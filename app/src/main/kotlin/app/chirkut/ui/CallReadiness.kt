@@ -16,13 +16,16 @@ import app.chirkut.community.isBatteryUnrestricted
 /** What the phone allows Chirkut, of what an incoming call needs. */
 class CallReadiness(
     val notifications: Boolean,
-    val lockScreen: Boolean,
+    val lockScreen: LockScreenAccess,
     val microphone: Boolean,
     // Advice only: calls still ring while the phone limits the battery, only less surely.
     val batteryUnrestricted: Boolean
 ) {
-    val hiddenWhenLocked: Boolean get() = !notifications || !lockScreen
-    val settingsToChange: Int get() = listOf(notifications, lockScreen, microphone).count { !it }
+    // A state the phone does not tell is not held against it: nobody could clear the warning.
+    private val lockScreenOff: Boolean get() = lockScreen == LockScreenAccess.Blocked
+    val hiddenWhenLocked: Boolean get() = !notifications || lockScreenOff
+    val settingsToChange: Int
+        get() = listOf(notifications, !lockScreenOff, microphone).count { !it }
 }
 
 /** Read again each time the person comes back, perhaps from the phone's settings. */
@@ -40,7 +43,7 @@ fun rememberCallReadiness(): CallReadiness {
 private fun callReadiness(context: Context) = CallReadiness(
     notifications = context.getSystemService(NotificationManager::class.java)
         .areNotificationsEnabled(),
-    lockScreen = !blocksLockScreenCalls(context),
+    lockScreen = lockScreenAccess(context),
     microphone = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED,
     batteryUnrestricted = isBatteryUnrestricted(context)

@@ -44,4 +44,7 @@
     <item quantity="other">%1$d settings to change</item>
   </plurals>
     <string name="calls_background">Run in background</string>
+  <string name="calls_open">Open</string>
+  <string name="phone_vivo_lock_hint">Turn on “Display on lock screen” and “Background pop-ups”</string>
+  <string name="phone_xiaomi_lock_hint">Turn on “Show on Lock screen” and “Open new windows while running in the background”</string>
 </resources>

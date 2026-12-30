@@ -3,6 +3,7 @@ package app.chirkut.ui.settings
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
@@ -20,10 +21,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import app.chirkut.R
 import app.chirkut.call.CallCenter
+import app.chirkut.ui.LockScreenAccess
 import app.chirkut.ui.call.LocalCallCenter
 import app.chirkut.ui.components.PageRow
 import app.chirkut.ui.components.RowDivider
 import app.chirkut.ui.components.RowLabel
+import app.chirkut.ui.lockScreenBrand
 import app.chirkut.ui.openAppPage
 import app.chirkut.ui.openAutostartSettings
 import app.chirkut.ui.openBatteryRequest
@@ -43,10 +46,7 @@ fun PermissionsScreen(access: SettingsAccess, nav: SettingsNav) {
             RowLabel(R.string.settings_notifications, R.drawable.ic_notifications),
             readiness.notifications
         ) { openNotificationSettings(context) }
-        PermissionRow(
-            RowLabel(R.string.calls_on_lock_screen, R.drawable.ic_lock),
-            readiness.lockScreen
-        ) { openLockScreenCallSettings(context) }
+        LockScreenRow(readiness.lockScreen)
         if (phoneNeedsAutostart) AutostartRow()
         PermissionRow(
             RowLabel(R.string.calls_microphone, R.drawable.ic_mic),
@@ -65,16 +65,44 @@ fun PermissionsScreen(access: SettingsAccess, nav: SettingsNav) {
 @Composable
 private fun PermissionRow(label: RowLabel, allowed: Boolean, onAllow: () -> Unit) {
     PageRow(label, onClick = onAllow) {
-        if (allowed) {
-            Icon(
-                painter = painterResource(R.drawable.ic_check_circle_filled),
-                contentDescription = stringResource(R.string.calls_allowed),
-                tint = MaterialTheme.colorScheme.primary
-            )
-        } else {
-            ChangeButton(R.string.calls_allow, onAllow)
-        }
+        if (allowed) AllowedMark() else ChangeButton(R.string.calls_allow, onAllow)
     }
+}
+
+@Composable
+private fun AllowedMark() {
+    Icon(
+        painter = painterResource(R.drawable.ic_check_circle_filled),
+        contentDescription = stringResource(R.string.calls_allowed),
+        tint = MaterialTheme.colorScheme.primary
+    )
+}
+
+// A phone with switches of its own gets a line that names them, since Android's "allowed" says
+// nothing about them.
+@Composable
+private fun LockScreenRow(access: LockScreenAccess) {
+    val context = LocalContext.current
+    val open = { openLockScreenCallSettings(context) }
+    val hint = lockScreenBrand?.hint
+    if (hint == null) {
+        val label = RowLabel(R.string.calls_on_lock_screen, R.drawable.ic_lock)
+        PermissionRow(label, access == LockScreenAccess.Allowed, open)
+        return
+    }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.calls_on_lock_screen)) },
+        supportingContent = { Text(stringResource(hint)) },
+        leadingContent = { Icon(painterResource(R.drawable.ic_lock), contentDescription = null) },
+        trailingContent = {
+            when (access) {
+                LockScreenAccess.Allowed -> AllowedMark()
+                LockScreenAccess.Blocked -> ChangeButton(R.string.calls_open, open)
+                LockScreenAccess.Unknown -> ChangeButton(R.string.calls_check, open)
+            }
+        },
+        modifier = Modifier.clickable { open() }
+    )
 }
 
 // Android lets no app read this switch, so the row does not claim to know it.
