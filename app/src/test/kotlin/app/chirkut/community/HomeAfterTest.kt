@@ -50,6 +50,15 @@ class HomeAfterTest {
     }
 
     @Test
+    fun aMovedCommunityIsKnownByBothOfItsIds() {
+        val moved = community(HomeState(backupAddress = COPY, movedTo = COPY))
+
+        assertTrue(moved.isKnownAs(ID))
+        assertTrue(moved.isKnownAs("BBBBBBBBBBBBBBBBBBBBBB"))
+        assertFalse(moved.isKnownAs("CCCCCCCCCCCCCCCCCCCCCC"))
+    }
+
+    @Test
     fun aDeletedCommunityMovesToItsBackupAtOnce() {
         val home = homeAfter(community(withCopy), HomeCheck.Deleted, NOW)
 

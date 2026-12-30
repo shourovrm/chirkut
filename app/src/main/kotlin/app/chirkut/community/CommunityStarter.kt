@@ -27,9 +27,13 @@ class CommunityStarter(private val context: CommunityContext) {
         val own = ownProfile()
         val keys = newKeys(link.secret)
         val server = httpServerApi(link.origin, link.community, identityOf(keys))
-        val name = guarded { server.community().name }
+        val info = guarded { server.community() }
         guarded { server.join(link.code, sealedProfile(own, keys)) }
-        val record = CommunityRecord(link.community, link.origin, name, keys, Standing.Waiting.name)
+        val id = info.firstId ?: link.community
+        val address = CommunityAddress(link.origin, link.community).text()
+        val home = HomeState(movedTo = address.takeIf { id != link.community })
+        val record = CommunityRecord(id, link.origin, info.name, keys, Standing.Waiting.name)
+            .withHome(home)
         return context.remember(record)
     }
 

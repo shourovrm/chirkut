@@ -1,8 +1,6 @@
 package app.chirkut.ui.settings
 
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,10 +54,9 @@ private fun EndingButtons(community: CommunityRecord, owned: OwnedServer?, nav: 
         val own = community.keys.publicKey.toBase64Url()
         val otherAdmins = members.any { it.roleOf() == Standing.Admin && it.memberKey != own }
         if (!otherAdmins && !hasCopy) {
-            FilledTonalButton(
-                onClick = { nav.open(ROUTE_ADMINS) },
-                shape = MaterialTheme.shapes.medium
-            ) { Text(stringResource(R.string.delete_choose_admin)) }
+            TextButton(onClick = { nav.open(ROUTE_ADMINS) }) {
+                Text(stringResource(R.string.delete_choose_admin))
+            }
         }
     } else if (isAdmin && !hasCopy) {
         ActionButton(R.string.community_keep_mine) { nav.open(BACKUP_HOME_ROUTE) }

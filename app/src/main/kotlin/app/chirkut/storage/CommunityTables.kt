@@ -67,6 +67,9 @@ class CommunityRecord(
         return copied
     }
 
+    /** True for the id of the community, and for the one it has in the home it moved to. */
+    fun isKnownAs(community: String): Boolean = community == id || community == address().community
+
     /** Where the community is now: the first server, or the home the phone moved to. */
     fun address(): CommunityAddress = CommunityAddress.parse(home.movedTo.orEmpty())
         ?: CommunityAddress(serverAddress, id)

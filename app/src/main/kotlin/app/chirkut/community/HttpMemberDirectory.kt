@@ -11,7 +11,12 @@ private const val NO_SUCH_ADDRESS = 404
 class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirectory {
     override suspend fun community(): CommunityInfo {
         val answer = endpoint.http.send(ApiRequest("GET", endpoint.path(), signed = false)).json()
-        return CommunityInfo(answer.getString("name"), answer.getBoolean("inviteRequired"))
+        val firstId = answer.optString("community").takeIf { it.isNotEmpty() }
+        return CommunityInfo(
+            answer.getString("name"),
+            answer.getBoolean("inviteRequired"),
+            firstId
+        )
     }
 
     override suspend fun rename(name: String) {

@@ -1393,7 +1393,7 @@ function describeCommunity(call) {
   if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
     return linkPage(name);
   }
-  return json({ name, inviteRequired: true });
+  return json({ name, inviteRequired: true, community: signedCommunityId(call) });
 }
 __name(describeCommunity, "describeCommunity");
 function oneOf(value, name, allowed) {

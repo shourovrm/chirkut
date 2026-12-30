@@ -14,8 +14,8 @@ fun ContactCode.toOutsideContact() = OutsideContact(key.toBase64Url(), name, tok
 /** This member's own contact code in the community. Null until they have been let in. */
 suspend fun CommunityService.ownContactCode(): ContactCode? {
     val record = community.value?.takeIf { it.standingOf() != Standing.Waiting } ?: return null
-    val home = CommunityAddress(record.serverAddress, record.id)
-    return ContactCode(profile.ownName(), home, record.keys.publicKey, record.keys.deliveryToken)
+    val token = record.keys.deliveryToken
+    return ContactCode(profile.ownName(), record.address(), record.keys.publicKey, token)
 }
 
 /**
@@ -46,7 +46,7 @@ private suspend fun CommunityService.startChatWith(code: ContactCode): String {
 
 // The id is enough: one community can be reached at several addresses.
 private fun CommunityService.isHomeOf(code: ContactCode): Boolean =
-    community.value?.id == code.home.community
+    community.value?.isKnownAs(code.home.community) == true
 
 private suspend fun ChatService.startMember(code: ContactCode): String {
     val member = members.contact(code.key) ?: throw CommunityException(Problem.BadLink)

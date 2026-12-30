@@ -7,6 +7,7 @@ import { linkPage } from "./link-page";
 import { RECOVERY_HASH } from "./owner";
 import { roleOf } from "./members";
 import { communityName } from "./name";
+import { signedCommunityId } from "./records";
 
 // The hash, the expiry time (milliseconds) and the uses left of the open invite, in one value so
 // they are never read apart. An invite stored before group invites existed has no uses: it works once.
@@ -25,8 +26,9 @@ export function describeCommunity(call: Call): Response {
   if (call.request.headers.get("Sec-Fetch-Mode") === "navigate") {
     return linkPage(name);
   }
-  // Joining always needs an invite; the field is there so the app can ask.
-  return json({ name, inviteRequired: true });
+  // Joining always needs an invite; the field is there so the app can ask. The records of a
+  // community that moved here stay signed for its first id, which a new phone has to know.
+  return json({ name, inviteRequired: true, community: signedCommunityId(call) });
 }
 
 function oneOf(value: unknown, name: string, allowed: number[]): number {

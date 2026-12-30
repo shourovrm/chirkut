@@ -1,7 +1,11 @@
 package app.chirkut.community
 
-/** What a community tells anyone who has its address. */
-data class CommunityInfo(val name: String, val inviteRequired: Boolean)
+/**
+ * What a community tells anyone who has its address. [firstId] is the id its admin records are
+ * signed for, which differs from the one in the address after a move. A server from before
+ * moves leaves it out.
+ */
+data class CommunityInfo(val name: String, val inviteRequired: Boolean, val firstId: String?)
 
 enum class Role { Admin, Member }
 

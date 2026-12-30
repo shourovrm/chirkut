@@ -76,7 +76,7 @@ test("POST /setup creates the community and its first admin, once", async () => 
   const { community } = await bodyOf<{ community: string }>(created);
 
   const info = await send("GET", `/c/${community}`);
-  expect(await bodyOf(info)).toEqual({ name: "Village", inviteRequired: true });
+  expect(await bodyOf(info)).toEqual({ name: "Village", inviteRequired: true, community });
   const members = await bodyOf<{ members: { key: string; role: string }[] }>(await send("GET", `/c/${community}/members`, { as: admin }));
   expect(members.members).toEqual([{ key: admin.publicKey, role: "admin", profile: PROFILE }]);
 

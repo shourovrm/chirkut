@@ -6,7 +6,6 @@ import app.chirkut.messaging.hexToBytes
 import app.chirkut.messaging.newId
 import app.chirkut.messaging.toHex
 import app.chirkut.storage.ChatKind
-import app.chirkut.storage.CommunityRecord
 import app.chirkut.storage.MemberRecord
 import kotlinx.coroutines.flow.first
 
@@ -44,17 +43,17 @@ class Departures(private val context: CommunityContext, private val profile: Pro
     private suspend fun changeDeliveryToken(session: Session) {
         val token = newSecret()
         session.server.updateOwnRecord(OwnRecord(deliveryTokenHash = sha256(token)))
-        val record = context.remember(current().withDeliveryToken(token))
+        context.remember(current().withDeliveryToken(token))
         profile.publish()
-        tellOutsideContacts(session, record)
+        tellOutsideContacts(session)
     }
 
-    // People of other communities hold the old token in this member's contact code.
-    private suspend fun tellOutsideContacts(session: Session, record: CommunityRecord) {
+    /** People of other communities hold this member's address and token in a contact code. */
+    suspend fun tellOutsideContacts(session: Session) {
         val chats = context.chats ?: return
-        val home = CommunityAddress(record.serverAddress, record.id)
+        val record = current()
         val token = record.keys.deliveryToken
-        val code = ContactCode(profile.ownName(), home, session.self.publicKey, token)
+        val code = ContactCode(profile.ownName(), record.address(), session.self.publicKey, token)
         val content = ContactBody(newId(), System.currentTimeMillis(), code.text())
         for (outsider in chats.members.outsiders()) {
             val chatId = chats.storage.members.personChatWith(outsider.key.toHex()) ?: continue

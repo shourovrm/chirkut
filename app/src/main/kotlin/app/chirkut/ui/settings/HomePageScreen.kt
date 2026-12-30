@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.chirkut.R
 import app.chirkut.appearance.rememberUnlock
+import app.chirkut.community.OwnedHome
 import app.chirkut.community.OwnedServer
 import app.chirkut.community.newSetupLink
 import app.chirkut.ui.components.IconBlock
@@ -34,7 +35,14 @@ fun HomePageScreen(origin: String, nav: SettingsNav) {
     val home = homes?.find { it.origin == origin } ?: return
     var version by remember { mutableIntStateOf(0) }
     val contents = rememberHomeContents(home, version)
-    val page = HomePage(home, nav) { version++ }
+    val perform = rememberToasting()
+    // Runs from the page, because the question that asked for it closes at once.
+    val page = HomePage(home, nav) { change ->
+        perform {
+            change(OwnedHome(home))
+            version++
+        }
+    }
     Scaffold(topBar = { BackTopBar(nav.back) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             PageHeader(shortAddress(origin), contentsLine(contents)) {
@@ -52,8 +60,12 @@ fun HomePageScreen(origin: String, nav: SettingsNav) {
     }
 }
 
-/** What a row of a home's page needs: the home, where to go and how to read it again. */
-internal class HomePage(val home: OwnedServer, val nav: SettingsNav, val onChanged: () -> Unit)
+/** What a row of a home's page needs. [change] acts on the home and then reads it again. */
+internal class HomePage(
+    val home: OwnedServer,
+    val nav: SettingsNav,
+    val change: (suspend (OwnedHome) -> Unit) -> Unit
+)
 
 @Composable
 private fun HomeActionRows(home: OwnedServer, nav: SettingsNav) {

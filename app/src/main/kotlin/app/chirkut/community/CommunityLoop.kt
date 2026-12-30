@@ -43,6 +43,8 @@ class CommunityLoop(
 ) {
     var onItems: suspend (List<ChatItem>) -> Unit = {}
 
+    private val registration = HomeRegistration(context, publisher)
+
     // A wake-up may visit while the loop does, and each item must be handled once.
     private val visiting = Mutex()
     private val news = Channel<Unit>(Channel.CONFLATED)
@@ -148,6 +150,7 @@ class CommunityLoop(
         val session = context.session ?: return
         // First, because only this request tells that the community was deleted.
         val list = members.refresh()
+        registration.follow()
         if (session.messenger.keyPackages.oneUseCount() < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }

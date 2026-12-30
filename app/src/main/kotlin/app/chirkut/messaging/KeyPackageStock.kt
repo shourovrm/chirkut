@@ -15,6 +15,13 @@ class KeyPackageStock(
     suspend fun oneUseCount(): Int =
         store.ownKeyPackages().count { !GroupEncryption.isLastResort(it.publicBytes) }
 
+    /** Gives the last-resort key package made before to a home the member moved to. */
+    suspend fun republishLastResort() {
+        val kept = store.ownKeyPackages().map { it.publicBytes }
+        kept.firstOrNull { GroupEncryption.isLastResort(it) }
+            ?.let { server.uploadLastResortKeyPackage(it) }
+    }
+
     /**
      * Publishes the last-resort key package, unless this phone made one before. It is kept
      * for good, so a member whose one-use packages were all taken can still be added to chats.

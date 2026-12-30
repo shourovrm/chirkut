@@ -3,8 +3,8 @@ package app.chirkut.ui.components
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -23,7 +23,7 @@ class Strip(@DrawableRes val icon: Int, val title: String, val line: String)
 
 /** A strip with its buttons below the text. An empty line takes no room. */
 @Composable
-fun StripCard(strip: Strip, buttons: @Composable RowScope.() -> Unit) {
+fun StripCard(strip: Strip, buttons: @Composable () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -41,9 +41,9 @@ fun StripCard(strip: Strip, buttons: @Composable RowScope.() -> Unit) {
                 if (strip.line.isNotEmpty()) {
                     Text(text = strip.line, style = MaterialTheme.typography.bodySmall)
                 }
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(Spacing.dp8),
-                    content = buttons
+                    content = { buttons() }
                 )
             }
         }

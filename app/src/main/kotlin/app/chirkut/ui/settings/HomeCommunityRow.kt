@@ -25,7 +25,6 @@ import app.chirkut.ui.components.dayAndMonth
 import app.chirkut.ui.conversation.colorIndexOf
 import app.chirkut.ui.start.rememberCommunities
 import app.chirkut.ui.start.rememberJoinedCommunities
-import app.chirkut.ui.start.rememberToasting
 
 /** A community of a home. A tap opens its page, or asks about one this phone is not in. */
 @Composable
@@ -81,13 +80,9 @@ private fun detailOf(community: HomeCommunity): String {
 // An admin who waits is answered first. Else deleting is offered, or keeping when planned.
 @Composable
 private fun AskAboutDialog(page: HomePage, community: HomeCommunity, onClose: () -> Unit) {
-    val perform = rememberToasting()
     val answer: (suspend (OwnedHome) -> Unit) -> Unit = { change ->
         onClose()
-        perform {
-            change(OwnedHome(page.home))
-            page.onChanged()
-        }
+        page.change(change)
     }
     when {
         community.copyAskedBy != null -> CopyAskedDialog(

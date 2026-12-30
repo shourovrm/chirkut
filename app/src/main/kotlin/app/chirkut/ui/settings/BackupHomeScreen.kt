@@ -82,7 +82,8 @@ private fun CopyPlaces(nav: SettingsNav, onAdded: () -> Unit) {
     Text(stringResource(R.string.backup_where), style = MaterialTheme.typography.titleLarge)
     CopyOptions(offered, place) { picked = it }
     adding.state.problem?.let { ProblemLine(it) }
-    Text(stringResource(R.string.backup_owner_once))
+    // While the community is ending nobody has to agree.
+    if (record.home.deletesAt == 0L) Text(stringResource(R.string.backup_owner_once))
     StartButton(
         label = R.string.home_continue,
         onClick = {

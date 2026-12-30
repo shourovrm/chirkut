@@ -95,6 +95,8 @@ test("the backup holds the same members and records after a mirror, and keeps th
 
   const members = [{ key: backup.admin.publicKey, role: "admin", profile: "cHJvZmlsZQ" }, ...main.members];
   expect((await post(backup, "/mirror", backup.admin, { ...sent, members })).status).toBe(200);
+  // Whoever joins at the copy has to know the id the records are signed for.
+  expect(await bodyOf(await send("GET", backup.path("")))).toMatchObject({ community: community.id });
   const copy = await listing(backup, backup.admin);
   expect(copy.records).toEqual(main.records);
   expect(new Set(copy.members.map((listed) => listed.key))).toEqual(new Set(members.map((listed) => listed.key)));

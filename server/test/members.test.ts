@@ -22,7 +22,7 @@ async function askToJoin(inviteCode: string, memberKey: string): Promise<Respons
 }
 
 test("GET /c/{c} tells the name and that an invite is needed, to anyone", async () => {
-  expect(await bodyOf(await send("GET", community.path("")))).toEqual({ name: "Test community", inviteRequired: true });
+  expect(await bodyOf(await send("GET", community.path("")))).toEqual({ name: "Test community", inviteRequired: true, community: community.id });
 });
 
 test("a browser gets a page that opens the invite or the contact code in the app", async () => {

@@ -126,7 +126,7 @@ class Communities(private val app: ChirkutApplication) {
         resume()
         changing.withLock {
             val invite = inviteOf(link)
-            if (all.value.any { it.community.value?.id == invite.community }) {
+            if (all.value.any { it.community.value?.isKnownAs(invite.community) == true }) {
                 throw CommunityException(Problem.AlreadyInCommunity)
             }
             val service = unused()
