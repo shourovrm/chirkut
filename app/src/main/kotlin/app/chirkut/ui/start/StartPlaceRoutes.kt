@@ -2,8 +2,10 @@ package app.chirkut.ui.start
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -20,12 +22,21 @@ import app.chirkut.community.Problem
 import app.chirkut.community.SetupLink
 import app.chirkut.community.newSetupLink
 import app.chirkut.community.serverOrigin
+import app.chirkut.ui.settings.BACKUP_HOME_ROUTE
+import app.chirkut.ui.settings.MY_HOMES_ROUTE
 import kotlinx.coroutines.launch
 
 @Composable
 fun rememberOwnedServers(): OwnedServers {
     val app = LocalContext.current.applicationContext as ChirkutApplication
     return remember { OwnedServers(app.database.settings()) }
+}
+
+/** The homes this phone owns, or null while they are read. */
+@Composable
+fun rememberOwnedHomes(): State<List<OwnedServer>?> {
+    val owned = rememberOwnedServers()
+    return produceState<List<OwnedServer>?>(initialValue = null) { value = owned.all() }
 }
 
 /**
@@ -114,9 +125,17 @@ internal fun NavGraphBuilder.placeScreens(navController: NavHostController) {
         YourHomeRoute(
             onBack = back,
             onScan = { navController.navigate(JOIN_SCAN) },
-            onReady = { setup -> navController.openName(setup, YOUR_HOME) }
+            onReady = { setup -> navController.homeReady(setup, YOUR_HOME) }
         )
     }
+}
+
+// A home set up from Backup copy or from My homes ends back there. Set up from anywhere else,
+// it goes on to name its community.
+internal fun NavHostController.homeReady(setup: SetupLink, leaving: String) {
+    val returned = popBackStack(BACKUP_HOME_ROUTE, inclusive = false) ||
+        popBackStack(MY_HOMES_ROUTE, inclusive = false)
+    if (!returned) openName(setup, leaving)
 }
 
 internal fun NavHostController.openName(setup: SetupLink, leaving: String) {

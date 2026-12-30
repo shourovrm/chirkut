@@ -16,9 +16,7 @@ internal const val NOTIFICATIONS_ROUTE = "settings/notifications"
 internal const val PRIVACY_ROUTE = "settings/privacy"
 internal const val APPEARANCE_ROUTE = "settings/appearance"
 internal const val COMMUNITY_SKIN_ROUTE = "settings/community/skin"
-internal const val HOME_ROUTE = "settings/community/home"
-internal const val BACKUP_HOME_ROUTE = "settings/community/home/backup"
-internal const val UPDATE_HOME_ROUTE = "settings/community/home/update"
+internal const val BACKUP_HOME_ROUTE = "settings/community/backup"
 internal const val ABOUT_ROUTE = "settings/about"
 internal const val LICENCES_ROUTE = "settings/about/licences"
 internal const val TEST_REPORTS_ROUTE = "settings/test-reports"
@@ -45,13 +43,11 @@ fun NavGraphBuilder.settingsScreens(navController: NavHostController) {
     composable(LICENCES_ROUTE) { LicencesScreen(nav) }
     composable(TEST_REPORTS_ROUTE) { WithSettings { TestReportsScreen(it, nav) } }
     communityScreens(nav)
+    homeScreens(navController, nav)
 }
 
 private fun NavGraphBuilder.communityScreens(nav: SettingsNav) {
     composable(COMMUNITIES_ROUTE) { CommunitiesScreen(nav) }
     composable(COMMUNITY_ROUTE) { CommunityScreen(nav) }
     composable(COMMUNITY_SKIN_ROUTE) { CommunitySkinScreen(nav) }
-    composable(HOME_ROUTE) { HomeScreen(nav) }
-    composable(BACKUP_HOME_ROUTE) { BackupHomeScreen(nav) }
-    composable(UPDATE_HOME_ROUTE) { UpdateHomeScreen(nav) }
-}
+    composable(BACKUP_HOME_ROUTE) { BackupHomeScreen(nav) }}

@@ -42,8 +42,6 @@ fun CommunitiesScreen(nav: SettingsNav) {
             RowLabel(R.string.settings_start_community, R.drawable.ic_add),
             onClick = { nav.open(START_PLACE) }
         )
-        // The code of a home with a community is on the page of that home.
-        OwnerCodeRows { home -> joined.none { it.record.address().origin == home.origin } }
     }
 }
 

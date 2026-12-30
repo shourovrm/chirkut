@@ -21,7 +21,9 @@
   <string name="people_numbers_match">Numbers match</string>
   <string name="people_qr_code">QR code</string>
   <string name="people_copy_link">Copy link</string>
-  <string name="people_invite_text">Join %1$s on Chirkut\n\n1. Get the app, if you do not have it:\n\n• Most phones (v8a):\n%3$s\n\n• Older phones (32-bit):\n%4$s\n\n2. Come back here and open this link to join:\n%2$s</string>
+  <string name="people_invite_text">Join %1$s on Chirkut\n\n1. Get the app, if you do not have it:\n\n• Most phones (v8a):\n%3$s\n\n• Older phones (32-bit):\n%4$s\n\n2. Come back here and open this link to join “%1$s”:\n%2$s</string>
+  <string name="people_me">%1$s (me)</string>
+  <string name="people_share_link">Share %1$s link</string>
   <string name="people_approve">Approve</string>
   <string name="people_decline">Decline</string>
   <string name="people_nobody_waiting">No one is waiting.</string>

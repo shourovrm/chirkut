@@ -135,7 +135,7 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
         HomeSetupScreen(
             HomeWork(install = { setup.finish(answer) }, turnOnCalls = null),
             onBack = { navController.popBackStack() },
-            onReady = { link -> navController.openName(link, HOME_PATTERN) }
+            onReady = { link -> navController.homeReady(link, HOME_PATTERN) }
         )
     }
     composable(CLOUDFLARE_ACCOUNT) {
@@ -147,7 +147,7 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
     composable(CLOUDFLARE_CODE) {
         CloudflareCodeRoute(
             onBack = { navController.popBackStack() },
-            onReady = { link -> navController.openName(link, CLOUDFLARE_CODE) }
+            onReady = { link -> navController.homeReady(link, CLOUDFLARE_CODE) }
         )
     }
 }

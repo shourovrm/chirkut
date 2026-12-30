@@ -22,26 +22,23 @@ import app.chirkut.ui.start.ProblemLine
 import app.chirkut.ui.start.StartButton
 import app.chirkut.ui.start.StartScaffold
 import app.chirkut.ui.start.attempt
-import app.chirkut.ui.start.rememberCommunity
 import app.chirkut.ui.start.rememberHomeSetup
 import app.chirkut.ui.start.rememberOpenCallsPage
 
-/** Takes a code made at Cloudflare, then updates the home of the community with it. */
+/** Takes a code made at Cloudflare, then updates the home at [origin] with it. */
 @Composable
-fun UpdateHomeScreen(nav: SettingsNav) {
+fun UpdateHomeScreen(origin: String, onClose: () -> Unit) {
     val setup = rememberHomeSetup()
-    val community by rememberCommunity()
-    val origin = community?.address()?.origin ?: return
     // Not saveable: the code opens the person's Cloudflare account, so it stays out of saved state.
     var code by remember { mutableStateOf<String?>(null) }
     val pasted = code
     if (pasted == null) {
-        CloudflareCodeScreen(pagesBefore = 0, onBack = nav.back, onCode = { code = it })
+        CloudflareCodeScreen(pagesBefore = 0, onBack = onClose, onCode = { code = it })
     } else {
         HomeUpdate(
             update = { setup.updateWithCode(origin, pasted) },
             onBack = { code = null },
-            onDone = nav.back
+            onDone = onClose
         )
     }
 }
