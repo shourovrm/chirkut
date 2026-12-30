@@ -73,6 +73,11 @@ class HomeSetup(private val app: ChirkutApplication) {
         cloudflareHome(code).update(origin, app.shippedProgram())
     }
 
+    /** Deletes the home at [origin] at Cloudflare. The [code] is not stored. */
+    suspend fun removeWithCode(origin: String, code: String) {
+        cloudflareGuarded { cloudflareHome(code).remove(origin) }
+    }
+
     private suspend fun remembered(install: suspend () -> NewHome): NewHome {
         val home = cloudflareGuarded(install)
         OwnedServers(settings).remember(OwnedServer(home.setup.origin, home.ownerCode))

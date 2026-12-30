@@ -68,7 +68,9 @@ class CommunityLoop(
         // A guest has no live connection; the visits every few seconds are enough.
         if (context.state.value?.standingOf() == Standing.Guest) return
         while (true) {
-            context.session?.live?.listen { news.trySend(Unit) }
+            if (context.state.value?.home?.gone != true) {
+                context.session?.live?.listen { news.trySend(Unit) }
+            }
             delay(RECONNECT_MILLIS)
         }
     }
@@ -88,20 +90,25 @@ class CommunityLoop(
 
     // What fails because the server is unreachable is tried again the next time.
     private suspend fun attempt(work: suspend (CommunityRecord) -> Unit) {
-        val record = context.state.value ?: return
+        // Nothing is left to ask about a community that was deleted.
+        val record = context.state.value?.takeUnless { it.home.gone } ?: return
         try {
             work(record)
             homes.reachable()
         } catch (refused: ServerException) {
             if (refused.status == NOT_REACHED || refused.status >= SERVER_ERROR) homes.unreachable()
             Log.w(LOG_TAG, "A request to the community failed: ${refused.status}", refused)
-            val wasMember = record.standingOf() != Standing.Waiting
-            // A backup home may not hold this member yet, which is no sign of a removal.
-            if (refused.status == FORBIDDEN && wasMember && !record.home.onBackup) {
+            if (refused.status == FORBIDDEN && canBeRemoved(record)) {
                 Log.w(LOG_TAG, "Forgetting the community: this member was removed")
                 Leaving(context).forget()
             }
         }
+    }
+
+    // The home is read as it is now: the failed work may have moved the phone to another.
+    private fun canBeRemoved(before: CommunityRecord): Boolean {
+        val home = context.state.value?.home ?: before.home
+        return before.standingOf() != Standing.Waiting && knowsItsMembers(home)
     }
 
     private suspend fun waitForApproval(record: CommunityRecord) {
@@ -139,13 +146,14 @@ class CommunityLoop(
 
     private suspend fun refresh() {
         val session = context.session ?: return
+        // First, because only this request tells that the community was deleted.
+        val list = members.refresh()
         if (session.messenger.keyPackages.oneUseCount() < MIN_KEY_PACKAGES) {
             session.messenger.publishKeyPackages(KEY_PACKAGES_TOP_UP)
         }
         // Checked once per run of the app, so the photo is on the server again before it expires.
         if (!published) publisher.publishWhenDue()
         published = true
-        val list = members.refresh()
         context.chats?.followMemberNames()
         context.chats?.addNewMembersToAnnouncements()
         // Last, because a server from before these features refuses them.

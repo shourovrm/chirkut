@@ -1,6 +1,8 @@
 import { HttpError, json, readBody } from "../lib/http";
 import { JSON_BODY_MAX_BYTES } from "../lib/limits";
 import { setupLink } from "../setup/page";
+import { requireOwnerCode } from "./code";
+import { COMMUNITIES_PATH, handleCommunities } from "./communities";
 import {
   type CommunityRow,
   dashboardPage,
@@ -14,7 +16,6 @@ import {
 const COOKIE = "__Host-owner";
 const COMMUNITY_ID = /^[\w-]{22}$/;
 const SETUP_CODE_PATH = "/owner/setup-code";
-const BEARER = "Bearer ";
 
 async function formOf(request: Request): Promise<URLSearchParams> {
   return new URLSearchParams(new TextDecoder().decode(await readBody(request, JSON_BODY_MAX_BYTES)));
@@ -59,7 +60,12 @@ async function listCommunities(env: Env): Promise<CommunityRow[]> {
   return Promise.all(
     registered.map(async (entry) => {
       const community = env.COMMUNITY.getByName(entry.id);
-      return { ...entry, summary: await community.summary(), backupRequest: await community.backupRequest() };
+      return {
+        ...entry,
+        summary: await community.summary(),
+        backupRequest: await community.backupRequest(),
+        deletesAt: await community.deletesAt(),
+      };
     }),
   );
 }
@@ -99,14 +105,19 @@ async function answerBackup(request: Request, env: Env): Promise<Response> {
   return redirectToOwner();
 }
 
+async function keep(request: Request, env: Env): Promise<Response> {
+  const entry = await registeredCommunity(env, await formOf(request));
+  await env.COMMUNITY.getByName(entry.id).keep();
+  return redirectToOwner();
+}
+
 async function reset(request: Request, env: Env): Promise<Response> {
   const form = await formOf(request);
   const entry = await registeredCommunity(env, form);
   if (form.get("name") !== entry.name) {
     throw new HttpError(400, "The name did not match, so nothing was deleted.");
   }
-  await env.COMMUNITY.getByName(entry.id).reset();
-  await env.SETUP.getByName("setup").forget(entry.id);
+  await env.COMMUNITY.getByName(entry.id).requestDeletion({ id: entry.id, origin: new URL(request.url).origin });
   return redirectToOwner();
 }
 
@@ -126,6 +137,8 @@ async function signedIn(request: Request, env: Env, method: string, pathname: st
       return answerBackup(request, env);
     case "/owner/reset":
       return reset(request, env);
+    case "/owner/keep":
+      return keep(request, env);
     case "/owner/sign-out":
       return redirectToOwner(cookie("", 0));
     default:
@@ -147,29 +160,23 @@ async function dispatch(request: Request, env: Env): Promise<Response> {
   return signedIn(request, env, request.method, pathname);
 }
 
-// The app asks here for a one-time setup code, signing with the owner code itself. It shares the
-// sign-in's limit on wrong codes.
+// The app asks here for a one-time setup code.
 async function issueSetupCode(request: Request, env: Env): Promise<Response> {
   if (request.method !== "POST") {
     throw new HttpError(405, "method not allowed here");
   }
-  const authorization = request.headers.get("Authorization") ?? "";
-  const attempt = authorization.startsWith(BEARER) ? authorization.slice(BEARER.length) : "";
-  const setup = env.SETUP.getByName("setup");
-  const outcome = await setup.signIn(request.headers.get("CF-Connecting-IP") ?? "unknown", attempt);
-  if (outcome === "limited") {
-    throw new HttpError(429, "too many wrong codes, try again in a while");
-  }
-  if (outcome === "wrong") {
-    throw new HttpError(403, "that is not the owner code");
-  }
-  return json({ code: await setup.issueCode() });
+  await requireOwnerCode(request, env);
+  return json({ code: await env.SETUP.getByName("setup").issueCode() });
 }
 
 // The owner's pages. Without OWNER_CODE they only say how to set it.
 export async function handleOwner(request: Request, env: Env): Promise<Response> {
-  if (new URL(request.url).pathname === SETUP_CODE_PATH) {
+  const { pathname } = new URL(request.url);
+  if (pathname === SETUP_CODE_PATH) {
     return issueSetupCode(request, env);
+  }
+  if (pathname === COMMUNITIES_PATH || pathname.startsWith(`${COMMUNITIES_PATH}/`)) {
+    return handleCommunities(request, env);
   }
   if (!env.OWNER_CODE) {
     return notConfiguredPage();

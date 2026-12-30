@@ -28,24 +28,29 @@ class BackupHome(private val context: CommunityContext) {
     /** Where the request for a backup stands, as the main server tells. */
     suspend fun status(): BackupStatus = guarded { context.serverFor(current()).backupStatus() }
 
-    /**
-     * Once the owner agreed, names the backup home in a signed record so every phone learns
-     * it, and writes the first copy. Does nothing before that.
-     */
-    private suspend fun nameApproved(decisions: AdminDecisions) {
+    // A backup the owner agreed to and no record names yet: the first one, or a newer one.
+    private suspend fun approvedAddress(): String? {
         val community = current()
         val status = context.serverFor(community).backupStatus()
-        val address = status.address ?: return
-        if (status.state != BackupState.Approved) return
+        return status.address?.takeIf {
+            status.state == BackupState.Approved && it != community.home.backupAddress
+        }
+    }
+
+    // Names the backup home in a signed record so every phone learns it, and writes the first
+    // copy.
+    private suspend fun name(address: String, decisions: AdminDecisions) {
         decisions.nameBackup(address)
+        val community = current()
         val home = community.home.copy(backupAddress = address)
         val named = context.remember(community.withHome(home))
         copy(context.serverFor(named).members(), null)
     }
 
-    /** An admin's step after each look at the list: name the backup once approved, then copy. */
+    /** An admin's step after each look at the list: name a backup once approved, else copy. */
     suspend fun follow(decisions: AdminDecisions, list: MemberList) {
-        if (current().home.backupAddress == null) nameApproved(decisions) else keepCopy(list)
+        val approved = approvedAddress()
+        if (approved == null) keepCopy(list) else name(approved, decisions)
     }
 
     /** Writes the list to the backup home when it changed since the last copy. */
@@ -63,8 +68,7 @@ class BackupHome(private val context: CommunityContext) {
 
     private suspend fun copy(list: MemberList, invite: String?) {
         val community = current()
-        val address = CommunityAddress.parse(community.home.backupAddress.orEmpty())
-        if (address == null || community.home.onBackup) return
+        val address = community.backup() ?: return
         val identity = identityOf(community.keys)
         val backup = httpServerApi(address.origin, address.community, identity)
         try {

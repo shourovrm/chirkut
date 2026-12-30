@@ -29,7 +29,15 @@ class OwnedServers(private val settings: StoredSettingDao) {
 
     /** A server that is known already gets the new owner code. */
     suspend fun remember(server: OwnedServer) {
-        val servers = all().filter { it.origin != server.origin } + server
+        save(all().filter { it.origin != server.origin } + server)
+    }
+
+    /** Drops the server at [origin] and its owner code, such as after it was removed. */
+    suspend fun forget(origin: String) {
+        save(all().filter { it.origin != origin })
+    }
+
+    private suspend fun save(servers: List<OwnedServer>) {
         val stored = JSONArray()
         for (owned in servers) {
             stored.put(JSONObject().put("origin", owned.origin).put("ownerCode", owned.ownerCode))

@@ -3,8 +3,17 @@ import { HttpError, errorResponse, readBody } from "../lib/http";
 import { requireAdmin, signedGuest, signedMember } from "./auth";
 import { type BackupRequest, decideBackup, pendingBackup } from "./backup";
 import type { Call } from "./call";
-import { runCleanup } from "./cleanup";
-import { type CommunitySummary, issueRecovery, summarize, wipe } from "./owner";
+import { alarmBy, runCleanup } from "./cleanup";
+import {
+  type DeletionOutcome,
+  type DeletionRequest,
+  deleteCommunity,
+  keepCommunity,
+  plannedDeletion,
+  requestDeletion,
+} from "./deletion";
+import { type CommunitySummary, DELETED_MARK, issueRecovery, summarize } from "./owner";
+import { ORIGIN_ID } from "./records";
 import { findRoute } from "./routes";
 import { createTables } from "./schema";
 
@@ -53,8 +62,21 @@ export class Community extends DurableObject<Env> {
     return issueRecovery(this.ctx.storage.sql);
   }
 
-  reset(): Promise<void> {
-    return wipe(this.ctx);
+  // True when this object holds a mirrored copy of a community from another home.
+  isCopy(): boolean {
+    return this.ctx.storage.sql.exec("SELECT 1 FROM meta WHERE name = ?", ORIGIN_ID).toArray().length > 0;
+  }
+
+  deletesAt(): number | null {
+    return plannedDeletion(this.ctx.storage.sql)?.at ?? null;
+  }
+
+  requestDeletion(request: DeletionRequest): Promise<DeletionOutcome> {
+    return requestDeletion(this.ctx, this.env, request);
+  }
+
+  keep(): void {
+    keepCommunity(this.ctx.storage.sql);
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -72,6 +94,9 @@ export class Community extends DurableObject<Env> {
 
   private async handle(request: Request): Promise<Response> {
     const sql = this.ctx.storage.sql;
+    if (sql.exec("SELECT 1 FROM meta WHERE name = ?", DELETED_MARK).toArray().length > 0) {
+      throw new HttpError(410, "this community was deleted");
+    }
     if (sql.exec("SELECT 1 FROM meta WHERE name = 'name'").toArray().length === 0) {
       throw new HttpError(404, "no such community");
     }
@@ -93,7 +118,15 @@ export class Community extends DurableObject<Env> {
   }
 
   async alarm(): Promise<void> {
+    const planned = plannedDeletion(this.ctx.storage.sql);
+    if (planned !== null && planned.at <= Date.now()) {
+      await deleteCommunity(this.ctx, this.env);
+      return;
+    }
     await runCleanup(this.ctx);
+    if (planned !== null) {
+      await alarmBy(this.ctx, planned.at);
+    }
   }
 
   webSocketMessage(socket: WebSocket): void {

@@ -35,6 +35,16 @@ class ListedMember(val key: ByteArray, val role: Role, val profile: ByteArray)
 class WaitingPerson(val key: ByteArray, val profile: ByteArray)
 
 /**
+ * What waits for the owner of the home: a deletion at [deletesAt] (0 when none is planned) by
+ * the member [deletedBy], and the admin [copyAskedBy] who asked to keep a backup.
+ */
+class HomePlans(
+    val deletesAt: Long = 0,
+    val deletedBy: String? = null,
+    val copyAskedBy: String? = null
+)
+
+/**
  * [records] are the signed admin decisions in order: see AdminRecord. [communityName] is null
  * from a server that cannot rename a community yet.
  */
@@ -42,7 +52,8 @@ class MemberList(
     val members: List<ListedMember>,
     val waiting: List<WaitingPerson>,
     val records: List<AdminRecord>,
-    val communityName: String?
+    val communityName: String?,
+    val plans: HomePlans = HomePlans()
 )
 
 /** One sealed message waiting in the mailbox. receivedAt is told in this phone's clock. */

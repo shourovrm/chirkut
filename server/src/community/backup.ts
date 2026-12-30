@@ -2,6 +2,7 @@ import { HttpError, json } from "../lib/http";
 import { PROFILE_MAX_CHARS } from "../lib/limits";
 import { base64urlValue, keyField, parseObject } from "../lib/validate";
 import type { Call, Member } from "./call";
+import { plannedDeletion } from "./deletion";
 import { INVITE_HASH } from "./invites";
 import { type AdminRecord, ORIGIN_ID, checkedRecord, keepRecord, nextSeq, parseRecord, signatureHolds, signedCommunityId } from "./records";
 
@@ -45,14 +46,21 @@ export function decideBackup(sql: SqlStorage, approve: boolean): void {
 }
 
 // An admin asks for a backup home. It needs two admins, so one person cannot take the
-// community away alone.
+// community away alone, and the owner's yes. A community that is to be deleted needs neither:
+// whoever is an admin then may save it.
 export function requestBackup(call: Call, member: Member): Response {
   const address = parseObject(call.body).address;
   if (typeof address !== "string" || !ADDRESS_PATTERN.test(address)) {
     throw new HttpError(400, "address must be https://host/c/{community}");
   }
-  if (countAdmins(call.sql) < 2 || nextSeq(call.sql) === 0) {
+  const ending = plannedDeletion(call.sql) !== null;
+  if ((!ending && countAdmins(call.sql) < 2) || nextSeq(call.sql) === 0) {
     throw new HttpError(409, "a backup needs at least two admins and the signed records");
+  }
+  if (ending) {
+    call.sql.exec("DELETE FROM meta WHERE name = ?", BACKUP_REQUEST);
+    call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", BACKUP_APPROVED, address);
+    return json({ status: "approved" }, 202);
   }
   const request: BackupRequest = { address, by: member.publicKey };
   call.sql.exec("INSERT OR REPLACE INTO meta (name, value) VALUES (?, ?)", BACKUP_REQUEST, JSON.stringify(request));

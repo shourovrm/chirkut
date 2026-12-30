@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="deletion_channel">মুছে ফেলা কমিউনিটি</string>
+  <string name="deletion_title">%1$s %2$s মুছে ফেলছেন</string>
+  <string name="deletion_title_ending">%1$s বন্ধ হয়ে যাচ্ছে</string>
+  <string name="deletion_text">%1$s তারিখে এটি শেষ হবে।</string>
+  <string name="community_error_copy_not_ready">ব্যাকআপ কপিটি এখনও তৈরি হয়নি।</string>
+</resources>

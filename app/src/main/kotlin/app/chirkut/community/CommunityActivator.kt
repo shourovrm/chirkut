@@ -10,7 +10,10 @@ private const val FORBIDDEN = 403
 private const val KEY_PACKAGES_AT_START = 20
 
 /** Turns a member who was let in into an active one, with a Session. */
-class CommunityActivator(private val context: CommunityContext) {
+class CommunityActivator(
+    private val context: CommunityContext,
+    private val homes: HomeSwitch
+) {
     private val resuming = Mutex()
 
     /**
@@ -36,7 +39,7 @@ class CommunityActivator(private val context: CommunityContext) {
      */
     suspend fun checkApproval(record: CommunityRecord): MemberList? {
         val server = context.serverFor(record)
-        val listed = listedOrNull(server) ?: return null
+        val listed = listedOrNull() ?: return null
         server.updateOwnRecord(OwnRecord(deliveryTokenHash = sha256(record.keys.deliveryToken)))
         val session = sessionFor(record)
         session.messenger.publishKeyPackages(KEY_PACKAGES_AT_START)
@@ -64,8 +67,8 @@ class CommunityActivator(private val context: CommunityContext) {
     }
 
     // The server refuses the list to someone who is not a member yet.
-    private suspend fun listedOrNull(server: ServerApi): MemberList? = try {
-        server.members()
+    private suspend fun listedOrNull(): MemberList? = try {
+        homes.memberList()
     } catch (refused: ServerException) {
         if (refused.status == FORBIDDEN) null else throw refused
     }
@@ -79,7 +82,7 @@ class CommunityActivator(private val context: CommunityContext) {
     }
 
     /**
-     * Makes a new Session when the phone moved to the backup home. Only the loop's visit calls
+     * Makes a new Session when the phone moved to another home. Only the loop's visit calls
      * this, so no other part is using the old Session then.
      */
     fun followHome() {

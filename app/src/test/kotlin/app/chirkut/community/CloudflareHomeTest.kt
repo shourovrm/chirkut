@@ -225,6 +225,31 @@ class CloudflareHomeTest {
     }
 
     @Test
+    fun removingAHomeDeletesItsProgramAndNoOther() = runBlocking {
+        cloudflare.answers["GET $API$WORKERS/scripts"] =
+            """{"result":[{"id":"chirkut-server"},{"id":"chirkut-server-2"}]}"""
+
+        home.remove(SECOND_HOME)
+
+        assertEquals(
+            listOf("DELETE $API$WORKERS/scripts/chirkut-server-2?force=true"),
+            cloudflare.sent.filter { !it.startsWith("GET") }
+        )
+    }
+
+    @Test
+    fun aHomeInAnotherAccountIsNotRemoved() {
+        cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
+
+        val failure = runCatching {
+            runBlocking { home.remove("https://chirkut-server.other.workers.dev") }
+        }.exceptionOrNull()
+
+        assertEquals(Problem.OtherHome, (failure as? CommunityException)?.problem)
+        assertFalse(cloudflare.sent.any { it.startsWith("DELETE") })
+    }
+
+    @Test
     fun aHomeLeftHalfWayIsFinishedWithoutASecondUpload() = runBlocking {
         cloudflare.answers["GET $API$WORKERS/scripts"] = """{"result":[{"id":"chirkut-server"}]}"""
 

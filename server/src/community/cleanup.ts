@@ -1,11 +1,16 @@
 import { CLEANUP_INTERVAL_MS, RETENTION_MS } from "../lib/limits";
 import { dropEndedGuests } from "./guests";
 
-// One alarm per object: set it only when none is pending.
-export async function scheduleCleanup(state: DurableObjectState): Promise<void> {
-  if ((await state.storage.getAlarm()) === null) {
-    await state.storage.setAlarm(Date.now() + CLEANUP_INTERVAL_MS);
+// One alarm per object, shared with a planned deletion: it rings for whichever comes first.
+export async function alarmBy(state: DurableObjectState, time: number): Promise<void> {
+  const pending = await state.storage.getAlarm();
+  if (pending === null || pending > time) {
+    await state.storage.setAlarm(time);
   }
+}
+
+export async function scheduleCleanup(state: DurableObjectState): Promise<void> {
+  await alarmBy(state, Date.now() + CLEANUP_INTERVAL_MS);
 }
 
 function holdsExpirable(sql: SqlStorage): boolean {

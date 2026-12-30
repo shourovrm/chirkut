@@ -30,8 +30,10 @@ export async function issueRecovery(sql: SqlStorage): Promise<string> {
   return code;
 }
 
-// Deletes everything the community holds and closes its open connections. The tables are made
-// again so the empty object answers "no such community" like one that never existed.
+export const DELETED_MARK = "deleted";
+
+// Deletes everything the community holds and closes its open connections. Only a mark is left,
+// so that phones can tell a deleted community from one that never existed.
 export async function wipe(state: DurableObjectState): Promise<void> {
   for (const socket of state.getWebSockets()) {
     socket.close(1000, "community removed");
@@ -39,4 +41,5 @@ export async function wipe(state: DurableObjectState): Promise<void> {
   await state.storage.deleteAlarm();
   await state.storage.deleteAll();
   createTables(state.storage.sql);
+  state.storage.sql.exec("INSERT INTO meta (name, value) VALUES (?, '1')", DELETED_MARK);
 }

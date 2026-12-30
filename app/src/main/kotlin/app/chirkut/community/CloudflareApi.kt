@@ -23,6 +23,10 @@ class CloudflareApi(
         return send(API, ApiRequest(method, path, jsonBody(fields), false, headers)).json()
     }
 
+    suspend fun delete(path: String) {
+        send(API, ApiRequest("DELETE", path, signed = false, headers = authorization))
+    }
+
     suspend fun upload(path: String, program: ServerProgram) {
         val type = "multipart/form-data; boundary=$BOUNDARY"
         val headers = authorization + ("Content-Type" to type)

@@ -31,6 +31,7 @@ enum class Problem(@StringRes val message: Int) {
     CloudflareRefused(R.string.home_error_cloudflare_code),
     EmailNotConfirmed(R.string.home_error_email),
     UpdateNeeded(R.string.phone_error_update_needed),
+    CopyNotReady(R.string.community_error_copy_not_ready),
     NotReached(R.string.phone_error_not_reached),
     Failed(R.string.phone_error_failed)
 }

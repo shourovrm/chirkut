@@ -86,4 +86,11 @@ class HomeWatchTest {
         assertFalse(canAddBackup(Standing.Admin, 1, true))
         assertFalse(canAddBackup(Standing.Admin, 2, false))
     }
+
+    @Test
+    fun whileACommunityIsEndingOneAdminMayKeepACopy() {
+        assertTrue(canAddBackup(Standing.Admin, 1, true, ending = true))
+        assertFalse(canAddBackup(Standing.Member, 1, true, ending = true))
+        assertFalse(canAddBackup(Standing.Admin, 1, false, ending = true))
+    }
 }

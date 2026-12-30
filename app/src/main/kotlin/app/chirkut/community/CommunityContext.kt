@@ -68,7 +68,7 @@ class CommunityContext(val app: ChirkutApplication, val database: ChirkutDatabas
     fun serverFor(record: CommunityRecord): ServerApi {
         val identity = identityOf(record.keys)
         val address = record.address()
-        val other = record.otherAddress()
+        val other = record.backup()
         return when {
             record.standingOf() == Standing.Guest ->
                 httpGuestServerApi(record.serverAddress, record.id, identity)

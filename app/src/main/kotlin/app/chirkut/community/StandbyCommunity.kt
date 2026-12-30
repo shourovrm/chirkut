@@ -54,10 +54,11 @@ class StandbyCommunity(
     }
 
     // A guest and a waiting member have no live connection. The check that runs about every
-    // 15 minutes covers them.
+    // 15 minutes covers them. A deleted community has nothing to tell.
     private fun liveNow(): LiveConnection? {
-        val isMember = service.community.value?.standingOf()?.isMember() == true
-        return if (isMember) service.session?.live else null
+        val record = service.community.value ?: return null
+        val isThere = record.standingOf().isMember() && !record.home.gone
+        return if (isThere) service.session?.live else null
     }
 
     // One line from connecting to its loss. True when it was open.

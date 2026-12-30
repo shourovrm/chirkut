@@ -141,7 +141,7 @@ test("a reset needs the typed name, then deletes everything the community held",
   expect((await send("GET", `/c/${id}/members`, { as: admin })).status).toBe(200);
 
   expect((await post("/owner/reset", { community: id, name: "To reset" }, { cookie })).status).toBe(303);
-  expect((await send("GET", `/c/${id}/members`, { as: admin })).status).toBe(404);
+  expect((await send("GET", `/c/${id}/members`, { as: admin })).status).toBe(410);
   expect(await dashboard(cookie)).not.toContain("To reset");
   expect(await env.COMMUNITY.getByName(id).summary()).toEqual({ members: 0, admins: 0, waiting: 0 });
 });
@@ -157,6 +157,20 @@ test("a new name shows in the member list, to an invited person and on the owner
   const page = await dashboard(cookie);
   expect(page).toContain("New name");
   expect(page).not.toContain("Old name");
+});
+
+test("deleting a community others are in shows the date with a Keep button", async () => {
+  const cookie = await signIn();
+  const { id, admin } = await createCommunity(cookie, "To plan");
+  const invite = await bodyOf<{ inviteCode: string }>(await send("POST", `/c/${id}/invites`, { as: admin }));
+  const member = await newPerson();
+  await send("POST", `/c/${id}/join`, { body: { inviteCode: invite.inviteCode, memberKey: member.publicKey, profile: PROFILE } });
+  await send("POST", `/c/${id}/members/${member.publicKey}/approve`, { as: admin });
+
+  expect((await post("/owner/reset", { community: id, name: "To plan" }, { cookie })).status).toBe(303);
+  expect(await dashboard(cookie)).toContain("Keep community");
+  expect((await post("/owner/keep", { community: id }, { cookie })).status).toBe(303);
+  expect(await dashboard(cookie)).not.toContain("Keep community");
 });
 
 test("signing out clears the cookie", async () => {

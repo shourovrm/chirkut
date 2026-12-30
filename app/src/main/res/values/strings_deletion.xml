@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="deletion_channel">Deleted communities</string>
+  <string name="deletion_title">%1$s is deleting %2$s</string>
+  <string name="deletion_title_ending">%1$s is ending</string>
+  <string name="deletion_text">It ends on %1$s.</string>
+  <string name="community_error_copy_not_ready">The backup copy is not ready yet.</string>
+</resources>

@@ -1,7 +1,9 @@
 import { HttpError, json } from "../lib/http";
 import { PROFILE_MAX_CHARS, PUSH_ADDRESS_MAX_CHARS } from "../lib/limits";
 import { base64urlField, keyField, parseObject, textField } from "../lib/validate";
+import { pendingBackup } from "./backup";
 import type { Call, Member, Role } from "./call";
+import { plannedDeletion } from "./deletion";
 import { dropGuestsOf } from "./guests";
 import { communityName } from "./name";
 import { keepRecord, listRecords, readRecord, refuseFounderChange } from "./records";
@@ -30,11 +32,14 @@ export function listMembers(call: Call, member: Member): Response {
     .map((row) => ({ key: row.public_key, role: row.role, profile: row.profile }));
   const records = listRecords(call.sql);
   const name = communityName(call.sql);
+  // JSON leaves out what is undefined: no planned deletion, no waiting backup request.
+  const deletion = plannedDeletion(call.sql) ?? undefined;
   if (member.role !== "admin") {
-    return json({ name, members, records });
+    return json({ name, members, records, deletion });
   }
   const waiting = rows.filter((row) => row.role === "pending").map((row) => ({ key: row.public_key, profile: row.profile }));
-  return json({ name, members, waiting, records });
+  const copyAskedBy = pendingBackup(call.sql)?.by;
+  return json({ name, members, waiting, records, deletion, copyAskedBy });
 }
 
 export async function approveMember(call: Call, member: Member): Promise<Response> {

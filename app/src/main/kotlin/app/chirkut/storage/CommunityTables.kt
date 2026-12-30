@@ -67,33 +67,39 @@ class CommunityRecord(
         return copied
     }
 
-    /** Where the community is now: the first server, or the backup once the phone moved. */
-    fun address(): CommunityAddress =
-        CommunityAddress.parse(home.backupAddress.orEmpty()).takeIf { home.onBackup }
-            ?: CommunityAddress(serverAddress, id)
+    /** Where the community is now: the first server, or the home the phone moved to. */
+    fun address(): CommunityAddress = CommunityAddress.parse(home.movedTo.orEmpty())
+        ?: CommunityAddress(serverAddress, id)
 
-    /** The other home, when the admins named a backup: where own changes are also written. */
-    fun otherAddress(): CommunityAddress? {
-        val backup = CommunityAddress.parse(home.backupAddress.orEmpty()) ?: return null
-        return if (home.onBackup) CommunityAddress(serverAddress, id) else backup
-    }
+    /** The backup home the admins named, while the phone does not use it. */
+    fun backup(): CommunityAddress? =
+        CommunityAddress.parse(home.backupAddress.orEmpty())?.takeIf { it != address() }
 }
 
 /**
  * What this phone keeps about the signed admin records and the homes. [founderKey] is the
  * first admin's public key (base64url), pinned the first time the records are seen: only
  * records that start from it are trusted after. [recordCount] is the most records seen from a
- * home that verified. [backupAddress] is the backup home the admins named, [onBackup] says the
- * phone moved there, [unreachableSince] is when the first home stopped answering (0 when it
- * answers) and [moveNotice] is true until the person has seen that the phone moved.
+ * home that verified. [backupAddress] is the newest backup home the admins named, [movedTo]
+ * the home in use once the phone left the first server, [unreachableSince] is when the home
+ * stopped answering (0 when it answers) and [moveNotice] is true until the person has seen
+ * that the phone moved. [deletesAt] is when a planned deletion happens (0 when none is),
+ * [deletedBy] and [copyAskedBy] are member keys as base64url, the latter of an admin who waits
+ * for the owner's yes to a backup. [copyHintSeen] says the person closed the suggestion to keep
+ * a copy, and [gone] that the community was deleted with no backup to move to.
  */
 data class HomeState(
     val founderKey: String? = null,
     @ColumnInfo(defaultValue = "0") val recordCount: Int = 0,
     val backupAddress: String? = null,
-    @ColumnInfo(defaultValue = "0") val onBackup: Boolean = false,
+    val movedTo: String? = null,
     @ColumnInfo(defaultValue = "0") val unreachableSince: Long = 0,
-    @ColumnInfo(defaultValue = "0") val moveNotice: Boolean = false
+    @ColumnInfo(defaultValue = "0") val moveNotice: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val deletesAt: Long = 0,
+    val deletedBy: String? = null,
+    val copyAskedBy: String? = null,
+    @ColumnInfo(defaultValue = "0") val copyHintSeen: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val gone: Boolean = false
 )
 
 @Dao

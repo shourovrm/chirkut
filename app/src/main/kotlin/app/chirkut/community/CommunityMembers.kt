@@ -18,7 +18,7 @@ class CommunityMembers(
 
     /** Fetches and saves the list. Returns it as the server sent it. */
     suspend fun refresh(): MemberList {
-        val list = context.serverFor(current()).members()
+        val list = homes.memberList()
         store(list)
         return list
     }
@@ -41,7 +41,7 @@ class CommunityMembers(
      */
     suspend fun store(list: MemberList) {
         val chain = replayAdminRecords(current().id, current().home.founderKey, list.records)
-        val arrived = homes.listArrived(chain, list.records.size)
+        val arrived = homes.listArrived(chain, list)
         val name = list.communityName ?: arrived.name
         val record =
             if (name == arrived.name) arrived else context.remember(arrived.withName(name))

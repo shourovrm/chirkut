@@ -21,9 +21,12 @@ import kotlinx.coroutines.launch
  * One community of this phone: starting or joining it, its members, and the loop that fetches
  * messages while the app is on screen. Communities keeps one for each database file.
  */
-class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
-    private val context = CommunityContext(app, database)
-    private val activator = CommunityActivator(context)
+class CommunityService private constructor(private val context: CommunityContext) :
+    CommunityDeletion by OwnerDeletion(context) {
+    constructor(app: ChirkutApplication, database: ChirkutDatabase) :
+        this(CommunityContext(app, database))
+
+    val database: ChirkutDatabase get() = context.database
 
     /** Sends this member's saved profile and photo to the community. */
     val profile = ProfilePublisher(context)
@@ -31,6 +34,7 @@ class CommunityService(app: ChirkutApplication, val database: ChirkutDatabase) {
     /** The backup home of the community, and the move to it. */
     val backup = BackupHome(context)
     val homes = HomeSwitch(context)
+    private val activator = CommunityActivator(context, homes)
 
     private val members = CommunityMembers(context, Departures(context, profile), homes, backup)
 

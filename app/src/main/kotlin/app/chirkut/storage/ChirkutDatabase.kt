@@ -20,6 +20,7 @@ private const val VERSION_8 = 8
 private const val VERSION_9 = 9
 private const val VERSION_10 = 10
 private const val VERSION_11 = 11
+private const val VERSION_12 = 12
 
 @Database(
     entities = [
@@ -41,7 +42,7 @@ private const val VERSION_11 = 11
         OutsideContact::class,
         GuestChat::class
     ],
-    version = VERSION_11,
+    version = VERSION_12,
     exportSchema = true
 )
 @TypeConverters(SealedFileConverter::class)
@@ -156,6 +157,21 @@ private val MIGRATION_10_11 = object : Migration(VERSION_10, VERSION_11) {
     }
 }
 
+// Version 12: a phone can move more than once, so the home in use is kept by its address
+// instead of a mark; and what is known of a planned or done deletion.
+private val MIGRATION_11_12 = object : Migration(VERSION_11, VERSION_12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (column in listOf("movedTo", "deletedBy", "copyAskedBy")) {
+            db.execSQL("ALTER TABLE community ADD COLUMN $column TEXT")
+        }
+        for (column in listOf("deletesAt", "copyHintSeen", "gone")) {
+            db.execSQL("ALTER TABLE community ADD COLUMN $column INTEGER NOT NULL DEFAULT 0")
+        }
+        db.execSQL("UPDATE community SET movedTo = backupAddress WHERE onBackup = 1")
+        db.execSQL("ALTER TABLE community DROP COLUMN onBackup")
+    }
+}
+
 /**
  * Opens the database in [file], which SQLCipher keeps encrypted on disk as a whole. All files
  * have the same passphrase.
@@ -173,7 +189,8 @@ fun openChirkutDatabase(context: Context, file: String): ChirkutDatabase {
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
-            MIGRATION_10_11
+            MIGRATION_10_11,
+            MIGRATION_11_12
         )
         // No fallback that wipes the data: a new version without its upgrade step stops
         // the app with Room's error instead of deleting the community, chats and profile.

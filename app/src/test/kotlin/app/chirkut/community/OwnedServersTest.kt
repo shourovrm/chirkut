@@ -68,6 +68,26 @@ class OwnedServersTest {
     }
 
     @Test
+    fun aForgottenServerIsGoneAndTheOthersStay() = runBlocking {
+        owned.remember(OwnedServer(HOME, ownerCode))
+        owned.remember(OwnedServer(SECOND_HOME, "second"))
+
+        owned.forget(HOME)
+
+        assertEquals(listOf(SECOND_HOME), owned.all().map { it.origin })
+    }
+
+    @Test
+    fun theOnlyServerOfAnOlderVersionCanBeForgotten() = runBlocking {
+        settings.rows["ownedHomeAddress"] = HOME
+        settings.rows["ownerCode"] = ownerCode
+
+        owned.forget(HOME)
+
+        assertTrue(owned.all().isEmpty())
+    }
+
+    @Test
     fun anAddressWithoutItsOwnerCodeIsNotAServer() = runBlocking {
         settings.rows["ownedHomeAddress"] = HOME
 

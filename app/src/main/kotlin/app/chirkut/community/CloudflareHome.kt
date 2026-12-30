@@ -53,13 +53,13 @@ class CloudflareHome(
         onStage(SetupStage.CodeAccepted)
         val workers = "$account/workers"
         val subdomain = subdomain(workers)
-        val installed = installedWorkers(workers)
+        val installed = cloudflare.installedWorkers(workers)
         val worker = freeWorker(workers, subdomain, installed)
         val script = "$workers/scripts/$worker"
         val origin = originOf(worker, subdomain)
         if (worker !in installed) {
             cloudflare.upload(script, program)
-            turnAddressOn(script)
+            cloudflare.turnAddressOn(script)
         }
         onStage(SetupStage.HomeMade)
         if (worker !in installed && !isReady(origin)) throw CommunityException(Problem.Failed)
@@ -81,14 +81,25 @@ class CloudflareHome(
      */
     suspend fun update(origin: String, program: ServerProgram): Boolean {
         val account = "$ACCOUNTS/${accountId()}"
-        val workers = "$account/workers"
+        val worker = workerIn("$account/workers", origin)
+        val script = "$account/workers/scripts/$worker"
+        cloudflare.upload("$script/content", ServerProgram(UpdateMetadata, program.module))
+        return cloudflare.hasCallRelay(script) || addCallRelay(account, worker)
+    }
+
+    /** Deletes the home at [origin] and everything it holds. */
+    suspend fun remove(origin: String) {
+        val workers = "$ACCOUNTS/${accountId()}/workers"
+        cloudflare.delete("$workers/scripts/${workerIn(workers, origin)}?force=true")
+    }
+
+    // The program behind [origin], which must be in the account the access belongs to.
+    private suspend fun workerIn(workers: String, origin: String): String {
         val worker = workerOf(origin)
-        val isInThisAccount = worker in installedWorkers(workers) &&
+        val isInThisAccount = worker in cloudflare.installedWorkers(workers) &&
             originOf(worker, subdomain(workers)) == origin
         if (!isInThisAccount) throw CommunityException(Problem.OtherHome)
-        val script = "$workers/scripts/$worker"
-        cloudflare.upload("$script/content", ServerProgram(UpdateMetadata, program.module))
-        return hasCallRelay(script) || addCallRelay(account, worker)
+        return worker
     }
 
     // The first name with no home, or with a home that was left before its first community.
@@ -100,22 +111,12 @@ class CloudflareHome(
         var worker = WORKER
         var number = 1
         while (worker in installed) {
-            turnAddressOn("$workers/scripts/$worker")
+            cloudflare.turnAddressOn("$workers/scripts/$worker")
             if (isReady(originOf(worker, subdomain))) return worker
             number++
             worker = "$WORKER-$number"
         }
         return worker
-    }
-
-    private suspend fun turnAddressOn(script: String) {
-        cloudflare.sendJson("POST", "$script/subdomain", mapOf("enabled" to true))
-    }
-
-    private suspend fun hasCallRelay(script: String): Boolean {
-        val secrets = cloudflare.get("$script/secrets").getJSONArray("result").objects()
-        val names = secrets.map { it.getString("name") }
-        return RELAY_KEY_ID in names && RELAY_KEY_SECRET in names
     }
 
     // Calls between phones that cannot reach each other directly go through Cloudflare's relay,
@@ -153,10 +154,6 @@ class CloudflareHome(
         }
     }
 
-    private suspend fun installedWorkers(workers: String): List<String> =
-        cloudflare.get("$workers/scripts").getJSONArray("result").objects()
-            .map { it.getString("id") }
-
     // False when the home has its first community already.
     private suspend fun isReady(origin: String): Boolean {
         repeat(ADDRESS_TRIES) {
@@ -171,6 +168,19 @@ class CloudflareHome(
         throw ServerException(NOT_REACHED, "The new address did not answer")
     }
 }
+
+private suspend fun CloudflareApi.turnAddressOn(script: String) {
+    sendJson("POST", "$script/subdomain", mapOf("enabled" to true))
+}
+
+private suspend fun CloudflareApi.hasCallRelay(script: String): Boolean {
+    val secrets = get("$script/secrets").getJSONArray("result").objects()
+    val names = secrets.map { it.getString("name") }
+    return RELAY_KEY_ID in names && RELAY_KEY_SECRET in names
+}
+
+private suspend fun CloudflareApi.installedWorkers(workers: String): List<String> =
+    get("$workers/scripts").getJSONArray("result").objects().map { it.getString("id") }
 
 private suspend fun CloudflareApi.putSecret(script: String, name: String, value: String) {
     val secret = mapOf("name" to name, "text" to value, "type" to "secret_text")

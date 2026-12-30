@@ -47,7 +47,7 @@ class HttpMemberDirectory(private val endpoint: CommunityEndpoint) : MemberDirec
         val records = answer.optJSONArray("records")?.objects().orEmpty()
             .mapNotNull { adminRecord(it) }
         val name = if (answer.has("name")) answer.getString("name") else null
-        return MemberList(members, waiting, records, name)
+        return MemberList(members, waiting, records, name, plans(answer))
     }
 
     override suspend fun approve(memberKey: ByteArray, record: AdminRecord) {
@@ -105,6 +105,15 @@ private fun listed(json: JSONObject) = ListedMember(
     if (json.getString("role") == "admin") Role.Admin else Role.Member,
     json.getString("profile").fromBase64Url()
 )
+
+private fun plans(answer: JSONObject): HomePlans {
+    val deletion = answer.optJSONObject("deletion")
+    return HomePlans(
+        deletion?.getLong("at") ?: 0,
+        deletion?.optString("by")?.takeIf { it.isNotEmpty() },
+        answer.optString("copyAskedBy").takeIf { it.isNotEmpty() }
+    )
+}
 
 private fun person(json: JSONObject) = WaitingPerson(
     json.getString("key").fromBase64Url(),

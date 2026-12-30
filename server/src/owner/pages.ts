@@ -6,6 +6,7 @@ import { escapeHtml, linkHtml, page, pageWithScript } from "../setup/page";
 export interface CommunityRow extends RegisteredCommunity {
   summary: CommunitySummary;
   backupRequest: BackupRequest | null;
+  deletesAt: number | null;
 }
 
 const BACK = '<p><a href="/owner">Back to the communities</a></p>';
@@ -78,11 +79,24 @@ function backupForm(row: CommunityRow, request: BackupRequest | null): string {
 </form>`;
 }
 
+function dateOf(time: number): string {
+  return new Date(time).toISOString().slice(0, 10);
+}
+
+function keepForm(row: CommunityRow): string {
+  if (row.deletesAt === null) return "";
+  return `<form method="post" action="/owner/keep">${idField(row.id)}
+<p>This community will be deleted on ${dateOf(row.deletesAt)}.</p>
+<button>Keep community</button>
+</form>`;
+}
+
 function communitySection(row: CommunityRow): string {
-  const created = new Date(row.createdAt).toISOString().slice(0, 10);
+  const created = dateOf(row.createdAt);
   return `<section>
 <h2>${escapeHtml(row.name)}</h2>
 <p>Created ${created}. ${row.summary.members} members, ${row.summary.admins} admins, ${row.summary.waiting} waiting.</p>
+${keepForm(row)}
 ${backupForm(row, row.backupRequest)}
 <form class="recover" method="post" action="/owner/recover">${idField(row.id)}
 <label>An old invite link of this community, or its community key<input data-link autocomplete="off" required></label>
@@ -91,7 +105,8 @@ ${backupForm(row, row.backupRequest)}
 </form>
 <form method="post" action="/owner/reset">${idField(row.id)}
 <label>Type the community name to delete everything it holds<input name="name" autocomplete="off" required></label>
-<button class="danger">Reset community</button>
+<p>If others are in it and there is no backup copy, it is deleted after 7 days.</p>
+<button class="danger">Delete community</button>
 </form>
 </section>`;
 }
