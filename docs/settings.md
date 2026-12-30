@@ -16,6 +16,7 @@ setting wherever a person could reasonably want a choice.
 
 Notifications, Show on lock screen, Autostart (only on phones that have it), Microphone and
 Run in background. A row has a tick when the phone allows it, else the button Allow.
+On vivo and iQOO phones Show on lock screen also covers the phone's own switches for it.
 Autostart has Check, because its state cannot be read. Test ring rings after ten seconds,
 so the person can lock the phone and see whether the call shows. It puts Chirkut in the
 background first, as it is when a real call comes.
@@ -95,6 +96,20 @@ admin, unless nobody else is left.
 | Admins | add or remove an admin; only an admin | the founder |
 | Skin | the six skins; only an admin chooses, and it travels in the notices | none chosen |
 | Invite link | New link on the Invite page ends the old one | for up to 50 people and 7 days |
+| Backup copy | in a home of one's own or a new one; only an admin, with two admins or while the community is being deleted; the owner approves it once | none |
+| Delete community | an action, asked once; only the owner of the home | 7 days' notice, or at once when nobody else is in it or a copy exists |
+| Keep it | an action; ends a planned deletion; only the owner of the home | |
+
+## My homes
+
+A home is a server this person owns; it can hold several communities.
+
+| Setting | Choices | Default |
+|---|---|---|
+| Set up a home, I have a home | a new one at Cloudflare, or the address and owner code of one | none |
+| Update home | an action, for all communities of the home | |
+| Owner code | shown after the screen lock | |
+| Remove home | an action, asked once; deletes the empty home at Cloudflare | |
 
 ## Test reports
 

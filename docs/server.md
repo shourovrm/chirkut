@@ -178,8 +178,8 @@ encrypted database, after the owner confirms they saved the code themselves. It
 uses them, after the screen lock, to get a setup code for each further community
 on the same server. Another phone can be given the address and owner code once.
 
-A server is updated only when a person asks for it, in the settings of a community they
-founded. The app takes a new Cloudflare code, checks that the account holds this
+A server is updated only when a person asks for it, on the home's page in My homes. The
+app takes a new Cloudflare code, checks that the account holds this
 server, and replaces the program with the one it ships
 (`PUT .../scripts/<name>/content`), where the name is the first part of the server's
 address. Bindings, secrets and the stored data stay. A server without a call relay key

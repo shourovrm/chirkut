@@ -166,7 +166,12 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   then the chats. A call with a person counts as the latest event of their chat, and
   missed calls not looked at yet count as unread. Notices are opened from the page of the community.
 - Above the chats, a pale strip stays for as long as the phone hides calls while locked.
-  It opens Permissions.
+  It opens Permissions. The same strip tells that a community is being deleted, moved to its
+  backup copy or was deleted, and that an admin asks to keep a copy, with the button that
+  answers it. Once a community was deleted, its chats can only be read.
+- Holding a chat in the list selects it; a tap then selects more. The bar has the count, Mute
+  and Delete. Delete asks once and clears the chat on this phone only.
+- People begins with this member, marked (me).
 - While an admin has not let the person into their first community, Chats names it and says
   that it waits. The tabs, Settings, Join and Start stay in reach.
 - First launch asks for the name, which is required, and a photo. Then Chats offers Join and
@@ -177,8 +182,12 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
   has one page for each step, with the count of steps on top: make an account, get the
   code, paste it. Cloudflare's own buttons are shown as pictures, in its words. Setting up
   lists its stages and marks the one that failed.
-- Invite people: the same link each time, for up to 50 people and 7 days, until the admin
-  makes another with New link.
+- Invite people: with several communities the button first asks which one, whatever the tab
+  shows. The title and Share name it. It is the same link each time, for up to 50 people and
+  7 days, until the admin makes another with New link.
+- My homes: a row for each home with the count of its communities, then Set up a home and I
+  have a home. The page of a home lists its communities, then Start a community here, Update
+  home and Owner code. Remove home is last and works only on an empty home.
 - Settings: the profile, then one line for each group, with its icon. A row is one line:
   what it is on the left, its present value or a switch at the right end. A second line
   stands only where the effect would surprise, as at Stay connected.
