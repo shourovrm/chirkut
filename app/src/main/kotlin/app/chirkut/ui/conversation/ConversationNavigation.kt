@@ -14,6 +14,7 @@ import app.chirkut.storage.ChatListRow
 import app.chirkut.ui.call.LIVE_CALL_ROUTE
 import app.chirkut.ui.chats.ChatList
 import app.chirkut.ui.chats.toSummary
+import app.chirkut.ui.goBack
 import app.chirkut.ui.people.personRoute
 
 private const val CHAT_ID = "chatId"
@@ -101,7 +102,7 @@ private fun chatBarActions(
     call: (Boolean) -> Unit,
     onOpenPage: (() -> Unit)?
 ) = ChatBarActions(
-    onBack = { navController.popBackStack() },
+    onBack = { navController.goBack() },
     onVideoCall = { call(true) },
     onCall = { call(false) },
     onReturnToCall = { navController.navigate(LIVE_CALL_ROUTE) { launchSingleTop = true } },

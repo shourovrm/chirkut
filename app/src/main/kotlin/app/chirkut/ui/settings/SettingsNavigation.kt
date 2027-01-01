@@ -4,6 +4,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.chirkut.ui.Tab
+import app.chirkut.ui.goBack
 
 const val SETTINGS_ROUTE = "settings"
 const val PERMISSIONS_ROUTE = "settings/permissions"
@@ -28,7 +29,7 @@ data class SettingsNav(val open: (String) -> Unit, val back: () -> Unit, val toT
 fun NavGraphBuilder.settingsScreens(navController: NavHostController) {
     val nav = SettingsNav(
         open = { route -> navController.navigate(route) },
-        back = { navController.popBackStack() },
+        back = { navController.goBack() },
         toTabs = { navController.popBackStack(Tab.Chats.route, inclusive = false) }
     )
     composable(SETTINGS_ROUTE) { SettingsHomeScreen(nav) }

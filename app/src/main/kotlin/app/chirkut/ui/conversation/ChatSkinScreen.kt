@@ -27,6 +27,7 @@ import app.chirkut.storage.ChatKind
 import app.chirkut.ui.components.NoSkinRow
 import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.components.SkinPicker
+import app.chirkut.ui.goBack
 import app.chirkut.ui.settings.SettingsPage
 import app.chirkut.ui.theme.Spacing
 import kotlinx.coroutines.launch
@@ -99,7 +100,7 @@ fun ChatSkinDestination(chatId: String, navController: NavHostController) {
             }
         else -> null
     }
-    ChatSkinScreen(own, everyone, onBack = { navController.popBackStack() })
+    ChatSkinScreen(own, everyone, onBack = { navController.goBack() })
 }
 
 /** The skin a chat shows, once both its choices and the phone's settings have been read. */

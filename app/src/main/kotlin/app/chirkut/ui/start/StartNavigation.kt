@@ -17,6 +17,7 @@ import app.chirkut.community.SetupLink
 import app.chirkut.community.SignInAnswer
 import app.chirkut.qr.QrScannerScreen
 import app.chirkut.ui.Tab
+import app.chirkut.ui.goBack
 import app.chirkut.ui.people.ROUTE_INVITE
 import app.chirkut.ui.people.addContactRoute
 import app.chirkut.ui.settings.COMMUNITIES_ROUTE
@@ -65,11 +66,11 @@ internal fun NavGraphBuilder.startScreens(navController: NavHostController) {
     createScreens(navController)
     homeScreen(navController)
     placeScreens(navController)
-    composable(HOW_IT_WORKS) { HowItWorksScreen(onBack = { navController.popBackStack() }) }
+    composable(HOW_IT_WORKS) { HowItWorksScreen(onBack = { navController.goBack() }) }
 }
 
 private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = { navController.goBack() }
     composable(JOIN_SCAN) {
         QrScannerScreen(
             onResult = { navController.openScanned(it) },
@@ -92,7 +93,7 @@ private fun NavGraphBuilder.joinScreens(navController: NavHostController) {
 }
 
 private fun NavGraphBuilder.createScreens(navController: NavHostController) {
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = { navController.goBack() }
     composable(START_GUIDE) {
         StartGuideRoute(R.string.start_action_start, YOUR_HOME, navController)
     }
@@ -126,7 +127,7 @@ private fun StartGuideRoute(
 ) {
     val openCloudflare = rememberOpenCloudflare()
     val actions = StartGuideActions(
-        onBack = { navController.popBackStack() },
+        onBack = { navController.goBack() },
         onBegin = {
             // A registered app signs in at Cloudflare. Until then the person makes a code.
             if (CLOUDFLARE_CLIENT_ID.isEmpty()) {
@@ -154,19 +155,19 @@ private fun NavGraphBuilder.homeScreen(navController: NavHostController) {
         )
         HomeSetupScreen(
             HomeWork(install = { setup.finish(answer) }, turnOnCalls = null),
-            onBack = { navController.popBackStack() },
+            onBack = { navController.goBack() },
             onReady = { link -> navController.homeReady(link, HOME_PATTERN) }
         )
     }
     composable(CLOUDFLARE_ACCOUNT) {
         CloudflareAccountScreen(
-            onBack = { navController.popBackStack() },
+            onBack = { navController.goBack() },
             onReady = { navController.navigate(CLOUDFLARE_CODE) }
         )
     }
     composable(CLOUDFLARE_CODE) {
         CloudflareCodeRoute(
-            onBack = { navController.popBackStack() },
+            onBack = { navController.goBack() },
             onReady = { link -> navController.homeReady(link, CLOUDFLARE_CODE) }
         )
     }

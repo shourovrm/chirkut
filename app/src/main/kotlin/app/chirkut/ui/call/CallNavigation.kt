@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import app.chirkut.call.CallCenter
 import app.chirkut.ui.conversation.conversationRoute
+import app.chirkut.ui.goBack
 
 const val TEST_CALL_ROUTE = "settings/test-call"
 const val LIVE_CALL_ROUTE = "live_call"
@@ -27,7 +28,7 @@ fun NavGraphBuilder.callEngineScreens(
     navController: NavHostController,
     center: CallCenter? = null
 ) {
-    composable(TEST_CALL_ROUTE) { TestCallScreen(onBack = { navController.popBackStack() }) }
+    composable(TEST_CALL_ROUTE) { TestCallScreen(onBack = { navController.goBack() }) }
     if (center == null) return
     composable(LIVE_CALL_ROUTE) {
         CallHost(
@@ -47,7 +48,7 @@ fun NavGraphBuilder.callEngineScreens(
     composable(CALL_RATING, arguments) { entry ->
         val name = entry.arguments?.getString(PARTY_NAME).orEmpty()
         val seconds = entry.arguments?.getLong(SECONDS) ?: 0L
-        CallRatingScreen(name, formatElapsed(seconds), onDone = { navController.popBackStack() })
+        CallRatingScreen(name, formatElapsed(seconds), onDone = { navController.goBack() })
     }
 }
 

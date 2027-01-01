@@ -8,6 +8,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.chirkut.messaging.ChatServices
 import app.chirkut.messaging.isSelfAdmin
+import app.chirkut.ui.goBack
 
 const val ANNOUNCEMENTS_ROUTE = "announcements"
 const val NEW_NOTICE_ROUTE = "announcements/new"
@@ -20,14 +21,14 @@ fun NavGraphBuilder.announcementsScreens(
     composable(ANNOUNCEMENTS_ROUTE) {
         AnnouncementsScreen(
             isAdmin = rememberIsAdmin(isAdmin),
-            onBack = { navController.popBackStack() },
+            onBack = { navController.goBack() },
             onNewNotice = { navController.navigate(NEW_NOTICE_ROUTE) }
         )
     }
     composable(NEW_NOTICE_ROUTE) {
         val actions = rememberNoticeActions(ChatServices.current)
         NewNoticeScreen(
-            onClose = { navController.popBackStack() },
+            onClose = { navController.goBack() },
             onPost = { notice, photos ->
                 actions.post(notice, photos) { navController.popBackStack() }
             },

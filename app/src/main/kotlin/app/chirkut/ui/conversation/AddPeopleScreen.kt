@@ -36,6 +36,7 @@ import app.chirkut.ui.chats.ChatsTopBar
 import app.chirkut.ui.chats.MemberRow
 import app.chirkut.ui.chats.Person
 import app.chirkut.ui.chats.rememberPeople
+import app.chirkut.ui.goBack
 import app.chirkut.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
@@ -69,7 +70,7 @@ fun AddPeopleDestination(chatId: String, navController: NavHostController) {
         }
         Unit
     }
-    AddPeopleScreen(candidates, adding, AddPeopleActions({ navController.popBackStack() }, add))
+    AddPeopleScreen(candidates, adding, AddPeopleActions({ navController.goBack() }, add))
 }
 
 // A person can retry both failures: the server did not answer, or a person has no key package

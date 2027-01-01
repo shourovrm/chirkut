@@ -38,6 +38,7 @@ import app.chirkut.ui.components.SectionHeader
 import app.chirkut.ui.components.rememberPhoto
 import app.chirkut.ui.conversation.ChatSettingRows
 import app.chirkut.ui.conversation.rememberChatWith
+import app.chirkut.ui.goBack
 import app.chirkut.ui.start.rememberCommunityService
 import app.chirkut.ui.theme.Sizes
 import java.time.Instant
@@ -54,9 +55,13 @@ fun PersonScreen(memberKey: String, navController: NavHostController) {
         .collectAsState(initial = emptyList())
     val lastName = chat?.title ?: calls.firstOrNull()?.who?.name.orEmpty()
     val person = rememberKnownPerson(memberKey, roster, lastName)
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = { navController.goBack() }
     Scaffold(
-        topBar = { BackTopBar(back) { PersonMenu(person, roster, onGone = back) } }
+        topBar = {
+            BackTopBar(back) {
+                PersonMenu(person, roster, onGone = { navController.popBackStack() })
+            }
+        }
     ) { padding ->
         LazyColumn(Modifier.padding(padding)) {
             item {

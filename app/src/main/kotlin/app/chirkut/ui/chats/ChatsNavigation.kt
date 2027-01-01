@@ -9,6 +9,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.chirkut.messaging.ChatServices
 import app.chirkut.ui.conversation.conversationRoute
+import app.chirkut.ui.goBack
 import app.chirkut.ui.people.ROUTE_GUEST_LINK
 import app.chirkut.ui.people.ROUTE_SCAN_CODE
 import app.chirkut.ui.people.personRoute
@@ -23,7 +24,7 @@ fun NavGraphBuilder.chatsScreens(navController: NavHostController) {
         NewChatScreen(
             people = rememberEveryone(ChatServices.current),
             actions = NewChatActions(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpen = starter::openPerson,
                 onOpenNotes = starter::openSelf,
                 ways = OtherWays(
@@ -39,14 +40,14 @@ fun NavGraphBuilder.chatsScreens(navController: NavHostController) {
         NewGroupScreen(
             people = rememberPeople(ChatServices.current),
             actions = NewGroupActions(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onCreate = starter::createGroup
             )
         )
     }
     composable(SEARCH_ROUTE) {
         SearchScreen(
-            onBack = { navController.popBackStack() },
+            onBack = { navController.goBack() },
             onOpenChat = { navController.navigate(conversationRoute(it)) },
             onOpenPerson = { navController.navigate(personRoute(it)) }
         )

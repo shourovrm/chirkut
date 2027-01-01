@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import androidx.navigation.navDeepLink
 import app.chirkut.ui.conversation.conversationRoute
+import app.chirkut.ui.goBack
 import app.chirkut.ui.start.openScanned
 
 private const val LINK = "link"
@@ -31,13 +32,13 @@ private fun CodeDestination(first: CodeSide, navController: NavHostController) {
     CodeScreen(
         first,
         onScanned = { scanned -> navController.openScanned(scanned) },
-        onBack = { navController.popBackStack() }
+        onBack = { navController.goBack() }
     )
 }
 
 /** Adds the screens that bring two people of different communities together. */
 fun NavGraphBuilder.contactScreens(navController: NavHostController) {
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = { navController.goBack() }
     composable(ROUTE_MY_CODE) { CodeDestination(CodeSide.Mine, navController) }
     composable(ROUTE_SCAN_CODE) { CodeDestination(CodeSide.Scan, navController) }
     composable(ROUTE_GUEST_LINK) { GuestLinkScreen(back) }

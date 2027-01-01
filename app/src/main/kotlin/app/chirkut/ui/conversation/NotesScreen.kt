@@ -10,6 +10,7 @@ import androidx.navigation.NavHostController
 import app.chirkut.R
 import app.chirkut.ui.components.PageHeader
 import app.chirkut.ui.components.PagePhoto
+import app.chirkut.ui.goBack
 import app.chirkut.ui.people.BackTopBar
 import app.chirkut.ui.profile.OwnAvatar
 import app.chirkut.ui.profile.rememberOwnPhoto
@@ -19,7 +20,7 @@ import app.chirkut.ui.theme.Sizes
 @Composable
 fun NotesScreen(chatId: String, navController: NavHostController) {
     val chat = rememberChatRow(chatId) ?: return
-    Scaffold(topBar = { BackTopBar(onBack = { navController.popBackStack() }) }) { padding ->
+    Scaffold(topBar = { BackTopBar(onBack = { navController.goBack() }) }) { padding ->
         Column(Modifier.padding(padding)) {
             PageHeader(stringResource(R.string.chats_notes_to_yourself), line = "") {
                 PagePhoto(rememberOwnPhoto()) { OwnAvatar(Sizes.largeAvatar) }

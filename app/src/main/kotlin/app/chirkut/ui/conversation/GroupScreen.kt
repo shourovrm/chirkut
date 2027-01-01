@@ -39,6 +39,7 @@ import app.chirkut.ui.components.PageRow
 import app.chirkut.ui.components.RowLabel
 import app.chirkut.ui.components.RowName
 import app.chirkut.ui.components.SectionHeader
+import app.chirkut.ui.goBack
 import app.chirkut.ui.people.BackTopBar
 import app.chirkut.ui.people.personRoute
 import app.chirkut.ui.profile.OwnAvatar
@@ -55,7 +56,7 @@ fun GroupScreen(chatId: String, navController: NavHostController) {
     val chat = rememberChatRow(chatId) ?: return
     val members = rememberGroupMembers(service, chatId)
     val deleted = rememberDeletedCommunity()
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = { navController.goBack() }
     // This member is in the group too.
     val count = members.size + 1
     Scaffold(topBar = { BackTopBar(back) { RenameButton(chat, service) } }) { padding ->

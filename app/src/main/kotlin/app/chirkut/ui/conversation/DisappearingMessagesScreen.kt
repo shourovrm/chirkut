@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.navigation.NavHostController
 import app.chirkut.R
 import app.chirkut.messaging.ChatServices
+import app.chirkut.ui.goBack
 import kotlinx.coroutines.launch
 
 /** Picks how long messages stay in a chat. */
@@ -72,6 +73,6 @@ fun DisappearingDestination(chatId: String, navController: NavHostController) {
                 navController.popBackStack()
             }
         },
-        onBack = { navController.popBackStack() }
+        onBack = { navController.goBack() }
     )
 }

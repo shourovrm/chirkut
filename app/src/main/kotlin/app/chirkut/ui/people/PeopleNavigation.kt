@@ -7,6 +7,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import app.chirkut.qr.QrScannerScreen
+import app.chirkut.ui.goBack
 import app.chirkut.ui.profile.EditProfileRoute
 
 private const val MEMBER_KEY = "memberKey"
@@ -33,7 +34,7 @@ private fun NavBackStackEntry.memberKey(): String =
 
 /** Adds the people and profile screens to the app's navigation graph. */
 fun NavGraphBuilder.peopleScreens(navController: NavHostController) {
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = { navController.goBack() }
     composable(ROUTE_PERSON) { PersonScreen(it.memberKey(), navController) }
     securityCodeScreens(navController)
     composable(ROUTE_INVITE) { InviteScreen(back) }
@@ -46,7 +47,7 @@ fun NavGraphBuilder.peopleScreens(navController: NavHostController) {
 }
 
 private fun NavGraphBuilder.securityCodeScreens(navController: NavHostController) {
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = { navController.goBack() }
     composable(ROUTE_SECURITY_CODE) { entry ->
         val memberKey = entry.memberKey()
         val check = rememberSecurityCheck(memberKey)

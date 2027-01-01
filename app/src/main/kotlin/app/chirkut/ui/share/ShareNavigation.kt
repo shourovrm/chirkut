@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import app.chirkut.ui.chats.Person
 import app.chirkut.ui.chats.rememberStarter
 import app.chirkut.ui.conversation.conversationRoute
+import app.chirkut.ui.goBack
 
 const val SHARE_ROUTE = "share"
 
@@ -26,7 +27,7 @@ fun NavGraphBuilder.shareScreen(navController: NavHostController) {
             ShareActions(
                 onBack = {
                     PendingShare.item = null
-                    navController.popBackStack()
+                    navController.goBack()
                 },
                 onChat = { chatId ->
                     navController.navigate(conversationRoute(chatId)) {

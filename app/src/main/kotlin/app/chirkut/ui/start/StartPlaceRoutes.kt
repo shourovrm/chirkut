@@ -22,6 +22,7 @@ import app.chirkut.community.Problem
 import app.chirkut.community.SetupLink
 import app.chirkut.community.newSetupLink
 import app.chirkut.community.serverOrigin
+import app.chirkut.ui.goBack
 import app.chirkut.ui.settings.BACKUP_HOME_ROUTE
 import app.chirkut.ui.settings.MY_HOMES_ROUTE
 import kotlinx.coroutines.launch
@@ -111,7 +112,7 @@ private suspend fun checkedLink(
 
 // Where a community starts when this phone may know a home of its own.
 internal fun NavGraphBuilder.placeScreens(navController: NavHostController) {
-    val back: () -> Unit = { navController.popBackStack() }
+    val back: () -> Unit = { navController.goBack() }
     composable(START_PLACE) {
         StartPlaceRoute(
             onBack = back,
