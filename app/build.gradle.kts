@@ -24,8 +24,8 @@ android {
         applicationId = "app.chirkut"
         minSdk = 26
         targetSdk = 36
-        versionCode = 18
-        versionName = "0.2.1"
+        versionCode = 19
+        versionName = "0.2.2"
     }
 
     signingConfigs {
