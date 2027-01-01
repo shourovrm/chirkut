@@ -25,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import app.chirkut.ChirkutApplication
 import app.chirkut.community.Standing
 import app.chirkut.ui.announcements.ANNOUNCEMENTS_ROUTE
+import app.chirkut.ui.call.AfterCallSheet
 import app.chirkut.ui.call.CallBar
 import app.chirkut.ui.call.LIVE_CALL_ROUTE
 import app.chirkut.ui.call.LocalCallCenter
@@ -103,7 +104,10 @@ fun ChirkutApp() {
         featureScreens(navController, center)
         shareScreen(navController)
     }
-    if (center != null) NavigateOnCall(navController, center)
+    if (center != null) {
+        NavigateOnCall(navController, center)
+        AfterCallSheet(center)
+    }
     LinksOpenedWhileRunning(navController)
     OpenShareWhenShared(navController)
     OpenFromNotification(navController)

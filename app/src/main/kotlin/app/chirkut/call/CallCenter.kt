@@ -68,16 +68,22 @@ class CallCenter(
     /** The last call, when nobody took it, until the screen that says so is closed. */
     val untaken = MutableStateFlow<UntakenCall?>(null)
 
+    /** The last call, when it ended with the app on screen, until the person leaves or moves on. */
+    val finished = MutableStateFlow<FinishedCall?>(null)
+
     /** The services of the community the running call is in, otherwise of the one on screen. */
     val services: CallServices get() = run?.services ?: shownServices()
 
     /**
-     * Calls one member, or all the members of a group. Nothing happens when a call is already
-     * going.
+     * Calls one member, or all the members of a group, in the community of [services]. Nothing
+     * happens when a call is already going.
      */
-    fun startCall(memberKeys: List<ByteArray>, video: Boolean) {
+    fun startCall(
+        memberKeys: List<ByteArray>,
+        video: Boolean,
+        services: CallServices = shownServices()
+    ) {
         if (memberKeys.isEmpty()) return
-        val services = shownServices()
         scope.launch {
             deciding.withLock {
                 failed.value = false
@@ -163,6 +169,7 @@ class CallCenter(
         outgoing.engine = engine
         active.value = CurrentCall.InCall(party, engine, startedHere = true)
         untaken.value = null
+        finished.value = null
         engine.start()
         for (other in memberKeys.drop(1)) joins.connect(outgoing, other, CallRole.Caller)
     }
@@ -210,6 +217,7 @@ class CallCenter(
         val ringing = CurrentCall.Ringing(step.callId, party, video, others)
         active.value = ringing
         untaken.value = null
+        finished.value = null
         CallService.onHangUpRequested = { decline() }
         alert.start(ringing, services, callerKnown)
         scope.launch { signalling.send(SignalMessage.Ringing) }
@@ -229,11 +237,12 @@ class CallCenter(
         if (!ringing.cancelledByCaller) ringing.signalling.send(SignalMessage.Decline)
     }
 
-    private fun ended(finished: CallRun) {
+    private fun ended(over: CallRun) {
         scope.launch {
             deciding.withLock {
-                if (run === finished) {
-                    untaken.value = untakenCall(finished)
+                if (run === over) {
+                    untaken.value = untakenCall(over)
+                    if (over.services.appOnScreen()) finished.value = finishedCall(over)
                     run = null
                     active.value = null
                 }

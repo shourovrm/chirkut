@@ -111,8 +111,7 @@ moving to a new phone.
 - Invites: an admin shows a QR code in person, or sends the invite link
   through any app with the Android share sheet.
 - Test reports, temporary. While the app is being tuned, test builds
-  record call and delivery quality and ask "How was the call?" after each
-  call. With the tester's agreement the report goes to an address the
+  record call and delivery quality. With the tester's agreement the report goes to an address the
   developer runs. It holds no names, message content, keys, internet
   addresses or who called whom. Public builds do not send reports. The
   whole feature is removed once the quality is settled.

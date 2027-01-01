@@ -74,6 +74,8 @@ class MainActivity : ComponentActivity() {
         startedCount -= 1
         if (startedCount == 0) {
             app.onScreen.value = false
+            // Who comes back later is not asked about a call that is long over.
+            if (!isChangingConfigurations) app.callCenter.finished.value = null
             // Off screen, a call that is still ringing needs its notification to be seen.
             val ringing = app.callCenter.current.value as? CurrentCall.Ringing
             ringing?.let { callNotification.showIfWithdrawn(it) }

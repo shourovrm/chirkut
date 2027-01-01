@@ -118,7 +118,6 @@ Only in test builds, and removed with the feature.
 | Setting | Choices | Default |
 |---|---|---|
 | Send reports | on, off | asked once at first start |
-| Ask after each call | on, off | on |
 
 ## Media and about
 

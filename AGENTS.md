@@ -32,7 +32,7 @@ A new file goes in the directory whose role matches; a new directory is asked fo
 - Every change to a database table raises the version in `storage/ChirkutDatabase.kt` and comes with its upgrade step (a Room Migration). The database is never wiped on an update. Room writes each version's layout to `app/schemas/`; commit it.
 - The database passphrase is random, wrapped by an Android Keystore key (`storage/DatabaseKey.kt`). Never log it, store it in plain form or back it up.
 - Release builds produce one APK per processor type (`splits.abi` in `app/build.gradle.kts`). `adb` commands and `just dev` must name one device with `ANDROID_SERIAL` when several are attached.
-- Test reports (call and delivery quality, the rating after a call) are temporary debugging for the first versions. Keep that code in one package so it can be deleted whole; do not build other features on it.
+- Test reports (call and delivery quality) are temporary debugging for the first versions. Keep that code in one package so it can be deleted whole; do not build other features on it.
 - Icons are Material Symbols copied one by one into `res/drawable` as `ic_<name>.xml`, with the `android:tint` line removed. No icon library is used.
 - `app/src/main/kotlin/app/chirkut/sample/SampleData.kt` holds the sample chats and people for the screens listed above.
 - Each GitHub release also carries the APKs as `chirkut-arm64-v8a.apk` and `chirkut-armeabi-v7a.apk`, names without the version: the invite and guest messages and the invite web page link them through `releases/latest/download/` (`update/ReleaseSource.kt`).

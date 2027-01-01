@@ -47,6 +47,9 @@ class UntakenCall(
     val failure: CallFailure
 )
 
+/** A call that connected and has ended, with the services of the community it was in. */
+class FinishedCall(val party: CallPerson, val services: CallServices, val seconds: Long)
+
 /** The call the phone is busy with, as the screens see it. */
 sealed interface CurrentCall {
     val party: CallPerson

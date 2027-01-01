@@ -7,14 +7,11 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.util.Consumer
@@ -42,16 +39,13 @@ fun rememberOwnParty(): CallParty? {
     return own?.toParty()
 }
 
-/** A call that connected and has ended: who it was with and how long it ran. */
-class FinishedCall(val partyName: String, val seconds: Long)
-
 /**
  * The ways out of the call screen. [onLeave] goes back to the chats while the call goes on.
- * When the call is over, [onFinished] gets it, or null when it never connected.
+ * [onFinished] closes the screen once the call is over.
  */
 class CallExits(
     val onLeave: () -> Unit,
-    val onFinished: (FinishedCall?) -> Unit,
+    val onFinished: () -> Unit,
     val onOpenChat: (chatId: String) -> Unit
 )
 
@@ -62,12 +56,10 @@ class CallExits(
 @Composable
 fun CallHost(center: CallCenter, exits: CallExits) {
     val call by center.current.collectAsState()
-    var lastInCall by remember { mutableStateOf<CurrentCall.InCall?>(null) }
     when (val shown = call) {
-        null -> AfterCall(center, exits, lastInCall?.finished())
+        null -> AfterCall(center, exits)
         is CurrentCall.Ringing -> RingingScreen(center, shown)
         is CurrentCall.InCall -> {
-            SideEffect { lastInCall = shown }
             val leave = unlockFirst(exits.onLeave)
             BackHandler(onBack = leave)
             LiveCallScreen(shown, leave)
@@ -76,10 +68,10 @@ fun CallHost(center: CallCenter, exits: CallExits) {
 }
 
 @Composable
-private fun AfterCall(center: CallCenter, exits: CallExits, finished: FinishedCall?) {
+private fun AfterCall(center: CallCenter, exits: CallExits) {
     val untaken by center.untaken.collectAsState()
     when (val shown = untaken) {
-        null -> LaunchedEffect(Unit) { exits.onFinished(finished) }
+        null -> LaunchedEffect(Unit) { exits.onFinished() }
         else -> UntakenCallScreen(center, shown, exits.onOpenChat)
     }
 }
@@ -100,12 +92,6 @@ private fun AnswerFromNotification(callId: String, onAnswer: () -> Unit) {
         activity.addOnNewIntentListener(listener)
         onDispose { activity.removeOnNewIntentListener(listener) }
     }
-}
-
-// The time runs from the moment the phones connect, so a call without any never started.
-private fun CurrentCall.InCall.finished(): FinishedCall? {
-    val seconds = engine.state.value.elapsedSeconds
-    return if (seconds == 0L) null else FinishedCall(party.name, seconds)
 }
 
 /** Opens [LIVE_CALL_ROUTE] whenever a call starts ringing or being made. */

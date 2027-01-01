@@ -132,6 +132,13 @@ fun untakenCall(run: CallRun): UntakenCall? {
     return UntakenCall(run.party, run.signalling.link.chatId, run.video, failure)
 }
 
+/** The call [run] once it is over. Null when it never connected or had several people. */
+fun finishedCall(run: CallRun): FinishedCall? {
+    val seconds = run.outcome?.durationSeconds ?: 0L
+    if (seconds == 0L || run.others.isNotEmpty()) return null
+    return FinishedCall(run.party, run.services, seconds)
+}
+
 /** The history line of a call that never rang here: the phone was busy, or it came too late. */
 fun missedCall(party: CallPerson, atMillis: Long, video: Boolean) = CallHistoryEntry(
     who = CallWho(party.key.toHexString(), party.name),

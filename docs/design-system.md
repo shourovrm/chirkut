@@ -234,6 +234,9 @@ The screen margin is 16dp under 600dp of width and 24dp from 600dp.
 - A call from this phone that nobody took ends on a screen with the reason, Message and
   Call again: No answer when the other phone rang, Did not reach the phone when it never
   did. A call the person gives up while it rings just closes.
+- A call with one person that connected closes its screen when it ends. If the app is on
+  screen, a sheet then shows the name and the length, with Voice call and Video call side by
+  side and Close below them. Close is where End call was, so a second tap on End calls nobody.
 - During a call, a bar in the primary colour under the app bar of Chats, Calls
   and People names the call and its state. A tap on it returns to the call.
 - Without a call, a bar in `primaryContainer` in the same place offers a new
