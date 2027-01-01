@@ -11,40 +11,58 @@ private const val FRESH = 2_000L
 class CallArrivalTest {
     @Test
     fun aFreshOfferRings() {
-        val arrival = offerArrival(FRESH, inCall = false, metBefore = false)
+        val arrival = offerArrival(FRESH, inCall = false, past = CallPast.New)
 
         assertEquals(OfferArrival.Ring, arrival)
     }
 
     @Test
     fun aFreshOfferDuringAnotherCallFindsThePhoneBusy() {
-        val arrival = offerArrival(FRESH, inCall = true, metBefore = false)
+        val arrival = offerArrival(FRESH, inCall = true, past = CallPast.New)
 
         assertEquals(OfferArrival.Busy, arrival)
     }
 
     @Test
     fun anOfferAsOldAsTheRingingTimeIsLate() {
-        val arrival = offerArrival(RING_MILLIS, inCall = false, metBefore = false)
+        val arrival = offerArrival(RING_MILLIS, inCall = false, past = CallPast.New)
 
         assertEquals(OfferArrival.Late, arrival)
     }
 
     @Test
     fun aStaleOfferDuringAnotherCallIsLateAndNotBusy() {
-        val arrival = offerArrival(RING_MILLIS, inCall = true, metBefore = false)
+        val arrival = offerArrival(RING_MILLIS, inCall = true, past = CallPast.New)
 
         assertEquals(OfferArrival.Late, arrival)
     }
 
     @Test
     fun theSameStaleCallCountsOnce() {
-        val met = mutableSetOf<String>()
+        val memory = CallMemory()
         val arrivals = List(2) {
-            offerArrival(RING_MILLIS, inCall = false, metBefore = !met.add("call"))
+            offerArrival(RING_MILLIS, inCall = false, memory.meet("call"))
         }
 
         assertEquals(listOf(OfferArrival.Late, OfferArrival.Ignore), arrivals)
+    }
+
+    @Test
+    fun aPhoneThatHasNotHeardTheGoodbyeDoesNotRingUsAgain() {
+        val memory = CallMemory()
+        memory.meet("call")
+        memory.close("call")
+
+        val arrival = offerArrival(FRESH, inCall = false, memory.meet("call"))
+
+        assertEquals(OfferArrival.Ignore, arrival)
+    }
+
+    @Test
+    fun aFreshOfferInACallMetBeforeStillRings() {
+        val arrival = offerArrival(FRESH, inCall = false, past = CallPast.Met)
+
+        assertEquals(OfferArrival.Ring, arrival)
     }
 
     @Test

@@ -37,6 +37,13 @@ class CallEngine(
             holder.dispatch(CallEvent.Failed)
         }
     )
+
+    // Not ended with the call: a goodbye still has to reach the others after it.
+    private val goodbyes = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, failure ->
+            Log.e(TAG, "A goodbye was not sent", failure)
+        }
+    )
     private val audio = CallAudio(media.context)
     private val tones = CallTones(media.context)
     private val peers = CallPeers(media)
@@ -137,17 +144,16 @@ class CallEngine(
     }
 
     /**
-     * Leaves the call and tells the others with [goodbye]; an incoming call that has not been
-     * answered is declined.
+     * Leaves the call at once and tells the others with [goodbye], however long that takes on a
+     * bad connection; an incoming call that has not been answered is declined.
      */
     fun hangUp(goodbye: SignalMessage = SignalMessage.HangUp) {
+        if (state.value.phase == CallPhase.Ended) return
         val declining = isIncoming && state.value.phase == CallPhase.Ringing
         val signal = if (declining) SignalMessage.Decline else goodbye
         val event = if (declining) CallEvent.Declined else CallEvent.HungUp
-        scope.launch {
-            peers.sendToAll(signal)
-            holder.dispatch(event)
-        }
+        for (peer in peers.all) goodbyes.launch { peer.sendOrLog(signal) }
+        holder.dispatch(event)
     }
 
     fun setMuted(muted: Boolean) {

@@ -19,12 +19,13 @@ enum class OfferArrival { Ring, Busy, Late, Ignore }
 
 /**
  * [ageMillis] is how long ago the server received the offer, [inCall] whether a call is held,
- * and [metBefore] whether a step of the same call came before.
+ * and [past] what came before of the same call.
  */
-fun offerArrival(ageMillis: Long, inCall: Boolean, metBefore: Boolean): OfferArrival {
+fun offerArrival(ageMillis: Long, inCall: Boolean, past: CallPast): OfferArrival {
     val stale = ageMillis >= RING_MILLIS
     return when {
-        stale && metBefore -> OfferArrival.Ignore
+        past == CallPast.Over -> OfferArrival.Ignore
+        stale && past == CallPast.Met -> OfferArrival.Ignore
         stale -> OfferArrival.Late
         inCall -> OfferArrival.Busy
         else -> OfferArrival.Ring

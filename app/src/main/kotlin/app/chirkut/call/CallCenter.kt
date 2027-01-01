@@ -39,11 +39,7 @@ class CallCenter(
     private val failed = MutableStateFlow(false)
     private val ringTest = RingTest(appContext, alert, active)
 
-    // The ids of the calls received or dialled in this run of the app, so that an offer sent
-    // again during a call, or by another member of a group call, is not taken for a missed
-    // call. One let go before the app restarted cannot be told apart from a new one: that
-    // would need stored ids, and the mailbox rarely hands out an old offer a second time.
-    private val met = mutableSetOf<String>()
+    private val memory = CallMemory()
 
     // The screens read it through [services], from another thread.
     @Volatile
@@ -163,7 +159,7 @@ class CallCenter(
         val signalling = MessagingSignalling(session.messenger, link)
         val outgoing = CallRun(services, signalling, party, CallWay.Outgoing, video)
         outgoing.starter = services.ownKey()?.toHexString()
-        met.add(link.callId)
+        memory.meet(link.callId)
         run = outgoing
         val engine = launcher.engineFor(outgoing, session, ::ended)
         outgoing.engine = engine
@@ -177,7 +173,7 @@ class CallCenter(
     private suspend fun route(item: ChatItem, step: CallContent, from: CallServices) {
         val held = run
         val senderKey = item.senderKey
-        val metBefore = !met.add(step.callId)
+        val past = memory.meet(step.callId)
         if (held != null && held.callId == step.callId) {
             held.note(step.signal)
             joins.welcome(held, senderKey, step.signal)
@@ -191,7 +187,7 @@ class CallCenter(
         } else if (step.signal is SignalMessage.Offer) {
             // Not the sender's time: the clocks of two phones can be minutes apart.
             val age = System.currentTimeMillis() - item.receivedAtMillis
-            when (offerArrival(age, inCall = held != null, metBefore)) {
+            when (offerArrival(age, inCall = held != null, past)) {
                 OfferArrival.Ring -> ring(item, step, from)
                 OfferArrival.Busy -> launcher.replyBusy(from, senderKey, step.callId)
                 OfferArrival.Late -> launcher.recordLate(from, item, step.signal)
@@ -243,6 +239,7 @@ class CallCenter(
                 if (run === over) {
                     untaken.value = untakenCall(over)
                     if (over.services.appOnScreen()) finished.value = finishedCall(over)
+                    if (over.others.isEmpty()) memory.close(over.callId)
                     run = null
                     active.value = null
                 }

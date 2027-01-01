@@ -141,6 +141,11 @@ A phone sends a `microphone` step with the `data` `muted` or `on` when its
 microphone is turned off or on, and to whoever connects while it is off. An
 older version leaves the step out.
 
+A phone that hangs up leaves the call at once and sends its `hangup` afterwards,
+which can take a minute on a bad connection. Until the other phone gets it, that
+phone may offer again to reconnect. An offer in a call with one person that has
+ended here is ignored, so it does not ring.
+
 ## Files
 
 A file is sealed with AES-256-GCM under a fresh random 32-byte key before
